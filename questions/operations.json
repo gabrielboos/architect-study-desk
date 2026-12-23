@@ -1,0 +1,805 @@
+[
+  {
+    "id": "ops-001",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A SaaS company suffered a two-hour outage after an engineer applied a faulty configuration change. The VP of Engineering wants to make sure the same type of outage does not recur and asks you to recommend a process that follows the Google Cloud Well-Architected Framework operational excellence pillar. What do you recommend?",
+    "options": [
+      "Record the incident in the engineer's performance file, require retraining, and limit production changes to senior staff until the next quarterly review of the process.",
+      "Hold a blameless post-incident review that builds a timeline, finds root and contributing causes, assigns owners to corrective actions and shares findings widely.",
+      "Run a short review of the faulty change with the engineers involved, record a summary ticket, and add email alerts on configuration changes so the on-call engineer notices a similar change sooner.",
+      "Have the security team run a forensic investigation to establish individual accountability and publish the findings to senior management, legal and HR."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The operational excellence pillar's 'manage incidents and problems' principle calls for post-incident reviews that build a timeline, find root and contributing causes, document corrective actions and share them with stakeholders in a blameless culture. Punishing the engineer and restricting changes to senior staff treats a person as the cause; the SRE guidance is that you cannot 'fix' people but you can fix systems and processes, and blame discourages reporting. A narrow review with a summary ticket loses the shared learning and the corrective-action owners, and more email alerts treat a symptom (the framework also warns about alert fatigue). A forensic search for individual accountability with restricted distribution is blame-oriented and defeats the goal of broad organizational learning.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/manage-incidents-and-problems",
+      "https://sre.google/sre-book/postmortem-culture/"
+    ]
+  },
+  {
+    "id": "ops-002",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Your platform team wants to align its release process with the 'automate and manage change' principle of the operational excellence pillar of the Google Cloud Well-Architected Framework. Choose two actions.",
+    "options": [
+      "Define infrastructure in Terraform stored in a Git repository, and apply changes through peer-reviewed pull requests and an automated pipeline.",
+      "Build a CI/CD pipeline (for example Cloud Build and Cloud Deploy) that runs unit and integration tests before each promotion and supports rollback.",
+      "Allow on-call engineers to make emergency changes directly in the Google Cloud console and document them in a wiki after the incident is resolved.",
+      "Hold a weekly change-advisory meeting where each change is approved manually, then have an administrator apply it by hand using gcloud commands.",
+      "Maintain a golden VM image per environment and have administrators SSH into each running VM to patch it individually during maintenance windows."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "The principle recommends infrastructure as code with version control, CI/CD pipelines (Cloud Build, Cloud Deploy) with deployment features such as traffic splitting and rollback, configuration management tools, and automated testing in the pipeline. The Terraform-in-Git option and the tested CI/CD pipeline with rollback are exactly these. Direct console changes documented afterwards create undocumented drift with no review or tests. A manual change-advisory process with hand-applied changes keeps change execution slow and error-prone. Patching each VM over SSH is manual per-VM configuration, the opposite of automating change (VM Manager or configuration-management tools are the recommended approach).",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/automate-and-manage-change"
+    ]
+  },
+  {
+    "id": "ops-003",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "EHR Healthcare monitors systems with open-source tools and email alerts that engineers often ignore. After migrating to Google Cloud they must provide consistent monitoring and alerting and proactive action on performance, while keeping a minimum 99.9% availability for customer-facing systems. Which alerting strategy should the architect recommend?",
+    "options": [
+      "Create metric-threshold alerts on CPU utilization above 70% for the VMs in each project, and send the notifications to a shared operations mailbox that the team monitors for follow-up during business hours.",
+      "Define SLOs for the customer-facing services in Cloud Monitoring and alert on error-budget burn rate, paging for fast burn and ticketing for slow burn, with playbook links in each alert.",
+      "Replace paging with a review of the Cloud Monitoring dashboards at the start of each shift, escalating any anomalies they find by phone to the on-call manager.",
+      "Create a log-based alerting policy on ERROR-level entries in Cloud Logging, and notify the on-call group in chat for each match across the services."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Alert on symptoms that users feel and tie them to the 99.9% availability requirement: SLO burn-rate alerts warn before the SLO is violated, and routing by urgency plus playbook links reduces alert fatigue. A per-VM CPU alert sent to a shared mailbox alerts on causes, is noisy, and repeats the ignored-email problem. Shift-start dashboard reviews remove proactive detection. Alerting on each ERROR log entry floods the team with low-value notifications; the guidance is to prioritize alerts that affect customers and tune thresholds to ignore transient or self-healing issues.",
+    "sources": [
+      "https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring",
+      "https://docs.cloud.google.com/monitoring/alerts",
+      "https://docs.cloud.google.com/architecture/framework/reliability/observability"
+    ]
+  },
+  {
+    "id": "ops-004",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A checkout request in your microservices application on GKE has become slow, but each service's own dashboard looks healthy. You need to find which downstream call contributes most of the end-to-end latency. Which Google Cloud Observability product should you use?",
+    "options": [
+      "Cloud Profiler on each service, to see CPU and heap use by function and find the slowest code path in the checkout flow.",
+      "Error Reporting, to group the exceptions thrown by each service and find which dependency fails most often in the flow.",
+      "Cloud Trace with OpenTelemetry instrumentation of the services, to view per-request spans and the latency breakdown across hops.",
+      "A log sink to Cloud Storage, to download the logs from the services and compare request timestamps across them by hand."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud Trace is the distributed tracing system that measures end-to-end request latency and shows which downstream dependency adds the delay; on GKE you must instrument the application (OpenTelemetry is Google's recommended approach), whereas Cloud Run and App Engine report some latency automatically. Cloud Profiler finds resource-hungry code inside a single service, not cross-service latency. Error Reporting aggregates exceptions, not latency. Exporting logs and comparing timestamps manually is slow and is exactly the work tracing exists to avoid.",
+    "sources": [
+      "https://docs.cloud.google.com/trace/docs/overview"
+    ]
+  },
+  {
+    "id": "ops-005",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A latency-sensitive Java service on Compute Engine shows high CPU in production. The team wants to identify which methods consume the most CPU and heap, continuously and with minimal overhead, without attaching a debugger or taking the service out of rotation. What should they use?",
+    "options": [
+      "Cloud Trace",
+      "Uptime checks",
+      "Error Reporting",
+      "Cloud Profiler"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Cloud Profiler is a continuous, statistical profiler designed for production (under 5% overhead per collection, commonly under 0.5% averaged) that maps CPU and memory allocation to source code, and supports Java. Cloud Trace shows request latency across services but not per-method resource consumption. Uptime checks only probe availability from outside. Error Reporting groups exceptions and does not profile resource use.",
+    "sources": [
+      "https://docs.cloud.google.com/profiler/docs/about-profiler"
+    ]
+  },
+  {
+    "id": "ops-006",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A regulated company must retain organization-wide audit logs for seven years. The logs are almost never queried, and operations only needs 30 days of searchable logs. The solution must be low cost and the retention must be tamper-resistant. What should you do?",
+    "options": [
+      "Create an organization-level aggregated sink to a user-defined log bucket in Cloud Logging with 2,555-day retention, and lock the bucket.",
+      "Create an organization-level aggregated sink to a Cloud Storage bucket in a colder storage class with a locked retention policy, keeping the default 30 days in Logging.",
+      "Route the audit logs through an organization-level sink to a Pub/Sub topic and rely on a subscription with the longest message retention available to hold the data for seven years.",
+      "Raise the retention of the _Default log bucket in each project to 2,555 days and rely on IAM to prevent anyone from changing the bucket."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Rarely queried, long-term, cheap and tamper-resistant retention fits a Cloud Storage destination in a colder class with a locked retention policy (a locked policy cannot be removed or shortened and objects cannot be deleted until the period ends); an aggregated sink at the organization collects logs from all child projects. A locked log bucket with 2,555-day retention would also be tamper-resistant and searchable, but Cloud Logging charges $0.01 per GiB per month for retention beyond the default 30 days, while Cloud Storage Archive and Coldline classes cost a small fraction of that per GiB-month (Archive is about a tenth of a cent in a US region at the time of checking), so keeping rarely queried data in a log bucket for seven years fails the low-cost requirement. Pub/Sub is a streaming transport with limited message retention, not an archive. Raising _Default retention in each project must be repeated per project, stores rarely used data in the most expensive tier, and leaves retention changeable by anyone with the right IAM role, so it is not tamper-resistant.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/routing/overview",
+      "https://docs.cloud.google.com/logging/docs/buckets",
+      "https://docs.cloud.google.com/logging/quotas",
+      "https://docs.cloud.google.com/storage/docs/bucket-lock",
+      "https://cloud.google.com/stackdriver/pricing",
+      "https://cloud.google.com/storage/pricing"
+    ]
+  },
+  {
+    "id": "ops-007",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A service writes very verbose DEBUG logs and is hitting the Cloud Logging entries.write quota, which causes some log entries to be rejected. An engineer proposes adding an exclusion filter to the _Default sink to drop the DEBUG entries. What is the best response?",
+    "options": [
+      "Approve it; entries matching an exclusion filter are dropped before they count against the entries.write quota, so the rejected entries will stop once the filter is saved.",
+      "Approve it, and also submit a quota adjustment request to raise the entries.write quota so the remaining entries are accepted.",
+      "Reduce the volume at the source by lowering the application log level or filtering in the logging agent; exclusion filters run after receipt and do not lower entries.write usage.",
+      "Create a sink that routes the DEBUG entries to a BigQuery dataset; entries routed by a sink do not count against the entries.write quota."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Exclusion filters are evaluated after entries are received by the Logging API, so they save storage cost but do not reduce entries.write quota consumption or the number of write calls; the fix is to emit fewer entries (application log level) or filter at the agent before sending (for example Ops Agent log processors). Approving the filter because it 'stops quota use' states the opposite of how exclusion works. Raising the quota on top of the exclusion filter (B) still pays to ingest the DEBUG entries and leaves the root problem, excess volume, unsolved. Entries routed by a sink were already received through the API first, so a BigQuery sink does not help.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/routing/overview",
+      "https://docs.cloud.google.com/stackdriver/docs/solutions/agents/ops-agent"
+    ]
+  },
+  {
+    "id": "ops-008",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "The SRE team wants to run SQL queries that aggregate and chart error counts by customer across weeks of logs and join the results with trace data, with the least operational effort and without building an export pipeline. What should they do?",
+    "options": [
+      "Create a sink to a BigQuery dataset and write a Dataflow job that reshapes the log entries and loads them into partitioned tables for the analysts to query.",
+      "Export the logs to Cloud Storage each night and query them with a self-managed Presto cluster running on Compute Engine.",
+      "Use Logs Explorer queries written in the Logging query language and export each result set to a spreadsheet for charting.",
+      "Upgrade the project-level log bucket to use Log Analytics (Observability Analytics in current docs) and query it with SQL, optionally via a linked BigQuery dataset."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Upgrading a log bucket enables Log Analytics (Observability Analytics in current documentation): SQL aggregation, charts, and joins of log and trace data over the data in place, optionally with a read-only linked BigQuery dataset and no separate ingestion. Building a sink plus Dataflow job or a nightly export plus a self-managed Presto cluster is significantly more effort. Logs Explorer is for exploring individual entries with the Logging query language and does not support aggregate analysis. Note that the upgrade cannot be undone, and the bucket must be created at the project level and be unlocked.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/log-analytics",
+      "https://docs.cloud.google.com/logging/docs/buckets"
+    ]
+  },
+  {
+    "id": "ops-009",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Altostrat Media runs Prometheus alongside Cloud Monitoring and wants to improve the reliability of operational workflows across Google Cloud and on-premises Kubernetes clusters. The team wants to keep its PromQL queries and Grafana dashboards, avoid operating Prometheus storage and sharding themselves, and have one global view. What should the architect recommend?",
+    "options": [
+      "Google Cloud Managed Service for Prometheus with managed collection on the clusters, using PromQL and Grafana against its global backend.",
+      "Run a Prometheus server in each cluster and federate them into a central Prometheus server on Compute Engine with persistent disks and long-term storage.",
+      "Replace Prometheus with log-based metrics created from application logs, and build the dashboards in Cloud Monitoring from those metrics.",
+      "Export the metrics to BigQuery and rebuild the dashboards as SQL charts in Looker Studio, using scheduled queries for the alerts."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Managed Service for Prometheus is a fully managed Prometheus-compatible service on Google's Monarch backend; managed collection is supported on GKE and non-GKE Kubernetes clusters, and it offers PromQL, existing Grafana dashboards working against a global backend, queries across projects, and 24 months of retention without managing storage. Federating self-run Prometheus servers keeps the operational burden of scaling, sharding and storage. Log-based metrics would force rewriting the metrics pipeline and are not a Prometheus replacement. Moving to BigQuery loses PromQL and Grafana compatibility and real-time alerting.",
+    "sources": [
+      "https://docs.cloud.google.com/stackdriver/docs/managed-prometheus"
+    ]
+  },
+  {
+    "id": "ops-010",
+    "section": "5.1",
+    "topic": "gemini cloud assist",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An operations team is paged for a latency alert on a Cloud Run service. They would like an AI assistant that pulls logs, metrics and configuration, tests several hypotheses and proposes a probable root cause with next steps, ideally starting automatically when the alert fires. Which option best fits, and what is a prerequisite or caveat?",
+    "options": [
+      "Cloud Monitoring alerting policies whose documentation field links a runbook and prebuilt Logs Explorer queries that engineers run when the alert fires.",
+      "Gemini Cloud Assist investigations, including alert-triggered ones; they are a Preview feature with restricted access, and the output must be validated.",
+      "Cloud Trace latency reports and Cloud Profiler flame graphs, opened by the on-call engineer from the incident and compared with the previous release.",
+      "Cloud Build triggered through Pub/Sub when the alert fires, re-running the last successful build to roll back the faulty revision automatically."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Gemini Cloud Assist investigations act like a guided SRE: they ingest logs, metrics and configurations, test hypotheses and trace root causes, and alert-triggered (proactive) investigations run in the background when an alerting policy fires. Caveats from the documentation: Gemini Cloud Assist is a Preview offering; the overview lists investigations under Gemini Code Assist Enterprise rather than 'all Google Cloud users'; the investigations page says that as of April 10, 2026 creating, running and editing investigations is limited to customers with a Premium Support contract or who requested access through their account team; and output can be plausible but wrong, so it must be validated. A runbook with canned queries (A) still leaves the engineer to collect evidence and form hypotheses by hand. Trace and Profiler (C) show latency and CPU hot spots but do not correlate configuration, logs and metrics into ranked hypotheses. Automatic rollback (D) is a mitigation without diagnosis and can revert a release that is not the cause.",
+    "sources": [
+      "https://docs.cloud.google.com/cloud-assist/overview",
+      "https://docs.cloud.google.com/gemini/docs/cloud-assist/investigations"
+    ]
+  },
+  {
+    "id": "ops-011",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An internal application is reachable only on a private IP address inside a VPC network and has no public endpoint. You need to monitor its availability with a Cloud Monitoring uptime check and alert the on-call engineer when it fails. What should you do?",
+    "options": [
+      "Create a public uptime check that targets the private IP address of the application from the Cloud Monitoring checker locations.",
+      "Expose the application through an external Application Load Balancer, create a public uptime check against it, and allow the checker IP ranges in firewall rules.",
+      "Install a cron job on a VM in the VPC that curls the application and writes the result to a log file for later review.",
+      "Create a private uptime check for the internal resource and attach an alerting policy that uses a notification channel."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Private uptime checks are the option for resources without a public endpoint, and unlike public checks they can also be used inside a VPC Service Controls perimeter; you then attach an alerting policy with notification channels. Public checks need a publicly reachable target, so a private IP cannot be probed from the checker locations, and publishing the application behind an external load balancer (B) gives a monitorable endpoint but creates the public exposure the design avoids. A cron job is a custom monitoring system without managed alerting, escalation or history.",
+    "sources": [
+      "https://docs.cloud.google.com/monitoring/uptime-checks"
+    ]
+  },
+  {
+    "id": "ops-012",
+    "section": "6.6",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A payments company must prove that its application can fail over to a second region within a one-hour RTO. Leadership asks how to verify the failover in practice. What is the best approach?",
+    "options": [
+      "Have the architects review the architecture diagram each year and sign off that the secondary region has enough capacity to take over the primary region's traffic during a failover.",
+      "Run one failover test at go-live, record the measured recovery time, and treat that result as valid for the lifetime of the system.",
+      "Run load tests against the primary region at several times expected traffic, and extrapolate the failover time to the secondary region from the measured scaling results.",
+      "Run recurring game days that simulate a regional outage with firewall rules in a production-like environment, and measure recovery against the RTO and RPO after major changes."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The reliability pillar recommends testing recovery from failures with chaos engineering and fault injection, in a staging environment that mirrors production (or production with monitoring and rollback ready), verifying results against RTO and RPO, documenting issues, and repeating periodically (for example quarterly) and after infrastructure, software or traffic changes. An annual diagram sign-off proves nothing about behavior, a single go-live test goes stale as the system changes, and load tests measure capacity, not recovery.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures"
+    ]
+  },
+  {
+    "id": "ops-013",
+    "section": "6.6",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "The security team wants an external firm to perform a penetration test of the company's web application running in its own Google Cloud projects. What is Google's policy regarding this test?",
+    "options": [
+      "Open a support case at least two weeks before the test and wait for written approval from Google before starting any scanning.",
+      "No notice is required, but the test must follow the Acceptable Use Policy and Terms of Service and affect just the company's own projects.",
+      "Notify Google through the Cloud Console security contact form at least 48 hours before the test and include the testers' source IP ranges.",
+      "Testing is allowed against non-production projects; production projects need an approved testing window from Google and reports through Cloud Support."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Google states that customers are not required to contact Google to penetration-test their own Google Cloud resources, but tests must follow the Acceptable Use Policy and Terms of Service and must only affect the customer's own projects; vulnerabilities in Google services should be reported through the Vulnerability Reward Program. There is no approval or notice window (A, C), the practice is not prohibited, and the policy has no non-production restriction or support-reporting requirement (D). (Product-specific rules exist, for example Apigee support asks for advance notice of stress or pen tests.)",
+    "sources": [
+      "https://support.google.com/cloud/answer/6262505"
+    ]
+  },
+  {
+    "id": "ops-014",
+    "section": "6.6",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An online retailer expects ten times its normal traffic during a known two-day sale. Last year, autoscaling reacted too slowly and users saw errors during the ramp-up. Which approach follows Google Cloud guidance?",
+    "options": [
+      "Rely on the existing autoscaling policy and raise its maximum instance count to cover ten times normal traffic.",
+      "Buy a three-year committed use discount sized for the sale peak, which reserves the extra capacity needed for the two days.",
+      "Run load and stress tests to find limits, verify quotas, scale up manually before the known peak, and keep autoscaling for surprises.",
+      "Move the application to larger machine types ahead of the sale and leave the existing autoscaling policy unchanged."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "For predictable peaks the framework recommends manually scaling up or out before the event, using metric-based autoscaling for unexpected surges, validating with realistic load and stress testing, and managing quotas and capacity in advance. Relying on autoscaling alone, even with a higher maximum, repeats last year's failure because it still reacts after the ramp-up begins. A committed use discount is a billing construct and does not guarantee capacity (reservations do). Larger machine types leave the slow reaction, quotas and untested limits unaddressed.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/performance-optimization/elasticity",
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/operational-readiness-and-performance-using-cloudops"
+    ]
+  },
+  {
+    "id": "ops-015",
+    "section": "6.6",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A business application stores data in Cloud SQL and has an RPO of 15 minutes. Choose two actions that best help the team meet and verify this RPO.",
+    "options": [
+      "Take a full backup once per day at night and keep it in the same region.",
+      "Enable automated backups with point-in-time recovery (binary logging) and regularly restore into a non-production environment to verify integrity and recovery time.",
+      "Create a Cloud Monitoring alert that fires when the time elapsed after the last successful backup exceeds the RPO.",
+      "Rely on the high-availability standby instance as the backup, as it replicates the latest data continuously.",
+      "Document the RPO in the runbook and review it at the annual architecture review."
+    ],
+    "answer": [
+      1,
+      2
+    ],
+    "explanation": "Backups must be at least as frequent as the RPO; point-in-time recovery with transaction logs meets a 15-minute RPO, restoring into a non-production environment verifies integrity and recovery time, and a Cloud Monitoring alert when backups fall behind the RPO catches silent failures (the reliability pillar recommends exactly these). A daily same-region backup cannot meet a 15-minute RPO or survive a regional loss. An HA standby protects against zone failure but replicates corruption or accidental deletion immediately, so it is not a backup. Documenting the RPO without monitoring or testing provides no assurance.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-data-loss",
+      "https://docs.cloud.google.com/architecture/dr-scenarios-for-data"
+    ]
+  },
+  {
+    "id": "ops-016",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An internal reporting application has an RTO of three days and an RPO of 24 hours. The business wants the lowest possible DR cost and the infrastructure is defined in Terraform. Which DR pattern should the architect choose?",
+    "options": [
+      "Hot active-active deployment across two regions behind a global external load balancer, with a synchronously replicated database.",
+      "Warm standby with a full-size copy of the application running continuously in a second region and an asynchronous database replica.",
+      "A single-region deployment with daily persistent disk snapshots stored in the same region, and manual rebuilding of the environment after a regional disaster.",
+      "Cold recovery: scheduled backups in a multi-regional Cloud Storage bucket, with the environment recreated from Terraform in another region after a disaster."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A multi-day RTO and 24-hour RPO for a low-criticality system matches the cold pattern, where nothing runs in the DR location and recovery restores backups into infrastructure recreated from code; Google's DR guide gives a similar example with backups in multi-regional Cloud Storage and a very long region-outage RTO. A hot active-active design and a continuously running full-size warm copy both pay constantly for recovery speed the business does not need. Snapshots stored in the same region are lost with that region, so they do not meet the DR requirement, and manual rebuilding ignores the Terraform definitions.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/disaster-recovery",
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+    ]
+  },
+  {
+    "id": "ops-017",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "EHR Healthcare is moving from colocation facilities to Google Cloud and must adapt its disaster recovery plan. A clinical order-entry service must survive the loss of an entire region with an RTO of a few minutes and an RPO close to zero. Which design best meets this requirement?",
+    "options": [
+      "A regional managed instance group across three zones behind a regional load balancer, with Cloud SQL high availability and nightly backups copied to another region.",
+      "A warm standby in a second region with an asynchronously replicated database and a runbook for manual promotion during a disaster.",
+      "A multi-region active deployment behind a global external load balancer with health checks, using a database with synchronous multi-region replication.",
+      "A zonal deployment with a persistent disk snapshot schedule copied to a second region and a documented restore procedure."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Minutes of RTO means automatic recovery, and an RPO near zero across regions requires synchronous replication to a second region; a hot multi-region design with a global load balancer and a synchronously replicated multi-region database satisfies both (Google notes such hot designs are complicated and expensive, so reserve them for the few services that truly need them). The regional MIG design protects only against zone failure and has hours of RPO across regions. The warm standby has non-zero RPO because replication is asynchronous, and manual promotion lengthens the RTO. The zonal design is not even zone-resilient and recovers by manual restore.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/disaster-recovery",
+      "https://docs.cloud.google.com/architecture/deployment-archetypes"
+    ]
+  },
+  {
+    "id": "ops-018",
+    "section": "1.2",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A product team will sign a customer contract with a 99.9% monthly availability SLA and financial credits for misses. As the SRE, what should you set as the internal SLO for the service?",
+    "options": [
+      "99.9%, identical to the SLA, leaving no reliability margin beyond what the customer contract requires.",
+      "99.99%, a target far stricter than the SLA to make service credit payouts extremely unlikely.",
+      "99.5%, looser than the contract to keep engineering costs down.",
+      "99.95%, measured with user-centric SLIs, leaving a safety margin before the SLA is breached."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The SLA is the external contract with consequences; the internal SLO is normally tighter (Google's example is a 99.9% SLA backed by a 99.95% SLO) so the team gets warning before customers are affected. An SLO equal to the SLA leaves no margin. A 99.99% SLO leaves a tiny error budget, slows delivery and costs much more than the contract needs. A looser internal target would guarantee SLA violations.",
+    "sources": [
+      "https://cloud.google.com/blog/products/devops-sre/sre-fundamentals-slis-slas-and-slos",
+      "https://sre.google/sre-book/service-level-objectives/"
+    ]
+  },
+  {
+    "id": "ops-019",
+    "section": "6.6",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A service has a 99.9% availability SLO over a rolling 30 days. Three weeks into the window an incident consumed the entire error budget. Product management wants to launch a risky feature this week. According to SRE practice, what should happen?",
+    "options": [
+      "Launch as planned and cover the extra risk by adding more on-call staff for the week.",
+      "Launch after product management manually resets the error budget to full for the new feature.",
+      "Loosen the SLO target to 99.5% for the quarter so the feature can launch, and tighten it again afterwards.",
+      "Pause or slow risky launches and prioritize reliability work until the budget recovers, as agreed in the error budget policy."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The error budget (100% minus the SLO) is the allowed unreliability and informs when to release; when it is exhausted, teams shift effort to reliability and limit risky changes until the budget recovers. Adding on-call staff does not restore the budget. Resetting the budget by decision or loosening the SLO after the fact hides the problem and defeats the purpose of tracking user-facing reliability.",
+    "sources": [
+      "https://sre.google/sre-book/service-level-objectives/",
+      "https://docs.cloud.google.com/architecture/framework/reliability/set-targets"
+    ]
+  },
+  {
+    "id": "ops-020",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "An operations team spends about 70% of its time on manual, repetitive tasks that grow in proportion to the number of customers, such as manually resizing databases and rotating certificates. Which action best reflects SRE principles?",
+    "options": [
+      "Hire more operators as the amount of manual work grows with the customer base.",
+      "Automate the highest-volume repetitive tasks to reduce toil, keeping it under about half of each engineer's time.",
+      "Move the on-call rotation to a smaller group of senior engineers who can complete the manual tasks faster.",
+      "Accept the workload as unavoidable in operations and write a detailed runbook for each manual task instead."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Toil is manual, repetitive, automatable work that scales linearly with the service and has no lasting value; Google SRE aims to keep it under 50% of each SRE's time and to use the rest for engineering that eliminates it. Adding headcount scales cost linearly with growth, shrinking the rotation concentrates the load, and runbooks document toil without removing it.",
+    "sources": [
+      "https://sre.google/sre-book/eliminating-toil/"
+    ]
+  },
+  {
+    "id": "ops-021",
+    "section": "6.3",
+    "topic": "deployment and release",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team deploys a new version of a Cloud Run service. They want to test it with real requests at a private URL first, then expose it to a small share of users, increase gradually while watching error rates, and be able to revert immediately. What should they do?",
+    "options": [
+      "Deploy with no traffic and a tag, test at the tag URL, shift traffic gradually, and roll back by sending 100% of traffic to the previous revision.",
+      "Deploy the new revision with 100% of traffic immediately and, if problems appear, redeploy the previous container image to the same Cloud Run service.",
+      "Create a second Cloud Run service for the new version and ask users to switch to its URL once the testing has finished.",
+      "Deploy the new revision with 100% of traffic during off-hours and keep the previous revision available for rollback."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Run supports deploying with --no-traffic and --tag to get a test URL, migrating traffic by percentage between revisions with update-traffic, and rolling back immediately by sending 100% of traffic to an earlier revision. Deploying at 100% exposes everyone, and a redeploy is slower than a traffic change. A separate service with a new URL pushes the cutover onto users. An off-hours 100% deploy skips the private test and gradual increase, exposing every user to a defect at once.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration"
+    ]
+  },
+  {
+    "id": "ops-022",
+    "section": "6.3",
+    "topic": "deployment and release",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Altostrat Media needs to modernize CI/CD for containerized deployments with a centralized management platform across development, staging and production Kubernetes environments, with approvals before production and easy rollback. Which combination best fits?",
+    "options": [
+      "Cloud Build to build and test images and push them to Artifact Registry, and Cloud Deploy to promote releases across targets with approvals and rollback.",
+      "Deployment Manager templates for each environment, triggered manually by an engineer, with kubectl rollout commands used to switch between versions.",
+      "Custom shell scripts on a Compute Engine VM that run kubectl apply against each cluster after an approval sent by email to the release manager.",
+      "Cloud Source Repositories with a manual docker push to Container Registry and console-based deployments to each cluster."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Build handles CI (build, test, package), Artifact Registry stores the images, and Cloud Deploy provides a delivery pipeline with targets, release promotion, requireApproval gates, notifications and rollback for GKE and Cloud Run. Deployment Manager is for infrastructure templates (and is being retired) and does not promote application releases. Scripts on a VM are an unmanaged, hard-to-audit pipeline. Container Registry has been shut down (Artifact Registry replaces it), and manual console deployments contradict the centralized, automated goal.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/overview",
+      "https://docs.cloud.google.com/build/docs/overview",
+      "https://docs.cloud.google.com/container-registry/docs/deprecations/container-registry-deprecation"
+    ]
+  },
+  {
+    "id": "ops-023",
+    "section": "6.3",
+    "topic": "deployment and release",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A payment service has a history of failed releases. Requirements: validate the full new environment against production-like conditions before users see it, switch all traffic at once, and be able to revert within seconds. Temporarily doubling capacity is acceptable. Which deployment strategy fits?",
+    "options": [
+      "Recreate deployment",
+      "Rolling update with a small maxSurge",
+      "Blue/green deployment",
+      "Canary release with gradual traffic increments"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Blue/green keeps two full environments: the new (green) one can be validated, traffic is switched at once, and rollback is switching back; the cost is duplicate capacity during cutover. Recreate causes downtime and slow rollback. A rolling update replaces instances gradually, so there is no clean validated switch and rollback is another rolling change. A canary exposes a fraction of real users to the new version before it is fully validated and shifts traffic in increments rather than switching everyone at once.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration",
+      "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+    ]
+  },
+  {
+    "id": "ops-024",
+    "section": "6.3",
+    "topic": "deployment and release",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A product team has two designs for a checkout page and wants to learn which one produces a higher conversion rate. Different user segments must be consistently served each variant while both run at the same time. Which release approach is appropriate?",
+    "options": [
+      "Blue/green deployment with a full-environment cutover once testing is complete",
+      "A/B testing with traffic or user-segment splitting between the two versions",
+      "Recreate deployment of design B overnight, then compare conversion with last month",
+      "Rolling update from design A to design B, comparing conversion before and after"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A/B testing runs versions side by side for different user segments to compare a business metric such as conversion; it is an experiment rather than a safety mechanism. Blue/green is a full-environment cutover for safe releases, and recreate and rolling updates replace one version with another, so they cannot compare two variants running at the same time (a before/after comparison is also confounded by time). This is general release-engineering practice rather than something the cited pages define; Cloud Run traffic splitting is one way to implement the split.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration"
+    ]
+  },
+  {
+    "id": "ops-025",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A team has rewritten a pricing engine and wants to compare its outputs with the current engine using real production traffic. Users must never receive responses from the new engine until it has been validated, and a bug must not affect customers. Which strategy should they use?",
+    "options": [
+      "Canary release to 5% of users, comparing the new engine's results with the old engine's results and watching for pricing differences",
+      "Blue/green cutover during a maintenance window, keeping the old engine available for rollback",
+      "A feature flag turned on for the whole user base, with the old engine as the fallback if prices look wrong",
+      "Shadow (traffic mirroring) deployment: copy production requests to the new engine, discard its responses, and compare the results."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Shadow testing mirrors real traffic to the new version while only the old version answers users, giving production-like validation with no customer impact. A canary still serves real responses from the new version to 5% of users, so a bug affects customers. Blue/green switches everyone at cutover, and a feature flag turned on for the whole user base exposes the unvalidated engine to everyone. (Shadow testing is a general release-engineering pattern; the cited Cloud Deploy page covers the canary and standard strategies.)",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/deployment-strategies"
+    ]
+  },
+  {
+    "id": "ops-026",
+    "section": "5.1",
+    "topic": "api management",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cymbal Retail wants to expose product and inventory APIs to hundreds of supplier partners. Requirements: a developer portal for onboarding, per-partner quotas and rate limits, usage analytics, advanced API security policies, and the option to monetize API products later. Which Google Cloud product should they choose?",
+    "options": [
+      "Apigee",
+      "API Gateway",
+      "Cloud Endpoints",
+      "Cloud Load Balancing with Cloud Armor rate-limiting rules for each partner"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Apigee is the full API management platform with policies (rate limiting, security, mediation), analytics, a developer portal and API productization/monetization, and Google recommends considering it first for complex, partner-facing, high-scale programs. API Gateway is a lightweight, serverless gateway with no developer portal, and Cloud Endpoints is a self-managed gateway (ESPv2) with basic features. Load balancing with Cloud Armor handles traffic and protection but not API product management.",
+    "sources": [
+      "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints",
+      "https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee"
+    ]
+  },
+  {
+    "id": "ops-027",
+    "section": "5.1",
+    "topic": "api management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A startup has a handful of Cloud Run backends. It needs a fully managed, low-cost gateway that imports an OpenAPI specification and validates API keys. It does not need a developer portal or monetization. Which product is the best fit?",
+    "options": [
+      "Apigee",
+      "Cloud Endpoints with a self-managed ESPv2 proxy",
+      "API Gateway",
+      "A custom NGINX deployment on Compute Engine"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "API Gateway is a managed gateway for Cloud Run, Cloud Run functions and App Engine backends, takes an OpenAPI spec (2.0, and now also 3.0.x and 3.1.x), supports API-key authentication and has consumption-based pricing. Apigee is more than needed and costlier, Endpoints requires you to run and manage the ESPv2 proxy, and a custom NGINX tier adds operational burden.",
+    "sources": [
+      "https://docs.cloud.google.com/api-gateway/docs/about-api-gateway",
+      "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints",
+      "https://docs.cloud.google.com/api-gateway/docs/openapi-overview"
+    ]
+  },
+  {
+    "id": "ops-028",
+    "section": "5.1",
+    "topic": "api management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company runs gRPC services on GKE and wants a lightweight API gateway that it runs inside its own cluster and private network, with control over the gateway runtime, basic authentication, API keys, logging and monitoring. It accepts responsibility for operating the gateway. Which option fits best?",
+    "options": [
+      "API Gateway, a fully managed Google-hosted gateway with no proxy for the team to operate",
+      "Apigee with a public developer portal, API products and monetization features for external partners",
+      "Cloud Endpoints with ESPv2 deployed alongside the services",
+      "Cloud CDN in front of the gRPC services to cache responses and absorb bursts of client traffic"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud Endpoints runs the Envoy-based ESPv2 proxy on your own runtime (GKE, Compute Engine, Cloud Run and others), supports gRPC, and suits private-network or self-hosted gateway needs where you manage operational details. API Gateway is fully managed but is not hosted in your cluster, Apigee is a heavier full-lifecycle platform than the basic needs described, and Cloud CDN caches content but is not an API gateway.",
+    "sources": [
+      "https://docs.cloud.google.com/endpoints/docs/openapi/about-cloud-endpoints",
+      "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints"
+    ]
+  },
+  {
+    "id": "ops-029",
+    "section": "5.2",
+    "topic": "programmatic access",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "Developers want to write integration tests for code that publishes and consumes Pub/Sub messages. Tests must run on laptops and in CI without incurring cost or needing a Google Cloud project. What should they use?",
+    "options": [
+      "The Pub/Sub emulator, started with gcloud beta emulators pubsub start, with the application pointed at it through PUBSUB_EMULATOR_HOST",
+      "The production topic with a dedicated test subscription and a service account limited to that subscription in the real project, to keep tests realistic",
+      "A Cloud Shell session that runs the tests against a shared development project with a new topic created for each test run",
+      "Cloud Run jobs that run the tests against a Pub/Sub topic created per build in the team's CI project"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The Pub/Sub emulator provides a local test double started with gcloud beta emulators pubsub start; the project ID is just a string, so no real project is needed, and applications reach it through PUBSUB_EMULATOR_HOST using the client libraries. Using production, a shared development project, or a CI project all add cost, risk and a dependency on cloud access and credentials. (The emulator does not support the console or gcloud pubsub commands, so tests must use the client libraries.)",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/emulator",
+      "https://docs.cloud.google.com/sdk/gcloud/reference/beta/emulators"
+    ]
+  },
+  {
+    "id": "ops-030",
+    "section": "5.2",
+    "topic": "programmatic access",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An application running on Compute Engine must read objects from a Cloud Storage bucket. Which authentication approach does Google recommend?",
+    "options": [
+      "Create a service account key, download the JSON file and embed it in the VM image used by the application, rotating the key each quarter.",
+      "Use an API key restricted to the Cloud Storage API and pass it in the client library configuration.",
+      "Store a developer's personal OAuth credentials on the VM and refresh them with a scheduled job to let the application read the bucket.",
+      "Attach a least-privilege user-managed service account to the VM and let the client library use Application Default Credentials."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "For code running on Google Cloud, the preferred method is the attached service account with least privilege, picked up automatically by Application Default Credentials through the metadata server, so no key files are managed. Service account keys are a security risk if leaked and need rotation. API keys identify only the project for quota and billing and do not authenticate a caller for IAM. Personal credentials on a server tie production access to a person and break when that person leaves.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/authentication/application-default-credentials",
+      "https://docs.cloud.google.com/docs/authentication/api-keys"
+    ]
+  },
+  {
+    "id": "ops-031",
+    "section": "5.2",
+    "topic": "programmatic access",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A batch job calls a Google Cloud API and intermittently receives HTTP 429 and 503 responses. Which client behavior follows Google's guidance?",
+    "options": [
+      "Retry immediately, up to ten attempts, to keep the job short and avoid leaving work pending.",
+      "Retry with truncated exponential backoff plus jitter, limited to idempotent operations or requests with preconditions.",
+      "Retry once after a fixed one-second delay for each request type, then fail the job if that retry also fails.",
+      "Do not retry automatically; fail the job on the first error and have the operator rerun it manually, avoiding duplicate requests."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Transient errors such as 408, 429 and 5xx should be retried with exponential backoff and jitter so retries do not overwhelm the service, and only when the operation is idempotent (or made safe with preconditions such as ifGenerationMatch). Immediate retries risk cascading failures, a single fixed-delay retry without jitter synchronizes clients and ignores idempotency, and manual reruns turn transient errors into job failures.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/retry-strategy"
+    ]
+  },
+  {
+    "id": "ops-032",
+    "section": "5.2",
+    "topic": "infrastructure as code",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Several engineers apply Terraform to the same production environment. What is the recommended way to manage Terraform state on Google Cloud?",
+    "options": [
+      "Commit the state file to the same Git repository as the code and review changes to it in pull requests.",
+      "Keep the state file on the laptop of the engineer who ran the last apply and share it by chat when someone else needs it.",
+      "Use a remote Cloud Storage backend per environment, keep root modules small, pin provider versions and commit the lock file.",
+      "Use one remote state for the entire organization in a single Cloud Storage bucket, with a team convention about who applies changes."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's Terraform best practices declare a remote backend (typically Cloud Storage) in each environment directory, commit .terraform.lock.hcl for root modules, pin provider versions, and keep state small (the guide says not more than 100 resources, ideally a few dozen, per state). Committing state to Git or keeping it on a laptop risks leaking secrets, conflicts and lost state. A single monolithic state is slow and risky because each run refreshes all of its resources, and a convention is not a lock.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/terraform/best-practices/root-modules"
+    ]
+  },
+  {
+    "id": "ops-033",
+    "section": "5.2",
+    "topic": "infrastructure as code",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Your organization manages hundreds of resources with Deployment Manager YAML templates and Jinja. A new standard is being written for the next two years of infrastructure automation. What should the architect recommend?",
+    "options": [
+      "Keep using Deployment Manager for new work; it is Google-native and already familiar to the team.",
+      "Rewrite everything as gcloud shell scripts run by cron jobs to reduce the infrastructure tooling the platform team maintains.",
+      "Move the infrastructure into Config Connector on a new GKE cluster managed by the platform team.",
+      "Migrate to Terraform run by Infrastructure Manager, converting existing templates with DM Convert; Deployment Manager is being retired."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google's Deployment Manager deprecation notice recommends Infrastructure Manager, which runs Terraform, and provides DM Convert to turn Deployment Manager configurations into Terraform (some concepts do not convert). Support was discontinued on April 1, 2026, new users were blocked from June 30, 2026, and the service is turned down on June 30, 2027. Continuing with Deployment Manager invests in a retiring service. Cron-driven scripts are imperative and untracked. Config Connector suits teams that already manage resources through Kubernetes, not as a universal replacement.",
+    "sources": [
+      "https://docs.cloud.google.com/deployment-manager/docs/deprecations",
+      "https://docs.cloud.google.com/infrastructure-manager/docs/overview",
+      "https://docs.cloud.google.com/config-connector/docs/overview"
+    ]
+  },
+  {
+    "id": "ops-034",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A fleet of Compute Engine VMs needs memory and disk utilization metrics and application log files collected into Cloud Monitoring and Cloud Logging, using a single agent and with the option to receive OpenTelemetry traces from applications. What should be installed on the VMs?",
+    "options": [
+      "The Ops Agent",
+      "The legacy Cloud Monitoring agent plus a separate legacy Logging agent",
+      "Cloud Profiler",
+      "Nothing; Compute Engine VMs report memory and application logs to Cloud Monitoring by default."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The Ops Agent is the primary agent for collecting logs, metrics and traces from Compute Engine instances in one process (Fluent Bit for logs and the OpenTelemetry Collector for metrics and traces); memory and disk metrics and file-based application logs are only collected once the agent is installed. The legacy agents are the older, separate approach and Ops Agent is Google's current choice. Cloud Profiler samples code resource use rather than collecting system metrics and logs.",
+    "sources": [
+      "https://docs.cloud.google.com/stackdriver/docs/solutions/agents/ops-agent"
+    ]
+  },
+  {
+    "id": "ops-035",
+    "section": "4.1",
+    "topic": "service catalog and provisioning",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A central cloud team wants application teams to self-provision only approved, pre-configured Terraform-based solutions inside the organization, without granting broad IAM roles. Which Google Cloud capability supports this?",
+    "options": [
+      "Service Catalog, with curated Terraform solutions shared with the relevant folders or projects",
+      "Granting each team the Owner role on its projects and publishing approved Terraform guidelines in a wiki",
+      "Publishing the solutions as public listings on Google Cloud Marketplace for teams to deploy from there",
+      "Asking teams to copy approved Terraform files from a shared Cloud Storage bucket and run them with their own roles"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Service Catalog (formerly Private Catalog) lets admins create catalogs under the organization, curate trusted solutions, including Terraform configurations (Terraform support was added in 2021 per the release notes), and share them at folder or project level so users can deploy approved solutions with governance. Owner roles remove guardrails, public Marketplace listings expose solutions outside the organization, and copying files from a bucket provides no governance or controlled provisioning.",
+    "sources": [
+      "https://docs.cloud.google.com/service-catalog/docs/overview",
+      "https://docs.cloud.google.com/service-catalog/docs/release-notes"
+    ]
+  }
+]

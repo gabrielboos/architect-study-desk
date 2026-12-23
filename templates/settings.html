@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+<form method="post" class="stack">
+  {% macro err(key) %}{% if errors[key] %}<span class="error small" id="{{ key }}-error" role="alert">{{ errors[key] }}{% if key == 'exam_date' and saved_date %} Your saved date is still {{ saved_date }}.{% endif %}</span>{% endif %}{% endmacro %}
+  <p><label for="exam_date">Exam date</label><br>
+    <input type="date" id="exam_date" name="exam_date" value="{{ exam_date }}" min="{{ [today, saved_date or today]|min }}"
+      {% if errors.exam_date %}aria-invalid="true" aria-describedby="exam_date-error"{% endif %}> {{ err('exam_date') }}</p>
+  <p><label for="hours_per_week">Hours you can study per week</label><br>
+    <input type="number" step="0.5" min="0" max="168" id="hours_per_week" name="hours_per_week" value="{{ hours }}"
+      {% if errors.hours_per_week %}aria-invalid="true" aria-describedby="hours_per_week-error"{% endif %}> {{ err('hours_per_week') }}</p>
+  <p><label><input type="checkbox" name="auto_pause" {{ 'checked' if pause_on }} aria-describedby="pause-help"> Pause an exam's clock when I leave its page</label><br>
+    <span class="muted small" id="pause-help">Off, a timed exam keeps counting after you leave, like the real one, and you get a warning first.
+      On, the clock stops until you come back. Switching to another browser tab doesn't count as leaving.</span></p>
+  <button class="primary">Save</button>
+</form>
+<p class="muted small">Progress is stored in <code>data/study.db</code> (SQLite). Back up that file to keep your history.</p>
+{% endblock %}

@@ -1,0 +1,235 @@
+[
+  {
+    "num": "1.1",
+    "title": "Architecting for business requirements",
+    "items": [
+      "What the business does with the system, and the product strategy behind it",
+      "Separating functional needs from non-functional ones",
+      "Keeping the business running through a disruption",
+      "Keeping cost under control",
+      "Design that helps the application do its job",
+      "Ways to integrate with systems outside your control",
+      "How data moves between systems",
+      "Weighing one design choice against another",
+      "Deciding each workload's fate: build, buy, change or retire",
+      "Measuring success with KPIs, ROI and other metrics",
+      "Meeting security and compliance needs",
+      "Being able to observe the system"
+    ]
+  },
+  {
+    "num": "1.2",
+    "title": "Architecting for technical requirements",
+    "items": [
+      "Applying the Well-Architected Framework",
+      "Staying up: high availability and failover",
+      "Keeping resources flexible",
+      "Scaling as demand grows",
+      "Latency and performance",
+      "Where Gemini Cloud Assist helps",
+      "Backups and restoring from them"
+    ]
+  },
+  {
+    "num": "1.3",
+    "title": "Choosing network, storage and compute",
+    "items": [
+      "Connecting on-premises sites and other clouds",
+      "AI and ML options: Gemini, Agent Builder, Model Garden, AI Hypercomputer",
+      "VPC networking: peering, Shared VPC, firewalls, routes, load balancers, containers, Private Service Connect",
+      "Picking a data processing service",
+      "Picking storage: object, file or database",
+      "Matching a compute need to GKE, Cloud Run or Cloud Run functions",
+      "Picking the machine: Spot VMs, custom types, specialised hardware"
+    ]
+  },
+  {
+    "num": "1.4",
+    "title": "Planning a migration, with documents and diagrams",
+    "items": [
+      "Fitting the new solution into what already exists",
+      "Assessing and moving systems and data, for example with Migration Center",
+      "Migration methods, plus planning for tests, networks and dependencies",
+      "Licensing effects and what they cost"
+    ]
+  },
+  {
+    "num": "1.5",
+    "title": "Planning for later improvements",
+    "items": [
+      "New cloud features and technology",
+      "Business needs that will change",
+      "Designing cloud-first"
+    ]
+  },
+  {
+    "num": "2.1",
+    "title": "Setting up network topologies",
+    "items": [
+      "Hybrid links to on-premises",
+      "Links to other clouds, and between Google Cloud environments",
+      "Network protection: intrusion prevention, access control, firewalls",
+      "VPC layout and load balancing for internet, cloud and nearby services"
+    ]
+  },
+  {
+    "num": "2.2",
+    "title": "Setting up storage",
+    "items": [
+      "Allocating storage",
+      "Provisioning the processing and compute around the data",
+      "Who can reach the data, and how it is secured",
+      "Transfer and latency settings",
+      "Retention rules and lifecycle",
+      "Planning for data growth",
+      "Protecting data with backup and recovery"
+    ]
+  },
+  {
+    "num": "2.3",
+    "title": "Setting up compute",
+    "items": [
+      "Provisioning compute",
+      "Spot or standard capacity",
+      "Networking for Compute Engine, GKE, serverless and VMware Engine",
+      "Orchestrating infrastructure, configuration and patching",
+      "Running containers under an orchestrator",
+      "Running serverless"
+    ]
+  },
+  {
+    "num": "2.4",
+    "title": "ML workflows on Gemini Enterprise Agent Platform (formerly Vertex AI)",
+    "items": [
+      "Automating the ML lifecycle with pipelines",
+      "Getting data ready for the platform",
+      "AI Hypercomputer: GPUs and TPUs, consumption models, large training runs"
+    ]
+  },
+  {
+    "num": "2.5",
+    "title": "Prebuilt AI solutions and APIs",
+    "items": [
+      "Telling the Google AI APIs apart: search, conversation, vision, image, video, audio",
+      "Using Gemini Enterprise agents and NotebookLM in everyday work",
+      "Bringing Model Garden models into a solution"
+    ]
+  },
+  {
+    "num": "3.1",
+    "title": "Security design",
+    "items": [
+      "IAM",
+      "Organization, folders and projects",
+      "Protecting data: keys, encryption, secrets",
+      "Splitting duties between people",
+      "Controls: audit logs, VPC Service Controls, context-aware access, organization policies, hierarchical firewalls",
+      "Customer-managed keys in Cloud KMS",
+      "Remote access: IAP, service account impersonation, Chrome Enterprise Premium, Workload Identity Federation",
+      "A trustworthy software supply chain",
+      "Protecting AI: Model Armor, Sensitive Data Protection, safe model deployment"
+    ]
+  },
+  {
+    "num": "3.2",
+    "title": "Compliance design",
+    "items": [
+      "Laws on health records, children, privacy, data ownership and sovereignty",
+      "Commercial data such as card details and PII",
+      "Industry certifications such as SOC 2",
+      "Audits and the logs they need"
+    ]
+  },
+  {
+    "num": "4.1",
+    "title": "Technical processes",
+    "items": [
+      "The software development lifecycle",
+      "CI/CD",
+      "Troubleshooting and finding root causes",
+      "Testing software and infrastructure",
+      "Service catalogues and provisioning",
+      "Recovering from a disaster"
+    ]
+  },
+  {
+    "num": "4.2",
+    "title": "Business processes",
+    "items": [
+      "Working with and influencing stakeholders",
+      "Managing change",
+      "Judging team skills and readiness",
+      "How decisions get made",
+      "Helping customers succeed",
+      "Optimising cost and resources, CapEx against OpEx",
+      "Business continuity"
+    ]
+  },
+  {
+    "num": "5.1",
+    "title": "Guiding development and operations teams",
+    "items": [
+      "Deploying applications and infrastructure",
+      "Managing APIs, for example with Apigee",
+      "Load, unit and integration testing",
+      "Tools for moving data and systems",
+      "Gemini Cloud Assist during delivery"
+    ]
+  },
+  {
+    "num": "5.2",
+    "title": "Working with Google Cloud from code",
+    "items": [
+      "Cloud Shell, its editor and Cloud Code",
+      "Command-line tools: gcloud, gsutil, bq",
+      "Local emulators for Bigtable, Spanner, Pub/Sub and Firestore",
+      "Infrastructure as code with Terraform",
+      "Calling Google APIs well",
+      "Client libraries"
+    ]
+  },
+  {
+    "num": "6.1",
+    "title": "The Well-Architected operational excellence pillar",
+    "items": [
+      "Its principles and recommendations"
+    ]
+  },
+  {
+    "num": "6.2",
+    "title": "Google Cloud Observability",
+    "items": [
+      "Metrics and logs",
+      "Profiling and benchmarks",
+      "Alerting that people act on"
+    ]
+  },
+  {
+    "num": "6.3",
+    "title": "Managing deployments and releases",
+    "items": [
+      "Deployment and release practice"
+    ]
+  },
+  {
+    "num": "6.4",
+    "title": "Supporting what is already deployed",
+    "items": [
+      "Helping with live support"
+    ]
+  },
+  {
+    "num": "6.5",
+    "title": "Checking quality controls",
+    "items": [
+      "Judging whether quality measures work"
+    ]
+  },
+  {
+    "num": "6.6",
+    "title": "Reliability in production",
+    "items": [
+      "Chaos engineering, penetration tests and load tests"
+    ]
+  }
+]

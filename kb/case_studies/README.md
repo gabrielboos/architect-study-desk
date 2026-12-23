@@ -1,0 +1,54 @@
+# Case studies (v6.1): overview and what the community emphasises
+
+Each exam contains **2 case studies** (20-30% of questions), shown on a split screen. Official page (verified 2026-11-09): https://cloud.google.com/learn/certification/cloud-architect. The four cases are listed in the guide: Altostrat Media, Cymbal Retail, EHR Healthcare, KnightMotives Automotive. Full official texts: [Altostrat](https://services.google.com/fh/files/misc/v6.1_pca_altostrat_media_case_study_english.pdf), [Cymbal](https://services.google.com/fh/files/misc/v6.1_pca_cymbal_retail_case_study_english.pdf), [EHR](https://services.google.com/fh/files/misc/v6.1_pca_ehr_healthcare_case_study_english.pdf), [KnightMotives](https://services.google.com/fh/files/misc/v6.1_pca_knightmotives_automotive_case_study_english.pdf).
+
+| Case | Notes file | Core theme | One-line trap to remember |
+|---|---|---|---|
+| Altostrat Media | `altostrat_media.md` | GenAI on an existing GKE/BigQuery/Cloud Storage estate; hybrid K8s; harmful-content + auditable AI | "Reliability and cost management are top priorities" breaks ties; Model Armor does not screen audio/video |
+| Cymbal Retail | `cymbal_retail.md` | Catalog enrichment (Gemini/Imagen), conversational commerce (AI Commerce Search, formerly Vertex AI Search for commerce = "Discovery AI"), stack modernisation, HITL | Human approval before catalog write; use the retail-specific product, not a hand-built chatbot |
+| EHR Healthcare | `ehr_healthcare.md` | Colo exit, hybrid with legacy insurer systems that stay, 99.9%, HIPAA, logging/monitoring | Legacy insurer systems are NOT being moved; keep and connect them |
+| KnightMotives Automotive | `knightmotives_automotive.md` | Hybrid modernisation over 5 years, mainframe/ERP, EU data protection, data monetisation, dealers with no budget | No dealer-side hardware; Apigee facade, Assured Workloads / EU data boundary |
+
+How to use: read the case once, jot the **constraint keywords** (the "Key constraints" section of each file), then answer. Questions in `questions/case_studies.json` (67 questions: 17 per case, 16 for Altostrat; includes 8 questions on sections 4.x/5.x).
+
+## What has been published about the v6.1 case studies (research summary)
+Primary sources are thin: Google's official page confirms the format and lists the cases but publishes no walkthroughs; no official webinar/blog dedicated to the new cases was found. Everything below is **secondary/community** and should be treated as opinion, not Google guidance. I did not use any question-dump site.
+
+- **What changed.** Exam guide v6.1 took effect around 2025-10-30. Per community write-ups, EHR Healthcare was kept; Helicopter Racing League, Mountkirk Games and TerramEarth were replaced by Altostrat Media, Cymbal Retail and KnightMotives Automotive. All new cases foreground generative AI. (https://shinglyu.com/web/2025/10/28/google-cloud-professional-cloud-architect-exam-changes-october-2025-key-updates-you-need-to-know.html ; https://gcpstudyhub.com/blog/guide-to-the-new-professional-cloud-architect-exam-released-october-30th-2025)
+- **Theme: Well-Architected Framework.** The framework (six pillars: operational excellence, security/privacy/compliance, reliability, cost optimisation, performance optimisation, sustainability; verified at https://docs.cloud.google.com/architecture/framework) is now an explicit requirement in the guide; section 6.1 targets the operational-excellence pillar. Expect "best answer" questions to be decided by a pillar-style trade-off stated in the case (e.g. Altostrat's cost + reliability).
+- **Theme: AI is more prominent but not always the answer.** The GCP Study Hub write-up estimates ~70% overlap with the old exam and ~30% new, with AI/ML (Model Garden, pipelines, Gemini Cloud Assist, NotebookLM), Cloud Run/Cloud Deploy, Direct VPC egress, Cloud KMS/VPC SC/conditional IAM, AlloyDB/Filestore/Bigtable design, Migration Center/VMware Engine/Backup and DR, GKE autoscaling highlighted. It also says fundamentals still decide many answers, and warns many circulating practice tests look AI-generated.
+- **Theme: per-case product mappings (community guesses).** Study guides map Altostrat to Video AI/Vision AI, Conversational Agents, Cloud Deploy/GKE Enterprise (now plain GKE fleets), Interconnect, Autoclass, Model Armor, Sensitive Data Protection, Explainable AI; KnightMotives to Pub/Sub + Dataflow telemetry, Network Connectivity Center, Apigee facades, Assured Workloads + org-policy locations, BigQuery sharing. These are consistent with the tables in this KB but are not official. (https://open-exam-prep.com/study-guides/gcp-cloud-architect/well-architected-case-studies/case-studies-altostrat-knightmotives ; https://gcpstudyhub.com/blog/altostrat-media-case-study-for-the-pca-exam-a-closer-look)
+- **Strategy advice (consistent across sources).** Spend ~5 minutes on the first read; extract business drivers, technical constraints, existing infrastructure, growth plans; map each requirement to a service; eliminate options that violate a stated requirement; do not over-engineer or assume Kubernetes is always the answer; allow <= ~2 minutes per question. (https://oneuptime.com/blog/post/2026-02-17-how-to-prepare-for-case-study-questions-in-the-google-cloud-professional-cloud-architect-exam/markdown ; https://open-exam-prep.com/study-guides/gcp-cloud-architect/exam-strategy-case-studies/case-study-strategy). One author argues many case-study questions can be answered without reading the case because they test services and principles; treat that as an anecdote and still scan the constraints.
+- **Renewal exam signal (official).** The renewal exam is 25 questions with 1 GenAI case study (Cymbal Retail and Altostrat Media are the two options per third-party listings; the official page says "see the Renewal Exam Guide for the 2 available case studies"). This confirms Google views Altostrat and Cymbal as the GenAI-centric cases; the standard exam still uses all four.
+- **Official prep resources.** Learning path: https://www.cloudskillsboost.google/paths/12 ; sample questions form and exam guide linked from the certification page; Cloud OnAir exam-tips event (link on the certification page); Google Cloud community prep guide: https://www.googlecloudcommunity.com/gc/Community-Blogs/Guide-to-Preparing-for-the-Professional-Cloud-Architect/ba-p/496772 (redirects to discuss.google.dev; not read in full).
+
+## Product-naming warnings (v6.1 era)
+- Vertex AI -> **Gemini Enterprise Agent Platform** (announced 2026-04-22; Vertex AI Studio -> Agent Studio, Vertex AI Search -> Agent Search, Agent Engine -> Agent Runtime per community/news summaries). The Python SDK split `google-cloud-agentplatform` appears in the release notes. Practice material will say Vertex AI.
+- Discovery AI / Retail API / Vertex AI Search for commerce -> **AI Commerce Search on Gemini Enterprise for Customer Experience** (verified 2026-11-09 in the name-changes table at https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes and the page title at https://docs.cloud.google.com/retail/docs/overview): same family; the Conversational Commerce agent went GA 2025-09-03 (per docs search result).
+- Conversational Agents = Flows (formerly Dialogflow CX) + Playbooks, inside Gemini Enterprise for Customer Experience (GECX, formerly Customer Engagement Suite / Contact Center AI; https://cloud.google.com/terms/services). Analytics Hub = BigQuery sharing. Cloud Functions = Cloud Run functions.
+- **GKE Enterprise / Anthos -> just GKE** (checked 2026-12-02 at https://docs.cloud.google.com/kubernetes-engine/enterprise/docs/release-notes: the features "have become part of the standard" GKE offering, "a single offering, without different editions or tiers"). The exam may still say GKE Enterprise; fleets, Config Sync and Policy Controller are the substance. On-prem clusters: Google Distributed Cloud software only (formerly Anthos clusters on VMware/bare metal) or GKE attached clusters.
+- **Video Intelligence API deprecated 2026-09-14, shutdown 2027-09-14** (https://docs.cloud.google.com/video-intelligence/docs/deprecations); Google recommends Gemini models. Exam questions written earlier may still key it.
+- Assured Workloads "control packages" are now called **data boundaries** (EU Data Boundary, EU Data Boundary and Support, EU Data Boundary with Access Justifications).
+- **Vertex Explainable AI is marked deprecated as of 2026-03-16** (access ends on/after 2027-03-16) on its docs page; still conceptually tested ("explainable AI") - know the idea (feature attributions) but expect the exam to move toward other wording. Flagged in the Altostrat file.
+- Several Imagen models are deprecated; docs recommend `gemini-2.5-flash-image` (relevant to Cymbal image generation).
+
+## Cross-case patterns (what the questions keep rewarding)
+1. **Keep what the case says is staying** (EHR insurer systems; Altostrat GKE/BigQuery; KnightMotives mainframe behind a facade).
+2. **Managed over self-managed** when "reduce administration/ops cost" appears.
+3. **Hybrid consistency**: GKE fleets (exam: GKE Enterprise/Anthos) + Config Sync + Cloud Deploy; Interconnect (+ encryption) for "secure, high-performance".
+4. **Compliance wording decides**: HIPAA (shared responsibility, BAA), EU data protection (Assured Workloads + resource-location org policy + VPC SC), PCI if card data (unspecified in Cymbal - treat as open).
+5. **GenAI guardrails**: Model Armor for LLM prompts/responses, Sensitive Data Protection, human-in-the-loop, audit logging.
+6. **Observability complaint = "email alerts ignored"** (Altostrat, EHR) -> actionable alerting channels and SLOs.
+
+## Sources
+- https://cloud.google.com/learn/certification/cloud-architect
+- https://shinglyu.com/web/2025/10/28/google-cloud-professional-cloud-architect-exam-changes-october-2025-key-updates-you-need-to-know.html
+- https://gcpstudyhub.com/blog/guide-to-the-new-professional-cloud-architect-exam-released-october-30th-2025
+- https://gcpstudyhub.com/blog/altostrat-media-case-study-for-the-pca-exam-a-closer-look
+- https://open-exam-prep.com/study-guides/gcp-cloud-architect/well-architected-case-studies/case-studies-altostrat-knightmotives
+- https://open-exam-prep.com/study-guides/gcp-cloud-architect/exam-strategy-case-studies/case-study-strategy
+- https://oneuptime.com/blog/post/2026-02-17-how-to-prepare-for-case-study-questions-in-the-google-cloud-professional-cloud-architect-exam/markdown
+- https://googleprepguide.blogspot.com/2026/05/dont-miss-these-critical-google-cloud.html (promotional, low reliability)
+- https://docs.cloud.google.com/architecture/framework
+- https://docs.cloud.google.com/vertex-ai/docs/explainable-ai/overview
+- https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes

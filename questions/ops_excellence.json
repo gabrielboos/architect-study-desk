@@ -1,0 +1,733 @@
+[
+  {
+    "id": "opx-001",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A media company will run a marketing campaign in six weeks that is forecast to triple traffic to its Compute Engine and GKE workloads in one region. The operations team wants to follow the operational excellence guidance on planning and managing capacity. What should they do first?",
+    "options": [
+      "Rely on autoscaling policies to absorb the increase and request quota increases once scaling operations start returning quota errors during the campaign.",
+      "Standardize the services on one large machine type so provisioning is predictable, and reserve that type in the primary region for the campaign.",
+      "Estimate quota needs from the forecast, request increases before the campaign, and load Cloud Monitoring metrics into BigQuery to study traffic patterns.",
+      "Add a second region sized identically to the primary one, and defer the quota review until the new region is running."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The capacity-planning recommendation starts from hard service limits: estimate quota requirements for compute, storage and API limits, request adjustments before the resources are needed, and use Cloud Monitoring metrics loaded into BigQuery plus the demand forecast (campaigns, sign-ups, rollouts) to plan. Relying on autoscaling alone fails when scale-out hits a quota, and requesting quota after errors appear means users already see failures. Pinning the workloads to a single machine type contradicts the guidance to decouple applications from specific machine types so they can use newer hardware and regional capacity changes. A second region is advised for DR planning, not as a response to a traffic forecast, and it would still need quota that nobody has requested.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/operational-readiness-and-performance-using-cloudops"
+    ]
+  },
+  {
+    "id": "opx-002",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "During recent outages, five teams coordinated through separate chat channels and email threads, and nobody was sure who owned decisions. The operations director wants to apply the operational excellence guidance on managing incidents. Choose two.",
+    "options": [
+      "Page every engineer in the five teams for each incident so the first responder can pick the people who are needed.",
+      "Define incident roles such as commander, communicator and investigator, and document escalation paths and response steps in a runbook that is reviewed regularly.",
+      "Let each team track incidents in its preferred tool and merge the summaries in a weekly operations review.",
+      "Adopt a centralized incident management system that tracks status and tasks and integrates with the monitoring and ticketing tools already in use.",
+      "Assign one senior engineer to handle detection, communication and repair for each incident to keep decisions consistent."
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "The incident-management principle recommends clear roles (incident commander, investigators, communicators, technical experts) with communication and escalation paths documented in a runbook or playbook that is reviewed and updated, and a centralized incident management system that gives one view of status, ownership and tasks and integrates with monitoring and ticketing. Paging everyone adds noise and does not define ownership. Separate team trackers recreate the scattered context the scenario complains about, and a weekly merge is too slow for live incidents. One person doing every role removes the defined roles and escalation structure and does not scale across five teams.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/manage-incidents-and-problems"
+    ]
+  },
+  {
+    "id": "opx-003",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer's FinOps lead finds that many production Compute Engine VMs run at low CPU and memory utilization. The team wants a data-driven way to right-size without guessing. What should they do?",
+    "options": [
+      "Use Recommender right-sizing suggestions with Cloud Monitoring utilization metrics, and alert on custom thresholds to trigger adjustments.",
+      "Buy three-year committed use discounts for the current machine types to lower the unit price of the existing capacity across the production projects.",
+      "Convert the production VMs to Spot VMs to cut the hourly price of the underused capacity.",
+      "Cut the machine size of each production VM in half and increase it again if users report slowness."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The manage-and-optimize-resources principle says Cloud Monitoring provides utilization visibility and Recommender analyzes utilization data to suggest right-sizing; custom metrics and alerts can then prompt adjustments. Committed use discounts lower the price of capacity that is still oversized, so they lock in the waste. Spot VMs can be reclaimed and are unsuitable for steady production services, and they also leave the sizing problem untouched. Halving every VM is a guess that risks under-provisioning and user-visible performance problems, the opposite of a data-driven approach.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/manage-and-optimize-cloud-resources"
+    ]
+  },
+  {
+    "id": "opx-004",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A SaaS provider is launching an API for enterprise customers. Sales wants to promise availability in contracts, and engineering wants to track whether the service meets its targets. Which approach follows the operational excellence guidance on service levels?",
+    "options": [
+      "Write the availability target into the customer SLA and review support tickets each month to judge whether it was met.",
+      "Set the SLO at 100% availability to rule out any SLA breach, and alert on each individual failed request.",
+      "Track host CPU and memory utilization in Cloud Monitoring and treat sustained utilization under 80% as meeting the service level.",
+      "Define SMART SLOs for availability and latency, measure them with SLIs in Cloud Monitoring, and put customer commitments and remedies in an SLA."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The guidance asks the operations team to define SLOs that are specific, measurable, achievable, relevant and time-bound, to measure them with SLIs in Cloud Monitoring, and to capture customer commitments, responsibilities and remedies for noncompliance in an SLA. Judging an SLA from monthly support tickets is reactive and not measurable. A 100% SLO is not achievable, which violates the SMART criteria, and paging on each failed request creates noise. Host utilization describes resource health, not the availability and latency a customer experiences, so it is not an SLI for the promised service level.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/operational-readiness-and-performance-using-cloudops"
+    ]
+  },
+  {
+    "id": "opx-005",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An operations leader wants to show executives whether cloud operations are improving quarter over quarter, and wants user input to shape the roadmap. Which approach matches the continuous improvement and innovation principle?",
+    "options": [
+      "Report the number of incidents closed each month as the main measure and rely on the leadership team's judgment about what users need from the roadmap and tooling.",
+      "Define KPIs and metrics, analyze Cloud Monitoring data in BigQuery with custom dashboards, and gather feedback through surveys and interviews.",
+      "Run retrospectives after major outages and record the lessons in the incident tickets without tracking quantitative measures.",
+      "Compare cloud spend with the previous quarter and treat a reduction as evidence that operations improved."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The principle recommends tracking progress with KPIs and metrics, using Cloud Monitoring together with BigQuery for operational data and dashboards, and seeking feedback from users, stakeholders and team members through surveys, interviews, in-product forms and team meetings. Incidents closed and leadership judgment gives neither a data-driven view nor user input. Retrospectives are recommended, but without measures they cannot show quarter-over-quarter progress. Lower spend can come from reduced usage or neglected quality, so it does not demonstrate better operations or capture what users want.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/continuously-improve-and-innovate"
+    ]
+  },
+  {
+    "id": "opx-006",
+    "section": "6.1",
+    "topic": "operational excellence",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A platform team is paged several times a week when a Cloud Run service enters a known failure state. The fix is always the same: collect diagnostics, then roll back to the previous good revision. The team wants faster resolution and fewer human errors. What should they do?",
+    "options": [
+      "Write the steps into a runbook, review it quarterly, and have the on-call engineer run them by hand each time to keep a consistent audit trail.",
+      "Raise the alert threshold so the failure state pages less often, and fix the cause in a later release.",
+      "Trigger automation from the alert, such as Cloud Run functions, to gather diagnostics and roll back, leaving people for novel incidents.",
+      "Schedule a Cloud Scheduler job that redeploys the service every hour to clear the failure state."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The incident-management principle recommends automating incident response with products such as Cloud Run functions or Cloud Run: tools can run predefined remediation such as rolling back changes, collect diagnostics, cut detection and resolution time, apply fixes consistently and free people for complex incidents. A manual runbook is still recommended documentation, but running the same steps by hand keeps the slow, error-prone path. Raising the threshold hides a real user-impacting condition. An hourly redeploy causes needless churn and leaves the service broken for up to an hour between redeploys.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/manage-incidents-and-problems"
+    ]
+  },
+  {
+    "id": "opx-007",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "An SRE team supports 40 Google Cloud projects across staging and production. They want one place for dashboards, uptime checks and alerting policies that span all projects, without adding filters to separate their own resources from the monitored ones. What should they do?",
+    "options": [
+      "Add the other 39 projects to the metrics scope of the production project that already hosts the team's own VMs.",
+      "Create a new project with no resources as the scoping project and add the 40 projects to its metrics scope.",
+      "Export Cloud Monitoring metrics from each project to a BigQuery dataset and build dashboards over the combined tables.",
+      "Create the same dashboards and alerting policies in each of the 40 projects by using Terraform."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A metrics scope defines which projects a scoping project can chart and monitor, and the scoping project stores the alerting policies, uptime checks and dashboards. The documented best practice is to use a new project, or one without resources, as the scoping project, because a scoping project that holds its own resources needs filters to separate its time series from those of the monitored projects, which adds complexity and risk of misconfiguration. Using the production project works but creates exactly that filtering burden. BigQuery exports give analysis tables, not native dashboards, uptime checks and alerting across projects. Duplicating 40 sets of dashboards and policies gives no single place and multiplies maintenance.",
+    "sources": [
+      "https://docs.cloud.google.com/monitoring/settings"
+    ]
+  },
+  {
+    "id": "opx-008",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A team has a 99.9% availability SLO over 30 days for a checkout API. They want early warning of a sudden outage that would exhaust the error budget within days, and of a gradual degradation that would exhaust it before the period ends. What should they configure in Cloud Monitoring?",
+    "options": [
+      "One alerting policy that fires once the error budget is fully consumed for the compliance period.",
+      "Alerting policies on host CPU utilization above 80% for the checkout instances, with a short retest window to catch an outage quickly and page the on-call engineer.",
+      "An alerting policy on each individual failed request, routed to the on-call engineer's phone.",
+      "Two burn-rate alerting policies: a fast-burn policy with a short lookback and high threshold, and a slow-burn policy with a longer lookback and lower threshold."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Cloud Monitoring documents burn rate as how fast the error budget is being consumed and recommends two related policies: a fast-burn alert (short lookback, threshold much higher than baseline) for sudden large consumption, and a slow-burn alert (longer lookback, threshold modestly above ideal) for consumption that would still exhaust the budget before the period ends. Alerting only when the budget is gone is too late to act. CPU is a cause-level signal that does not map to the SLO, and paging on each failed request produces noise because some errors are within the budget by design.",
+    "sources": [
+      "https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring/alerting-on-budget-burn-rate"
+    ]
+  },
+  {
+    "id": "opx-009",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security team wants an immediate notification whenever a human user accesses a service account key, an event expected to be rare and important that appears in Cloud Audit Logs. What is the most direct way to get notified?",
+    "options": [
+      "Create a log-based alerting policy that matches the audit log entry and notifies a Cloud Monitoring notification channel.",
+      "Create a user-defined log-based metric that counts the matching entries, and a threshold alerting policy on that metric with a short alignment period.",
+      "Write an Observability Analytics SQL query and create an SQL-based alerting policy on its results.",
+      "Route the audit logs to a Pub/Sub topic with a sink and write a Cloud Run function that filters entries and emails the team."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Log-based alerting policies are designed for events that are both rare and important, such as a human user accessing a service account key: an alert is created each time a log entry matches the filter, and any Monitoring notification channel can be used. A log-based metric with a threshold policy is meant for trends over time, and a threshold adds latency and tuning for an event that should alert on a single occurrence. SQL-based alerting policies target patterns or aggregations in a window of entries that log-based alerting policies cannot evaluate. A Pub/Sub sink plus a custom Cloud Run function works but adds code to operate for something the native feature does.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/alerting/monitoring-logs",
+      "https://docs.cloud.google.com/logging/docs/analyze/sql-in-alerting"
+    ]
+  },
+  {
+    "id": "opx-010",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team runs planned database maintenance every Sunday night that triggers expected alerts from one alerting policy. They want to avoid paging the on-call engineer during maintenance and keep the policy active for the rest of the week. What should they do?",
+    "options": [
+      "Delete the alerting policy before maintenance begins and recreate it from a saved configuration when the window ends.",
+      "Remove the notification channels from the policy on Sunday evening and add them back on Monday morning.",
+      "Create snoozes for the maintenance windows, using Cloud Scheduler to call the snooze-creation API for recurring windows.",
+      "Raise the policy threshold permanently so maintenance activity no longer triggers the alert."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Snoozes in Cloud Monitoring prevent alerting policies from creating alerts and sending notifications during a specific period such as planned maintenance, and a snooze can be limited to one policy with label-based filters. For recurring windows the documentation suggests configuring Cloud Scheduler to invoke the Monitoring API projects.snoozes.create method. Deleting and recreating the policy, or editing its channels by hand each week, is error-prone and risks leaving the policy broken or silent after the window. A permanently higher threshold also hides real problems during the other six days.",
+    "sources": [
+      "https://docs.cloud.google.com/monitoring/alerts/manage-snooze"
+    ]
+  },
+  {
+    "id": "opx-011",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Go service on GKE shows steadily rising memory after each release. The team cannot reproduce it in staging and microbenchmarks look normal. They need to find which functions allocate the most memory in production without adding noticeable load. What should they use?",
+    "options": [
+      "Cloud Profiler with its Go agent in the service, reviewing memory-allocation profiles by function.",
+      "Cloud Trace with OpenTelemetry instrumentation to see which services take the longest in each request.",
+      "Error Reporting to group the application's exceptions and sort them by frequency after each release.",
+      "A debugger attached to production pods to sample memory use by hand during the next spike."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Profiler is a statistical, low-overhead profiler that continuously collects CPU and memory-allocation information from production and attributes it to the source code. The overview notes that test environments and microbenchmarks usually fail to replicate production pressure, which matches the scenario, and that the overhead of heap and CPU profiling is under 5% during collection and commonly under 0.5% amortized, so always-on use is acceptable. Cloud Trace shows latency across services, not memory by function. Error Reporting groups exceptions, and a memory leak need not throw any. Manual debugger sampling on production pods is disruptive and not continuous.",
+    "sources": [
+      "https://docs.cloud.google.com/profiler/docs/about-profiler"
+    ]
+  },
+  {
+    "id": "opx-012",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "An operations team needs two alerts for a nightly data pipeline. One must fire when the pipeline stops sending its custom heartbeat metric. The other must warn days in advance when the trend of a disk's utilization will cross its limit. Choose two alerting policy conditions.",
+    "options": [
+      "A metric-absence condition on the heartbeat metric.",
+      "A metric-threshold condition that fires when the heartbeat metric drops below 1.",
+      "A metric-threshold condition that fires when disk utilization exceeds 90%.",
+      "A forecasted metric-value condition on the disk utilization metric.",
+      "An uptime check against the pipeline's public endpoint."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Cloud Monitoring conditions differ in what makes them true: a metric-absence condition is met when no data arrives for a time series within the retest window, which is exactly a missing heartbeat, while a threshold condition needs data points to evaluate, so a dead pipeline that writes nothing would never cross it. A forecast condition is met when the forecasts predict the series will violate the threshold within the forecast window, which gives the advance warning for a trending disk, whereas a fixed 90% threshold fires only once the value is already there. An uptime check tests an endpoint's availability, and a batch pipeline with a heartbeat metric has no such endpoint to probe.",
+    "sources": [
+      "https://docs.cloud.google.com/monitoring/alerts/concepts-indepth",
+      "https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui"
+    ]
+  },
+  {
+    "id": "opx-013",
+    "section": "6.3",
+    "topic": "deployment",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A bank deploys containerized services to GKE through a pipeline with dev, staging and prod targets. A change advisory board must approve each production release in the bank's ticketing system, and the pipeline must wait until approval is recorded. What should the team do with Cloud Deploy?",
+    "options": [
+      "Promote releases to production with an automation rule on a cron schedule that follows the board's weekly meeting.",
+      "Require approval on the production target and use the approval-required Pub/Sub notification to start the ticketing workflow.",
+      "Keep production in a separate delivery pipeline and have an engineer create each production release with gcloud after the board agrees.",
+      "Give board members the permission to create releases so they can start production rollouts in the console themselves."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Deploy lets you require approval for promotion to any target with the requireApproval property; when a target requires approval it publishes a Pub/Sub message that an integrated system, such as a ticketing system, can consume to start an approval workflow, and the rollout waits for approval. A timed-promote automation promotes on a cron schedule and is not tied to an approval recorded in the ticketing system; the pipeline only waits for an approver when the target requires approval. A separate pipeline and manual releases break the promotion sequence and its audit trail. Giving board members release-creation rights bypasses the ticketing system and does not enforce a recorded approval.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/overview",
+      "https://docs.cloud.google.com/deploy/docs/promote-release",
+      "https://docs.cloud.google.com/deploy/docs/automation-rules"
+    ]
+  },
+  {
+    "id": "opx-014",
+    "section": "6.3",
+    "topic": "deployment",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A team deploys a GKE service with Cloud Deploy. Each release should reach 25%, 50% and 75% of traffic and then 100%, with each phase advancing automatically after 30 minutes. A failed rollout should be retried and then rolled back without an engineer. What should they configure?",
+    "options": [
+      "A standard deployment strategy with an automation that promotes the release between targets at 30-minute intervals.",
+      "A canary strategy where engineers click Advance Rollout for each phase and trigger rollbacks from the console.",
+      "A standard deployment with a verify step on each target and a Cloud Scheduler job that reruns failed releases until they succeed.",
+      "A canary strategy with 25, 50 and 75 percent phases, plus an automation with advance-rollout and repair-rollout rules."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A canary strategy creates a phase per increment (canary-25, canary-50, canary-75, then stable). Cloud Deploy automations can advance a rollout phase after a wait time, which sets the duration of each canary phase, and a repair rule can retry a failed rollout a set number of times and then roll back automatically. A standard deployment is not progressive and does not split traffic between the old and new versions, so promotion rules between targets cannot give 25/50/75 percent phases. Manual advancing and rollbacks keep engineers in the loop, which the scenario wants removed. Verify steps and an external scheduler rerun and test releases but do not give progressive traffic phases or automatic rollback.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/deployment-strategies",
+      "https://docs.cloud.google.com/deploy/docs/deployment-strategies/canary",
+      "https://docs.cloud.google.com/deploy/docs/automation",
+      "https://docs.cloud.google.com/deploy/docs/automation-rules"
+    ]
+  },
+  {
+    "id": "opx-015",
+    "section": "6.3",
+    "topic": "deployment",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A web tier runs in a regional managed instance group sized for peak traffic with no spare capacity. The team will roll out a new instance template and must keep full serving capacity throughout the update. Extra instance cost during the rollout is acceptable and quota is available. How should they configure the update?",
+    "options": [
+      "Start a proactive rolling update with maxUnavailable set to 0 and maxSurge set above 0.",
+      "Start a proactive rolling update with maxSurge set to 0 and maxUnavailable set to 1.",
+      "Set the update type to opportunistic so VMs pick up the new template when the autoscaler next creates instances.",
+      "Start a canary update that applies the new template to half of the instances and leave maxUnavailable at its default."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "For a MIG, setting maxUnavailable to 0 and maxSurge above 0 means Compute Engine removes an old VM only after its replacement has been created and is running, so capacity never dips; the extra surge VMs are billed and need quota, both of which the scenario accepts. With maxSurge at 0 and one unavailable instance, capacity drops during the update. An opportunistic update applies only when you manually update instances or when new instances are created, so the rollout would be slow and uncontrolled. A canary update is a rolling update on a subset, and leaving maxUnavailable at its default (one per zone for a regional MIG) still takes instances offline.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups/rolling-out-updates-to-managed-instance-groups"
+    ]
+  },
+  {
+    "id": "opx-016",
+    "section": "6.3",
+    "topic": "deployment",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A release deployed to production through Cloud Deploy is causing elevated errors. The team wants to restore the previous version quickly, with the action recorded in the delivery pipeline's history. What should they do?",
+    "options": [
+      "Delete the failing release and run the Cloud Build pipeline again from the previous commit to create a replacement release.",
+      "Edit the production Deployment with kubectl back to the previous image tag and update the pipeline after the incident.",
+      "Trigger a Cloud Deploy rollback on the target, creating a rollout of the last successfully deployed release.",
+      "Cancel the rollout and leave production as it is until the next release with a fix is merged and promoted."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud Deploy supports rolling back in any target: a rollback is a new rollout against the last successfully deployed release, using the same parameters as that earlier deployment, so it is fast and appears in the pipeline's history and audit details. Re-running CI from an old commit rebuilds and re-renders instead of reusing the known-good release, which is slower and riskier. Editing the cluster directly bypasses the pipeline, leaving it out of sync with what is running. Canceling the rollout and waiting leaves users on the faulty version.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/overview",
+      "https://docs.cloud.google.com/deploy/docs/deployment-strategies",
+      "https://docs.cloud.google.com/deploy/docs/roll-back"
+    ]
+  },
+  {
+    "id": "opx-017",
+    "section": "6.4",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Error rates rise on a company's Cloud Run services in one region. The on-call engineer wants to know quickly whether a Google Cloud incident affects the products and locations used by the company's projects, and wants future incidents to notify the team through existing alerting. What should they use?",
+    "options": [
+      "The public Google Cloud status page, with the on-call rotation subscribed to its feed and comparing incident times by hand.",
+      "Personalized Service Health, with alerts built on its service health events in Cloud Logging for the relevant products and locations.",
+      "A Cloud Monitoring uptime check per service, opening a Customer Care case whenever a check fails.",
+      "Log-based alerting policies on application 5xx responses, treating any spike as a platform incident."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Personalized Service Health is the primary channel for service health events relevant to your projects: the Service Health dashboard and API show incidents with affected products and locations, and events are logged in Cloud Logging so you can set alerts when incidents are created or updated, including for specific products or locations. The public status dashboard is not filtered to your projects, and manual comparison is slow. Uptime checks report that a service is failing, not whether Google Cloud has an incident, and a support case is a poor first step. Application 5xx spikes can come from your own code or dependencies, so they cannot confirm a platform incident.",
+    "sources": [
+      "https://docs.cloud.google.com/service-health/docs/overview",
+      "https://docs.cloud.google.com/logging/docs/alerting/monitoring-logs"
+    ]
+  },
+  {
+    "id": "opx-018",
+    "section": "6.4",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud Monitoring alert with a resource label fires for a GKE workload at 2 a.m. The company has a Premium Support contract. The on-call engineer wants ranked observations and probable root causes drawn from logs, configuration and metrics, and wants to hand that context to Google if a support case is needed. What should they do?",
+    "options": [
+      "Open Logs Explorer, filter on the workload, and paste the suspicious entries into a new support case by hand with a written summary.",
+      "Run Connectivity Tests between the pods and their dependencies and attach the results to a case.",
+      "Use Policy Troubleshooter on the workload's service account to find the permission behind the alert.",
+      "Start a Gemini Cloud Assist investigation from the alert, then use Request support to transfer it to a support case."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Gemini Cloud Assist investigations perform root-cause analysis: the Investigate button appears on Monitoring alerts that have a resource label and pre-populates the title, description, start time and resources; the investigation produces ranked observations based on logs, configurations and metrics, proposes probable root causes and next steps, and, with a support package, can be transferred to a support case with Request support so the engineer has the context. Manual log collection is slower and loses that context. Connectivity Tests and Policy Troubleshooter each diagnose one narrow area (network paths, IAM access) and do not analyze the alert across data sources. Note the access caveat: investigations are a Preview feature, and as of April 10, 2026 creating and running them is limited to customers with a Premium Support contract or who requested access through their account team, which is why the scenario states Premium Support.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini/docs/cloud-assist/investigations",
+      "https://docs.cloud.google.com/cloud-assist/overview"
+    ]
+  },
+  {
+    "id": "opx-019",
+    "section": "6.4",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After firewall and route changes, a VM can no longer reach an internal load balancer's forwarding rule in the same VPC network. The team wants to find the configuration that blocks the path without logging in to VMs or sending production traffic. What should they use?",
+    "options": [
+      "VPC Flow Logs on the subnet, searched for dropped traffic after the failure has been reproduced by the application team.",
+      "Packet Mirroring on the client VM, with captured packets reviewed in a network analyzer.",
+      "Connectivity Tests, which analyze the configured forwarding path between the VM and the forwarding rule.",
+      "Policy Troubleshooter for the VM's service account against the load balancer resource."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Connectivity Tests is a diagnostics tool that checks connectivity between endpoints such as VMs, GKE clusters and load balancer forwarding rules. It simulates the expected forwarding path of a packet through the VPC network configuration, can add live data-plane analysis, and is intended for finding misconfigurations and obsolete configurations after network changes. Flow logs and packet capture require reproducing traffic and analyzing it afterward, and they do not simulate the configured path to point at the rule or route. Policy Troubleshooter examines IAM allow, deny and Principal Access Boundary policies, not firewall rules or routes.",
+    "sources": [
+      "https://docs.cloud.google.com/network-intelligence-center/docs/connectivity-tests/concepts/overview",
+      "https://docs.cloud.google.com/iam/docs/troubleshoot-policies"
+    ]
+  },
+  {
+    "id": "opx-020",
+    "section": "6.4",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A data analyst receives a permission denied error on a BigQuery dataset. A security administrator must determine which allow, deny or Principal Access Boundary policy in the hierarchy is responsible, using the principal, resource and permission involved. What is the fastest approach?",
+    "options": [
+      "Run Policy Troubleshooter for the principal, resource and permission, and review which policies affect access and how.",
+      "Search Cloud Audit Logs for the analyst's denied request and infer the cause from the details of the log entry.",
+      "Apply the IAM recommendations that Recommender shows for the analyst to remove unused permissions.",
+      "Grant the analyst a broader BigQuery role temporarily and see whether the error goes away."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Policy Troubleshooter takes a principal, a resource and a permission, examines the allow, deny and Principal Access Boundary policies that apply (including those inherited from the parent project, folder and organization), and reports whether access is granted and which policies affect it. Audit logs record the denied call but do not walk through the policy evaluation across the hierarchy. IAM recommendations suggest removing excess permissions and do not explain an existing denial. A temporary broader grant widens access, may mask a deny policy, and teaches nothing about the cause.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/troubleshoot-policies"
+    ]
+  },
+  {
+    "id": "opx-021",
+    "section": "6.4",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A retailer on Enhanced Support will launch a product in three weeks and expects a short burst of very high traffic. It wants closer technical coverage for the launch period without changing its support tier for the whole organization. What fits best?",
+    "options": [
+      "Upgrade the organization to Premium Support and assign a Technical Account Manager for the launch.",
+      "Purchase Planned Event Support as a value-add service for the launch.",
+      "Add Mission Critical Services to the current package to assess disruption risk before the launch.",
+      "Purchase the Technical Account Advisor Service to get oversight from experts during the launch."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Customer Care offers Planned Event Support as an optional purchase for Enhanced Support customers; it provides coverage for critical phases of high-traffic, short-term digital events such as grand openings, new product launches or data migrations, which matches a one-time launch without changing tier. Premium Support is a full tier change with a Technical Account Manager, which the retailer wants to avoid. Mission Critical Services is listed as a Premium Support value-add, so it is not available on Enhanced. Technical Account Advisor Service gives increased oversight for the organization on an ongoing basis, not coverage scoped to a short event.",
+    "sources": [
+      "https://docs.cloud.google.com/support/docs/overview"
+    ]
+  },
+  {
+    "id": "opx-022",
+    "section": "6.6",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A healthcare provider runs Compute Engine VMs and Cloud SQL databases. It must protect backups from ransomware and accidental deletion, manage schedules centrally and meet a one-hour RPO. Choose two actions with Backup and DR.",
+    "options": [
+      "Store backups in a backup vault with a minimum enforced retention period, which provides WORM immutability and indelibility.",
+      "Schedule Persistent Disk snapshots and Cloud SQL automated backups separately in each project, managed by the project teams.",
+      "Create a backup plan whose rule runs hourly and links the VMs and Cloud SQL workloads to the vault.",
+      "Export database dumps each night to a Cloud Storage bucket in the same project with Object Versioning enabled.",
+      "Replicate the VMs to a second region and treat the replicas as the backups."
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Backup and DR provides centralized, policy-based protection for Compute Engine instances and Cloud SQL, among other workloads. A backup vault enforces write once, read many immutability with an optional minimum retention period (up to 99 years) that guards against ransomware and early deletion, and a backup plan links workloads to a vault through backup rules whose frequency can be hourly, daily, weekly, monthly or yearly, so an hourly rule fits a one-hour RPO. Separate per-project snapshots and backups lack central governance and immutability. Nightly dumps imply an RPO of about a day. Replicas copy changes, including malicious deletion or encryption, and are not point-in-time recovery points.",
+    "sources": [
+      "https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-dr"
+    ]
+  },
+  {
+    "id": "opx-023",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A security team requires that Terraform changes violating organizational constraints, such as IAM domain restrictions, are caught during pull requests and stop the deployment before anything reaches production. What should the pipeline include?",
+    "options": [
+      "A scheduled Security Command Center review of production that reports violations after changes have been applied.",
+      "A manual review of each plan output by a security engineer before an administrator runs terraform apply.",
+      "A plan step whose output engineers read in the build log before approving the apply.",
+      "A step that runs gcloud beta terraform vet on the JSON plan with a policy library and fails on exit code 2."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "gcloud beta terraform vet validates a Terraform plan (exported as JSON) against a policy library of constraints and returns exit code 0 when all constraints pass or 2 when it finds violations, so a CI/CD step can halt deployments before they reach production; developers can also run it locally. Checking production afterward finds violations only after they are live. Manual plan reviews and reading build logs depend on people catching each violation and do not automate enforcement of the organization's constraints. The tool is in beta, and the documentation notes regular support channels might not be available until GA, which does not change its fit here.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/terraform/policy-validation",
+      "https://docs.cloud.google.com/docs/terraform/policy-validation/validate-policies"
+    ]
+  },
+  {
+    "id": "opx-024",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company wants only container images that passed its CI tests and vulnerability checks to run on production GKE clusters and Cloud Run services. Deployments of other images must be blocked. What should the architect recommend?",
+    "options": [
+      "Artifact Analysis automatic scanning in Artifact Registry, with engineers asked to review findings before deploying.",
+      "Binary Authorization, with attestations created by the pipeline and a policy that requires them before any deployment.",
+      "IAM restrictions that limit deployments to the CI service account, which pushes any image it builds.",
+      "A Cloud Build step that posts a chat message when tests fail so the team can stop the release."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Binary Authorization enforces deploy-time policy on GKE and Cloud Run: an attestation certifies that an image completed an earlier stage (build, tests, vulnerability scan), and the policy blocks images without the required attestations, so deployment verification does not repeat earlier work. Scanning produces findings but does not block deployments, and relying on reviews is manual. Restricting deployers to the CI account proves who deployed, not that the image passed checks. A chat message notifies people but cannot stop a deployment.",
+    "sources": [
+      "https://docs.cloud.google.com/binary-authorization/docs/overview",
+      "https://docs.cloud.google.com/artifact-analysis/docs/artifact-analysis"
+    ]
+  },
+  {
+    "id": "opx-025",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team's pipeline deploys to a staging GKE target. It wants automated smoke tests to run against the deployed application, with the rollout marked failed when tests fail, before anyone promotes the release. What should they do?",
+    "options": [
+      "Configure verify on the staging target in Cloud Deploy to run a test container, where a non-zero exit code fails the rollout.",
+      "Add a Cloud Build step before release creation that runs the smoke tests against the container image on the build worker.",
+      "Create an uptime check on the staging URL and alert the team when it fails after deployment.",
+      "Ask the QA team to run the smoke tests manually and approve the promotion to production."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Deploy deployment verification runs your own testing images after deployment finishes; the exit code decides the result (0 succeeds, non-zero fails), and a failed verification fails the rollout, so the release cannot be promoted on a broken staging deployment. Tests run before the release is created exercise the image, not the deployed environment. An uptime check only alerts and does not change the rollout state. Manual QA is slower, inconsistent and not automated in the pipeline.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/verify-deployment"
+    ]
+  },
+  {
+    "id": "opx-026",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A team's releases often ship regressions that customers find first. It already has a Cloud Build pipeline triggered by commits. It wants to improve quality following the operational excellence guidance on automated testing. Choose two.",
+    "options": [
+      "Move testing to a manual QA phase held once per quarter in which testers cover the whole product.",
+      "Rely on end-to-end checks in production after release, with a small group of canary users.",
+      "Run unit and integration tests automatically in the CI/CD pipeline for each change and stop promotion when they fail.",
+      "Ask developers to run tests locally before pushing and note that in the commit message.",
+      "Define a testing strategy that states the test types, how often they run and the pass or fail criteria."
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "The automate-change principle recommends integrating automated testing into CI/CD pipelines, using unit tests for individual units, integration tests for component interactions and end-to-end tests for real-world scenarios, and establishing a clear testing strategy that sets the types of tests, their frequency and the criteria for passing or failing. A quarterly manual phase finds defects late and costly. Testing only after release exposes customers to the regressions, and canaries limit blast radius but are not a substitute for pre-release tests. Local tests noted in a commit message are neither enforced nor consistent, so regressions still reach the pipeline.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/automate-and-manage-change"
+    ]
+  },
+  {
+    "id": "opx-027",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A platform team wants vulnerability findings for container images to appear automatically when images are pushed, to stay updated as new vulnerabilities are discovered, and to show up next to other security risks in a central console. Which approach fits?",
+    "options": [
+      "Run On-Demand Scanning on each image in the pipeline and keep the results as build artifacts.",
+      "Run a third-party scanner in Cloud Build before each release and export its reports to a Cloud Storage bucket for the security team.",
+      "Enable automatic scanning in Artifact Registry with Artifact Analysis and review findings in Security Command Center.",
+      "Use Binary Authorization continuous validation to list the vulnerabilities in running images."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Artifact Analysis scans images automatically each time one is pushed to Artifact Registry and keeps vulnerability information updated as new vulnerabilities are discovered; Security Command Center aggregates the findings across projects next to other risks. On-Demand Scanning is run manually, is not continual, and its information is not updated after the scan completes. A third-party scanner step and bucket reports add tooling to run and do not update after release or feed a central console. Binary Authorization continuous validation monitors that running images conform to a policy and logs violations, which is not vulnerability scanning.",
+    "sources": [
+      "https://docs.cloud.google.com/artifact-analysis/docs/artifact-analysis",
+      "https://docs.cloud.google.com/binary-authorization/docs/overview"
+    ]
+  },
+  {
+    "id": "opx-028",
+    "section": "6.6",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A payments team wants to use chaos engineering (fault injection) to verify that its multi-zone GKE and Cloud SQL stack meets its RTO and RPO while keeping customer risk low. Choose two practices.",
+    "options": [
+      "Start by failing multiple zones and the database at once in production to find the worst case, without notifying stakeholders.",
+      "Run the experiments in a staging environment that replicates production and escalate the failure scenarios gradually.",
+      "Run the tests once before launch and archive the results, assuming infrastructure changes seldom affect recovery.",
+      "Limit the experiments to deleting single stateless pods, leaving the database and network dependencies out of scope.",
+      "Compare measured recovery time and data state with the RTO and RPO, document gaps, and repeat the tests periodically through CI/CD."
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "The reliability guidance for failure-recovery testing prefers a staging or sandbox environment that replicates production (with safety measures if production is used), gradual escalation of failure scenarios, verification of recovery against RTO and RPO with documented gaps, and periodic repetition (for example quarterly) with automation in CI/CD. Simultaneous multi-zone and database failure in production without notice is an uncontrolled escalation that ignores stakeholder communication. A one-time test goes stale as infrastructure and software change. Limiting scope to stateless pods skips the database, network and external dependencies that the guidance says to include in scope.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures"
+    ]
+  },
+  {
+    "id": "opx-029",
+    "section": "1.5",
+    "topic": "future improvements",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A platform team wants to adopt new Kubernetes and GKE features soon after they reach GA to benefit from cloud improvements, but its production clusters must run versions that have been validated for longer. How should it organize its clusters?",
+    "options": [
+      "Enroll production clusters in the Rapid channel and rely on maintenance exclusions to defer problem upgrades.",
+      "Leave clusters without a channel and schedule manual upgrades each quarter to move to the newest versions in a single planned step.",
+      "Enroll pre-production clusters in Rapid to test new versions, and keep production clusters in the Regular or Stable channel for validated versions.",
+      "Create new clusters in the Extended channel for each new version and migrate workloads once it looks stable."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "GKE release channels trade feature availability against stability: Rapid provides new versions 1-2 weeks after upstream GA and is recommended for testing newer versions on pre-production environments, Regular is the default and recommended for most users, and Stable gets versions last after validation in the earlier channels. Putting production in Rapid contradicts the validated-longer requirement. Not using a channel is deprecated and GKE still auto-upgrades such clusters, so quarterly manual upgrades are not how those clusters work. The Extended channel is aimed at long-term support, keeping a minor version as long as possible, not at adopting new features.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/release-channels"
+    ]
+  },
+  {
+    "id": "opx-030",
+    "section": "1.5",
+    "topic": "future improvements",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer's business needs change each quarter, but its monolithic application ships twice a year in large releases that often fail. Leadership wants the architecture and delivery process to support evolving needs. Which approach follows Google Cloud Well-Architected design principles?",
+    "options": [
+      "Extend the release freeze periods and add manual sign-offs so each large release is tested more thoroughly before it reaches customers.",
+      "Deliver small changes often through CI/CD with fast feedback, and track DORA metrics for speed and safety.",
+      "Fork the monolith for each business unit so each unit can release on its own schedule.",
+      "Rewrite the whole application on a new platform before shipping any change to existing customers."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The Well-Architected design-for-change principle states that no system is static, so teams should build a development and production process that regularly delivers small changes and gets fast feedback, and use DORA's software delivery metrics to monitor the speed, ease and safety of changes. Longer freezes and more sign-offs keep releases large and infrequent, so failures stay costly. Forking multiplies the codebases to maintain and diverges them. A full rewrite delays all value and risk until a big-bang cutover instead of changing incrementally.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/system-design"
+    ]
+  },
+  {
+    "id": "opx-031",
+    "section": "1.5",
+    "topic": "future improvements",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company's checkout and product-catalog features live in one application. Checkout needs a stricter reliability goal and stronger security controls, while the catalog needs cheaper scaling and faster upgrades as the business adds markets. Which design direction fits?",
+    "options": [
+      "Decouple the components so each has independent upgrades, security controls, monitoring, reliability goals and cost controls.",
+      "Keep one application and scale it vertically to the size that checkout needs, and apply the stricter security controls to the entire application.",
+      "Run a full copy of the application in each market and add extra controls to the copy that serves checkout.",
+      "Keep the shared codebase and raise test coverage so upgrades to either feature are safe."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Decoupling separates an application into components that run independently, which gives flexibility to apply independent upgrades, enforce specific security controls, set reliability goals for each subsystem, monitor health, and control performance and cost granularly. That matches the differing needs of checkout and catalog and a growing business. Scaling the single application up and applying the strictest controls everywhere raises cost and slows the catalog. Per-market full copies multiply operations without isolating checkout from catalog. Better tests make changes safer but leave one shared release, scaling and security boundary.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/system-design"
+    ]
+  },
+  {
+    "id": "opx-032",
+    "section": "1.5",
+    "topic": "future improvements",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A startup is designing a new customer-facing platform on Google Cloud and expects its requirements to change as it grows. It follows a cloud-first approach and has a small operations team. Choose two design choices.",
+    "options": [
+      "Start with a minimal viable product on fully managed services and add complexity only when real needs appear.",
+      "Rebuild the existing on-premises VM topology on Compute Engine so operations stay familiar.",
+      "Build a custom orchestration layer on Compute Engine so the platform does not depend on managed service limits.",
+      "Keep state in shared storage or caching services so stateless components can scale out and restart quickly.",
+      "Provision a multi-region active-active design on day one so the architecture does not need to change later."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "The Well-Architected core principles recommend simplifying and using fully managed services to reduce the risk, time and effort of managing baseline systems, starting with a minimal viable product and resisting over-engineering, and using a stateless architecture so applications scale up quickly, withstand hard restarts and have lower downtime. Mirroring on-premises VMs and writing a custom orchestration layer add operational load for a small team and forgo managed services. Provisioning multi-region active-active on day one over-engineers the design before requirements are known, which the minimal-viable-product advice discourages.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/system-design"
+    ]
+  }
+]

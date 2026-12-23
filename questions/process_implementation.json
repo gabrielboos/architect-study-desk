@@ -1,0 +1,729 @@
+[
+  {
+    "id": "pim-001",
+    "section": "4.1",
+    "topic": "SDLC and trunk-based development",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A development team keeps long-lived feature branches that are merged once per sprint. Merge conflicts routinely delay releases, and the team wants to adopt the practice that DORA describes as required for continuous integration. Which change should the architect recommend?",
+    "options": [
+      "Give each developer a personal fork of the repository and merge the forks into the main repository at the end of each sprint",
+      "Merge small changes into the trunk at least once a day, using branches that last no more than a few hours",
+      "Keep one feature branch per epic, rebase it onto main each night, and merge it when the epic is complete",
+      "Create a release branch for each sprint and cherry-pick approved fixes onto it from each feature branch"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "DORA describes trunk-based development as a required practice for continuous integration: developers merge work into the trunk at least once a day, branches typically last no more than a few hours, and the repository has three or fewer active branches. Short-lived branches remove the large, late merges that cause the conflicts in the scenario. Per-sprint release branches with cherry-picking, personal forks merged at sprint end, and per-epic branches rebased nightly all keep work isolated for days or weeks, so integration still happens late and conflicts persist, even though each approach is workable.",
+    "sources": [
+      "https://dora.dev/capabilities/trunk-based-development/",
+      "https://docs.cloud.google.com/architecture/devops/devops-tech-trunk-based-development"
+    ]
+  },
+  {
+    "id": "pim-002",
+    "section": "4.1",
+    "topic": "CI/CD with Cloud Deploy policies",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A retailer deploys to a production GKE target with Cloud Deploy. From 20 December to 2 January, release managers must still be able to create releases, but no rollout to the production target may start, and only the on-call lead may override the restriction in an emergency. What should the architect configure?",
+    "options": [
+      "A Cloud Deploy deploy policy with a one-time window restricting rollout creation on production, plus the policy overrider role for the on-call lead",
+      "A change to the Cloud Build trigger that disables the production deployment trigger for the freeze period and is re-enabled by the on-call lead afterward",
+      "An IAM condition on the Cloud Deploy releaser role that denies release creation to the release managers until 2 January, with the on-call lead exempted",
+      "A manual approval requirement on the production target, with approvers instructed to reject rollouts during the freeze and an escalation path to the on-call lead"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Deploy policies can prevent rollout creation for a delivery pipeline and target during a time window; one-time windows (oneTimeWindows with a time zone) suit a non-repeating freeze. Creating a release is still allowed during a CREATE restriction, but the release does not spawn a rollout, which matches the requirement. Overriding requires the clouddeploy.deployPolicies.override permission, which the roles/clouddeploy.policyOverrider role includes, so it can be limited to the on-call lead. Disabling a build trigger addresses only one entry point and is not a policy on the pipeline. Denying release creation breaks the requirement that releases can still be created. Approvals depend on people declining requests and offer no enforced window or controlled override.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/deploy-policy"
+    ]
+  },
+  {
+    "id": "pim-003",
+    "section": "4.1",
+    "topic": "Root cause analysis with audit logs",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud SQL instance became unreachable from an application on Monday. The team suspects that someone changed the instance's authorized networks last week, but nobody remembers who. No logging configuration has been changed on the project since it was created. Which log source is most likely to identify the principal who made the change?",
+    "options": [
+      "System Event audit logs, filtered to the instance resource name",
+      "Data Access audit logs for the Cloud SQL Admin API, filtered to the instance",
+      "VPC Flow Logs for the subnet that the application uses, filtered to the instance IP address",
+      "Admin Activity audit logs, filtered to the instance and the update method"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Admin Activity audit logs record user-driven API calls that modify the configuration or metadata of resources, and the caller identity is stored in the authentication information of each entry. They are always written and cannot be configured, excluded, or disabled, so they exist even though nobody changed the logging setup. Data Access audit logs are disabled by default (BigQuery is the exception) and cover reads and user-data access. System Event audit logs capture changes made by Google Cloud systems rather than direct user actions. Flow logs describe network traffic, not who edited a resource's configuration.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/audit"
+    ]
+  },
+  {
+    "id": "pim-004",
+    "section": "4.1",
+    "topic": "Troubleshooting with Error Reporting",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After a release, a Cloud Run service writes thousands of stack traces per hour across many instances, and on-call engineers cannot tell how many distinct problems exist. They want the errors aggregated by root cause, with counts, and without writing custom parsing code. Which approach fits best?",
+    "options": [
+      "Export the logs to BigQuery and schedule a query that counts entries by message text each hour",
+      "Use Error Reporting, which groups error events from the logs into error groups by root cause",
+      "Enable Cloud Trace on the service and review the slowest spans for each endpoint after the release",
+      "Create a log-based metric for each exception class and chart the metrics on a Cloud Monitoring dashboard"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Error Reporting aggregates application error events into error groups by root cause. For errors with a stack trace it groups by exception type and the five topmost frames, so thousands of traces collapse into a short list of distinct problems with counts (at high volume it samples and estimates counts). Log-based metrics per exception class require engineers to know and maintain the classes in advance. A scheduled BigQuery query on message text needs custom parsing and misses grouping by stack frames. Cloud Trace shows latency per request path, which does not answer how many distinct errors exist.",
+    "sources": [
+      "https://docs.cloud.google.com/error-reporting/docs/grouping-errors"
+    ]
+  },
+  {
+    "id": "pim-005",
+    "section": "4.1",
+    "topic": "Testing a Cloud Run revision before release",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A fintech must validate a new Cloud Run revision against production secrets and dependencies with automated tests before any customer request reaches it. After the tests pass, traffic should shift to the revision gradually. Which approach should the architect use?",
+    "options": [
+      "Deploy the revision with 1 percent of traffic and watch error rates for an hour before deciding whether to continue",
+      "Deploy the revision with no traffic and a tag, run the tests against its tagged URL, then raise its traffic share in steps",
+      "Deploy the revision with 100 percent of traffic during a quiet hour and roll back immediately if the tests fail",
+      "Deploy a duplicate service under a new name, run the tests there, then redeploy the passing image to the production service"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Deploying with no traffic and a tag gives the revision its own URL that starts with the tag name, so tests can exercise it with production configuration while production traffic keeps flowing to the current revision. Traffic is then moved in percentage steps with update-traffic. Sending 100 percent or even 1 percent of traffic exposes customers before the tests have run, and the documentation notes that traffic routing changes are not instantaneous, so in-flight requests may still reach the new revision during a rollback. A duplicate service tests a different resource with its own configuration, so the result does not prove that the production service will behave the same way.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration"
+    ]
+  },
+  {
+    "id": "pim-006",
+    "section": "4.1",
+    "topic": "Service catalog and provisioning",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A central cloud team wants business units to launch pre-approved solutions from one place in the Google Cloud console. Admins must curate which solutions appear, share them with selected folders and projects, and restrict deployment options such as regions and machine types. Which approach fits best?",
+    "options": [
+      "Cloud Asset Inventory saved queries that list approved solutions together with the commands used to deploy them",
+      "Terraform modules in a shared Git repository, with a README that lists the approved options and required variables",
+      "Cloud Shell tutorials stored in a shared repository, each containing the approved deployment steps for one solution",
+      "Service Catalog, with a catalog under the organization, shared to chosen folders and projects, and limited by a schema file"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Service Catalog lets cloud admins curate a list of trusted solutions under an organization, share the catalog at folder and project levels, and use a schema file to limit where and how solutions deploy, such as region and machine type. Users find and launch solutions from a central place in the console. Modules with a README, saved inventory queries, and tutorials can all describe approved patterns, but none provides a curated, shareable catalog with enforced deployment options in the console.",
+    "sources": [
+      "https://docs.cloud.google.com/service-catalog/docs/overview"
+    ]
+  },
+  {
+    "id": "pim-007",
+    "section": "4.1",
+    "topic": "Disaster recovery and immutable backups",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A healthcare provider protects Compute Engine VMs and databases with Backup and DR Service. After a ransomware tabletop exercise, the CISO requires that backups cannot be deleted by anyone, including project owners and Google, until a minimum retention period passes, and that this period cannot be shortened later. What should the architect configure?",
+    "options": [
+      "A nightly job that copies backup data to a Cloud Storage bucket in a separate project with object versioning on",
+      "A backup plan with 30-day retention in the production project, with deletion rights limited to the security team",
+      "A backup vault with enforced minimum retention, with the minimum retention locked",
+      "Cloud Audit Logs alerts that notify the security team when a backup or backup plan is deleted"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A backup vault provides isolated, immutable, and indelible storage. With enforced minimum retention, no backup can be deleted by you, another user, or Google until the period passes. Locking the minimum retention means that after the effective date no one, not even a Project Owner, can decrease it. A backup plan with restricted IAM can still be changed by anyone who gains the right permissions. A copy job to another bucket adds a second target but not an enforced, lockable retention guarantee on the backups themselves. Alerts on deletion only report after the damage has been done.",
+    "sources": [
+      "https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-vault"
+    ]
+  },
+  {
+    "id": "pim-008",
+    "section": "4.1",
+    "topic": "Disaster recovery for Cloud Storage data",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A media company writes newly uploaded raw footage to Cloud Storage. Its DR plan requires that every new object exist in two regions within 15 minutes of upload, regardless of object size, to meet the RPO. Which bucket configuration meets this?",
+    "options": [
+      "A multi-region bucket in the continent where the company operates",
+      "A dual-region bucket using default replication",
+      "Two regional buckets, with a Storage Transfer Service job scheduled at 15-minute intervals between them",
+      "A dual-region bucket with turbo replication enabled"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Turbo replication is available only for dual-region buckets, and for those buckets the RPO for objects is 15 minutes. With default replication the documented RPO is 12 hours (most objects replicate sooner, but that is not the commitment). A multi-region bucket is not a dual-region bucket, so turbo replication is not available for it. Scheduled Storage Transfer Service jobs between two regional buckets add operational work and give no per-object 15-minute guarantee.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/turbo-replication"
+    ]
+  },
+  {
+    "id": "pim-009",
+    "section": "4.2",
+    "topic": "Stakeholder management with the Adoption Framework",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A CIO wants to declare the company's cloud adoption 'transformational' within a year. The CFO, CISO, and infrastructure leads disagree on goals, and each sees incentives that do not match the risks they carry. Using the Google Cloud Adoption Framework, which approach should the lead architect take to build alignment?",
+    "options": [
+      "Publish the CIO's target operating model and ask each leader to sign off, escalating any disagreement to the executive committee",
+      "Settle the security requirements with the CISO first, then involve the CFO and infrastructure leads once the security design is stable",
+      "Hire an external partner to run the migration and report progress to executives through a monthly dashboard",
+      "Survey stakeholders on the four themes, discuss the target maturity together, and set tactical near-term goals as a stepping stone"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The framework suggests introducing stakeholders to the four themes (Learn, Lead, Scale, Secure), assessing all attributes as a survey that stakeholders fill out, and then discussing which maturity stage the business should aim for. It warns that stakeholders across the IT organization often will not be aligned at the start and recommends focusing on tactical objectives in the near term as a stepping stone to strategic or transformational ones. Imposing a pre-written model with escalation, outsourcing the problem to a partner, or consulting stakeholders one group at a time each skip the facilitation that creates shared ownership; the framework also notes that Secure depends on the maturity of the other three themes, so security cannot be settled in isolation.",
+    "sources": [
+      "https://services.google.com/fh/files/misc/google_cloud_adoption_framework_whitepaper.pdf"
+    ]
+  },
+  {
+    "id": "pim-010",
+    "section": "4.2",
+    "topic": "Change management",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "After a migration, production changes are made by hand in the console by several teams, and recent outages followed unreviewed changes. The operations director asks the architect for a change management approach that follows Google's Well-Architected guidance. Choose two.",
+    "options": [
+      "Send each change through a weekly manual review board and batch the approved changes into one monthly release",
+      "Let each team choose its own change process and use outage reviews to assign responsibility to the engineer involved",
+      "Define change policies with approval processes and communication plans, and manage infrastructure as code in version control",
+      "Pause production changes until the migration program ends, allowing only emergency fixes approved by executives",
+      "Run automated tests in CI/CD pipelines before deployment and release changes in a controlled way with mechanisms to roll back"
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "The operational excellence pillar advises clear change management policies with approval processes and communication plans, risk assessment, thorough testing (including automated tests in CI/CD pipelines before deployment), controlled deployment with seamless rollback, and standard operating procedures; version control makes changes easy to reverse. A weekly manual board with monthly batches is the manual, infrequent, high-risk pattern the Adoption Framework associates with low maturity. A prolonged freeze delays the migration without improving the process. Team-specific processes with blame on individuals contradict both the consistent policies and the blameless culture that the pillar recommends.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/automate-and-manage-change",
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/continuously-improve-and-innovate",
+      "https://services.google.com/fh/files/misc/google_cloud_adoption_framework_whitepaper.pdf"
+    ]
+  },
+  {
+    "id": "pim-011",
+    "section": "4.2",
+    "topic": "Team skills readiness",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A company's cloud estate is run almost entirely by contractors who have wide, ongoing privileged access, while employees learn from free online documentation when they have time. Leadership wants to move to the next level of maturity on the Learn theme of the Google Cloud Adoption Framework. Which two actions fit? Choose two.",
+    "options": [
+      "Keep upskilling self-paced and voluntary, relying on free documentation and videos plus individual initiative",
+      "Limit partners to filling remaining knowledge gaps with moderated access, with audited privilege escalation for break-glass incidents",
+      "Hire experienced cloud engineers and stop investing in training for the existing IT staff",
+      "Keep contractors as the first point of escalation for technical questions, with ongoing privileged access to the estate",
+      "Publish a learning plan, offer regular training to IT roles involved in adoption, and budget for formal certification"
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "At the tactical level, upskilling is best-effort and contractors have wide, ongoing privileged access as first escalation point. At the strategic level, upskilling is program managed: a learning plan is published, classes are offered regularly, and certification is encouraged and budgeted for. Partners then provide expertise to fill remaining gaps as a second-tier escalation with moderated, audited access and break-glass privilege escalation. The framework also expects hiring for cloud experience to complement, not replace, upskilling of existing staff. The self-paced and contractor-first options describe the current tactical state, so they would not advance maturity.",
+    "sources": [
+      "https://services.google.com/fh/files/misc/google_cloud_adoption_framework_whitepaper.pdf",
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/continuously-improve-and-innovate"
+    ]
+  },
+  {
+    "id": "pim-012",
+    "section": "4.2",
+    "topic": "Decision-making with architecture decision records",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Engineers joining a platform team repeatedly ask why Cloud Spanner and a particular network design were chosen, and the same debates resurface in design reviews. The team wants a lightweight way to capture the reasoning for future contributors. What should the architect recommend?",
+    "options": [
+      "Recordings of each design review stored in a shared drive, with a link from the project plan and a summary note",
+      "A single yearly design document owned by the architect and updated after each major change, then circulated to the teams",
+      "Architecture decision records in Markdown next to the code, capturing requirements, options considered, and the decision",
+      "A wiki page for each system that shows the final architecture diagram, the current configuration values, and the owning team"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "An architecture decision record explains why a design choice was made: context, requirements, the key options, and the accepted decision with its reasons, with a timestamp and a note on any superseded decision. Google recommends storing ADRs close to the application code, ideally in the same version control system. ADRs help onboarding and avoid repeating debates because they record rejected alternatives. A diagram with current values shows the result but not the reasoning, recordings are hard to search, and one yearly document owned by a single person is neither lightweight nor tied to each decision.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/architecture-decision-records"
+    ]
+  },
+  {
+    "id": "pim-013",
+    "section": "4.2",
+    "topic": "Customer success and support planning",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A mid-sized SaaS company runs production on Google Cloud. It wants guided onboarding, monthly and quarterly operational health reviews, and help preparing for two planned traffic peaks a year. A one-hour first response for priority-1 cases is acceptable, and the budget does not allow the highest support tier. Which option best fits?",
+    "options": [
+      "Premium Support with Mission Critical Services as a value-added service covering both planned peaks",
+      "Enhanced Support purchased without contacting sales, plus Planned Event Support for each of the two peaks",
+      "Enhanced Support bought through sales with a Technical Account Advisor, plus Planned Event Support for each peak",
+      "Premium Support, using its Technical Account Manager and the Event Management Service that it already includes"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Enhanced Support gives a one-hour first meaningful response for P1 cases. Its Technical Account Advisor, available only if Enhanced Support is bought by contacting sales, provides guided onboarding, best-practice guidance, and monthly, quarterly, and yearly operational health reviews. Planned Event Support is a paid add-on for high-traffic events of up to five days (one-time fee, up to three purchases a year). Premium Support includes a TAM, operational health reviews, and Event Management, but it is the highest tier and exceeds the stated budget, and Mission Critical Services is a separately purchased value-add on top of Premium. Enhanced without a sales purchase lacks the Technical Account Advisor, so onboarding guidance and health reviews would be missing.",
+    "sources": [
+      "https://docs.cloud.google.com/support/docs/enhanced",
+      "https://docs.cloud.google.com/support/docs/premium"
+    ]
+  },
+  {
+    "id": "pim-014",
+    "section": "4.2",
+    "topic": "CapEx versus OpEx",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A CFO has been told that cloud spending is OpEx and asks whether the payments for Compute Engine sole-tenant nodes will also be treated as OpEx. What should the architect say?",
+    "options": [
+      "Google publishes the accounting classification for each service in its pricing documentation, and finance should follow that published guidance",
+      "Sole-tenant node payments are OpEx like other cloud charges, billed monthly, which means finance needs no further classification review",
+      "Sole-tenant node payments are CapEx given that physical servers are reserved, and Google issues asset records finance can depreciate",
+      "Most cloud costs are OpEx as resources are consumed, but some, such as sole-tenant nodes, may be classed as CapEx; finance should consult its accountants"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google's cost optimization guidance says that on-premises IT costs include both CapEx and OpEx, while most cloud resource costs are treated as OpEx because they are incurred when resources are consumed; it adds that some services, with sole-tenant nodes as the example, might be classified as capital expenditure. The sole-tenancy accounting FAQ states that Google does not provide guidance about accounting and tells customers to consult their accountants. So an answer that points to Google-published classifications, a flat OpEx statement, or a flat CapEx statement with asset records is not supported.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/cost-optimization",
+      "https://docs.cloud.google.com/compute/docs/nodes/sole-tenancy-accounting-faq"
+    ]
+  },
+  {
+    "id": "pim-015",
+    "section": "4.2",
+    "topic": "Business continuity planning",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An executive demands near-zero RTO and RPO for all 40 applications in the portfolio and asks the architect to produce the business continuity and disaster recovery plan. What should the architect do first?",
+    "options": [
+      "Deploy hot standby capacity for the whole portfolio in a second region and revisit the targets after the first drill",
+      "Copy the recovery targets of the most critical application to the others and adjust them after the first DR test",
+      "Run a business impact analysis to set RTO and RPO per workload, then match DR patterns to each criticality tier",
+      "Ask each application owner to choose RTO and RPO values and average them into one portfolio-wide recovery target"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Disaster recovery is a subset of business continuity planning, and DR planning starts with a business impact analysis that establishes RTO and RPO. Targets should be set per workload according to how critical each system is and how its data is used, because tighter targets mean higher running costs and more complexity, so recovery speed has to be balanced against budget. Building hot standby for every application, averaging owner preferences, or copying the strictest targets all skip that analysis and either overspend or produce targets that do not reflect business impact.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+    ]
+  },
+  {
+    "id": "pim-016",
+    "section": "4.2",
+    "topic": "Resource optimization with rightsizing",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "Compute Engine recommends a smaller machine type for a production VM that has short, infrequent CPU spikes. The finance team wants the savings, and the architect must make sure that the change is handled safely. Choose three.",
+    "options": [
+      "Install the Ops Agent so that its CPU and memory metrics are used to compute the recommendation",
+      "Apply the recommendation during peak hours, as the VM is resized in place without a restart",
+      "Apply the same recommendation approach to the GKE node VMs that run in the cluster",
+      "Compare the suggested size with the VM's short CPU spikes before accepting, as recommendations rely on 60-second averages",
+      "Apply the change in a maintenance window, as Compute Engine stops the instance, changes the machine type, and restarts it"
+    ],
+    "answer": [
+      0,
+      3,
+      4
+    ],
+    "explanation": "Rightsizing recommendations come from Cloud Monitoring metrics for the previous 8 days; with the Ops Agent installed, the agent's CPU and memory metrics are used automatically, which improves precision. CPU figures are averaged over 60-second intervals, so apps with short CPU spikes might need a larger machine type than recommended, which makes a review against peaks necessary. Applying a recommendation stops the instance, changes its type, and restarts it, so it belongs in a maintenance window rather than at peak. Recommendations are not available for VMs created by GKE, so the node-VM option is wrong.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/apply-machine-type-recommendations-for-instances"
+    ]
+  },
+  {
+    "id": "pim-017",
+    "section": "5.1",
+    "topic": "Application deployment with MIG rolling updates",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An internet-facing application runs in a regional managed instance group. A new instance template must roll out automatically without reducing serving capacity at any point, and the team accepts paying for temporary extra VMs. Which update configuration should the architect choose?",
+    "options": [
+      "A canary update on half of the instances, leaving the rest on the previous template until further notice",
+      "An opportunistic update with maxUnavailable set to 0, applying the template as VMs are recreated over time",
+      "A proactive rolling update with maxUnavailable set to 0 and maxSurge greater than 0",
+      "A proactive rolling update with maxSurge set to 0 and maxUnavailable set to 1 in each zone"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "With maxUnavailable at 0 and maxSurge above 0, Compute Engine removes each old VM only after its replacement has been created and running, so capacity never drops; the surge VMs are billed, which the team accepts. The proactive type applies the update automatically. With maxSurge at 0 and maxUnavailable at 1 each zone loses capacity during the roll. Opportunistic updates are not actively initiated by Compute Engine, so existing VMs change only when selected manually or recreated, which is not an automatic rollout. A canary update targets only a subset of instances and does not complete the rollout.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups/rolling-out-updates-to-managed-instance-groups"
+    ]
+  },
+  {
+    "id": "pim-018",
+    "section": "5.1",
+    "topic": "API management with Apigee policies",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A partner-facing API is managed in Apigee. The backend can absorb only short bursts, and each partner contract grants a monthly request allowance. Which two policy choices address these needs? Choose two.",
+    "options": [
+      "Apply a Spike Arrest policy to smooth traffic and protect the backend from sudden bursts",
+      "Let the backend return HTTP 429 once its own limits are reached and expect partners to retry later",
+      "Apply a Spike Arrest policy with a monthly limit to enforce the request allowance in each partner contract",
+      "Apply a Quota policy for each partner's app or API product to enforce the monthly allowance in the contract",
+      "Apply a Quota policy with a per-second interval to smooth request bursts out before the backend"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Spike Arrest throttles the number of requests processed by an API proxy and sent to the backend, protecting against traffic surges; by default it smooths traffic and rate limits are per second or per minute. Quota maintains a distributed counter over longer periods (hour, day, week, or month) and is meant to enforce business contracts or SLAs with developers and partners. Quota is therefore the wrong tool for per-second burst smoothing, and Spike Arrest is the wrong tool for monthly allowances. Waiting for the backend to return 429 lets bursts reach it, which is the exposure the API layer should prevent.",
+    "sources": [
+      "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy"
+    ]
+  },
+  {
+    "id": "pim-019",
+    "section": "5.1",
+    "topic": "Load and failure testing",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Before a major launch, a team load-tested its new checkout service in a small development environment with mocked dependencies, and everything passed. The architect wants the test to reflect real conditions, including partial outages. What should the team do?",
+    "options": [
+      "Repeat the load test in a production-like staging environment and inject failures, such as a Cloud SQL outage, during the load",
+      "Run the same load test against production on launch night and rely on dashboards and alerts to catch any problems",
+      "Replace load testing with unit tests for each service plus integration tests that use the Pub/Sub and Spanner emulators",
+      "Raise the load in the development environment to twice the expected peak while keeping the mocked dependencies in place"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Google's reliability guidance recommends load testing alongside failure scenarios to replicate real-world usage during outages, and running such tests in a staging or sandbox environment that replicates production; testing in production calls for safety measures such as automated monitoring and manual rollback. A larger load on a mocked, smaller environment still does not exercise real dependencies or failures. Testing in production on launch night without those safeguards puts customers at risk. Unit and integration tests are valuable, but they do not validate behavior under production-like load.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures"
+    ]
+  },
+  {
+    "id": "pim-020",
+    "section": "5.1",
+    "topic": "Data migration tooling",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A research company must move 80 TB from an Amazon S3 bucket to Cloud Storage. It does not want to install or operate transfer software or run VMs for the job, and data integrity must be validated during the transfer. Which option should the architect recommend?",
+    "options": [
+      "A Compute Engine VM running parallel gcloud storage cp commands against the S3 bucket",
+      "Storage Transfer Service with Amazon S3 as the source, using Google-managed transfers",
+      "A Dataflow batch pipeline that reads each object from S3 and writes it to Cloud Storage",
+      "Storage Transfer Service with self-hosted agents installed on Amazon EC2 instances to relay the objects"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Storage Transfer Service supports Amazon S3 as a source, is optimized for transfers of more than 1 TiB, validates data integrity during transfer, and offers Google-managed transfers for simplicity. Self-hosted agents are an option for granular control of network routing and bandwidth, but they mean installing and operating software, which the company wants to avoid. A VM with copy commands or a custom Dataflow pipeline means building, running, and monitoring the transfer mechanism yourself.",
+    "sources": [
+      "https://docs.cloud.google.com/storage-transfer/docs/overview"
+    ]
+  },
+  {
+    "id": "pim-021",
+    "section": "5.1",
+    "topic": "Gemini Cloud Assist in delivery workflows",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A platform team uses Gemini Cloud Assist in the Google Cloud console to generate Terraform for a new VPC and firewall layout. The architect must define how this generated code reaches production. Which practice is recommended?",
+    "options": [
+      "Apply the generated Terraform directly from Cloud Shell to keep the console and the repository free of drift",
+      "Limit the generated code to sandbox projects and rewrite it by hand before it goes into production",
+      "Ask Cloud Assist to review its own output in a second chat session and apply the code once both answers match",
+      "Commit the generated code to the repository and run it through the existing review, validation, and plan stages"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Gemini Cloud Assist can generate and refine infrastructure as code such as gcloud, kubectl, and Terraform, but Google warns that its output can seem plausible and still be factually incorrect, so output should be validated before use. Passing generated code through the normal pull request review, validation, and terraform plan stages treats it like any other change. Applying it directly skips validation. Asking the same assistant to confirm its own answer is not independent validation. Restricting it to sandboxes and rewriting by hand throws away the productivity benefit without adding more assurance than the normal pipeline already provides. (Gemini Cloud Assist is still a Preview offering in the documentation.)",
+    "sources": [
+      "https://docs.cloud.google.com/cloud-assist/overview"
+    ]
+  },
+  {
+    "id": "pim-022",
+    "section": "5.2",
+    "topic": "Cloud Code in IDEs",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A company has Java teams that use IntelliJ IDEA and Python teams that use VS Code, and some developers work in Cloud Shell. It is evaluating Cloud Code for Kubernetes and Cloud Run development. Which two statements are correct? Choose two.",
+    "options": [
+      "Cloud Code can be used with VS Code, IntelliJ, or Cloud Shell",
+      "Cloud Run functions development is supported in IntelliJ, VS Code, and Cloud Shell",
+      "GKE cluster creation from the IDE is available in IntelliJ, VS Code, and Cloud Shell",
+      "Cloud Code replaces Skaffold, so Skaffold configuration files are no longer edited or used",
+      "Debugging support for Kubernetes applications under development is available in all three"
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "Cloud Code provides IDE support for the full development cycle of Kubernetes and Cloud Run applications and works with VS Code, IntelliJ, and Cloud Shell. Kubernetes debugging support, Cloud Run, and Skaffold configuration editing support are available in all three. Cloud Run functions are supported only in VS Code and Cloud Shell, and GKE cluster creation is available in VS Code and Cloud Shell but not IntelliJ. Cloud Code works with Skaffold rather than replacing it.",
+    "sources": [
+      "https://docs.cloud.google.com/code/docs"
+    ]
+  },
+  {
+    "id": "pim-023",
+    "section": "5.2",
+    "topic": "bq dry runs for cost estimation",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An analyst must run an ad hoc query against a 40 TB BigQuery table under on-demand pricing. The team lead wants the cost estimated from the command line before any charges accrue. What should the analyst do?",
+    "options": [
+      "Run bq show on the table and multiply the table size by the on-demand price per TiB",
+      "Run bq query with --dry_run and use the reported bytes processed in the pricing calculator",
+      "Run the query and inspect the job history with bq ls -j to see what it cost afterward",
+      "Run the query once in a sandbox project and read the bytes billed from the completed job"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A dry run with bq query --dry_run validates the query and reports how many bytes it would process; dry runs do not use slots and are not charged, and the estimate can be used in the pricing calculator to calculate on-demand cost. Running the query in a sandbox project or inspecting job history afterward reports cost only after it has been incurred. Multiplying table size ignores what the specific query actually reads, so it is not the estimate BigQuery produces for that query.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/dry-run-queries"
+    ]
+  },
+  {
+    "id": "pim-024",
+    "section": "5.2",
+    "topic": "gcloud configurations",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A consultant manages Google Cloud projects for three clients, each with a different account, default project, and region. She wants to switch contexts quickly in Cloud Shell and in scripts without retyping gcloud config set commands or risking commands against the wrong project. What should she do?",
+    "options": [
+      "Create one named gcloud configuration per client and switch with --configuration or CLOUDSDK_ACTIVE_CONFIG_NAME",
+      "Run gcloud config set project at the start of each session and add --project to each script command as a safeguard",
+      "Keep one service account key per client in a folder and change GOOGLE_APPLICATION_CREDENTIALS to switch clients",
+      "Create one Linux user per client in Cloud Shell and run gcloud auth login again whenever she switches clients"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A gcloud configuration is a named set of properties such as account, project, and default region and zone. Only one is active at a time; gcloud config configurations activate switches it, the --configuration flag applies one to a single command, and CLOUDSDK_ACTIVE_CONFIG_NAME selects one for a whole terminal session, which suits scripts. Resetting the project and passing --project on every command leaves the account and region unmanaged and relies on discipline. Separate OS users in Cloud Shell add overhead without a clean switch. GOOGLE_APPLICATION_CREDENTIALS affects Application Default Credentials for code, not gcloud properties, and keys carry security risk.",
+    "sources": [
+      "https://docs.cloud.google.com/sdk/docs/configurations",
+      "https://docs.cloud.google.com/docs/authentication/application-default-credentials"
+    ]
+  },
+  {
+    "id": "pim-025",
+    "section": "5.2",
+    "topic": "Cloud emulators and their limits",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A team's CI runs all Spanner tests against the Spanner emulator and finishes in two minutes. A batch job that uses partitioned DML passed in CI but failed in production, and a service account that lacked a required role also worked in CI. Which change best improves test confidence while keeping pull request feedback fast?",
+    "options": [
+      "Run a second emulator instance in Docker and execute each test against both emulators, then compare the results of the two runs before merging",
+      "Replace the emulator with a production-sized Spanner instance that is shared by the pull request pipelines of the whole team and cleaned up each night",
+      "Keep the emulator for pull request tests and add a nightly stage on a small real Spanner instance for IAM, partitioned DML, and performance",
+      "Configure the emulator with authentication and IAM enforcement so that permission errors also appear in the CI results reported to developers"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The Spanner emulator is for local development and testing: it offers no authentication, IAM, permissions, or roles, does not check whether partitioned DML statements are partitionable (so a statement may pass locally and fail in production), and its performance and scalability do not compare with the production service. A nightly stage on a small real instance covers those gaps while the emulator keeps pull request feedback fast and cheap. A shared production-sized instance removes the speed and cost advantage. A second emulator has the same limitations, and the emulator has no IAM enforcement to turn on.",
+    "sources": [
+      "https://docs.cloud.google.com/spanner/docs/emulator"
+    ]
+  },
+  {
+    "id": "pim-026",
+    "section": "5.2",
+    "topic": "Infrastructure as Code with Infrastructure Manager",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team keeps Terraform in Git and runs terraform apply from engineers' laptops. It wants Google Cloud to run Terraform in a managed environment, record logs, configuration, and state for each revision, support previews before applying, and avoid operating its own runners. Which service fits best?",
+    "options": [
+      "Infrastructure Manager deployments, which run Terraform in Cloud Build and keep logs and state for each revision",
+      "A scheduled Cloud Run job that runs terraform apply and keeps its state file inside the container image",
+      "Config Connector in a GKE cluster, with each Google Cloud resource declared as a Kubernetes custom resource",
+      "A Cloud Build trigger running a self-managed Terraform container, with a state bucket that the team creates and secures"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Infrastructure Manager is a managed service for deploying Google Cloud resources from Terraform configurations stored in Cloud Storage, Git, or a local directory. For each deployment it starts a Cloud Build job that runs terraform init, validate, and apply in an ephemeral environment, keeps a record per revision including logs, the configuration, the resource list, and the state file, supports previews, and retries some transient failures. A Cloud Build trigger with your own container and state bucket works but leaves the team to build and operate those parts. Config Connector changes the tooling to Kubernetes resources and needs a cluster. Keeping state inside a container image is fragile and gives no revision history.",
+    "sources": [
+      "https://docs.cloud.google.com/infrastructure-manager/docs/overview"
+    ]
+  },
+  {
+    "id": "pim-027",
+    "section": "5.2",
+    "topic": "Application Default Credentials for local development",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A developer on a laptop runs code that uses Cloud Client Libraries to call Cloud Storage. The code must authenticate as the developer, with no service account key files on disk. The developer previously ran gcloud auth login, but the library still reports missing credentials. What should the developer do?",
+    "options": [
+      "Run gcloud auth application-default login so the library can use local Application Default Credentials",
+      "Create a service account key in the project and point GOOGLE_APPLICATION_CREDENTIALS at the downloaded JSON file",
+      "Run gcloud config set account with the developer's email address, which the client libraries read automatically",
+      "Create an API key restricted to the Cloud Storage API and pass it to the client library in the application code"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ADC checks GOOGLE_APPLICATION_CREDENTIALS, then a local credential file created by gcloud auth application-default login, then the attached service account. That command writes a JSON file with the developer's credentials to a well-known path, and these ADC credentials are separate from the ones the gcloud CLI uses for its own authentication, which is why gcloud auth login alone did not help. Service account keys create a security risk and are not recommended, and they would not authenticate as the developer. Setting the gcloud account changes gcloud properties, not ADC. An API key does not identify the developer for an API that needs user or service credentials.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/authentication/application-default-credentials"
+    ]
+  },
+  {
+    "id": "pim-028",
+    "section": "5.2",
+    "topic": "Client library choice",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Java team calls a Google Cloud API from a high-throughput service by hand-building JSON REST requests and implementing its own authentication handling. Maintainers want idiomatic code, less boilerplate, and the option to use gRPC. What does Google recommend?",
+    "options": [
+      "Move to the Google API Client Libraries, which are auto-generated and use gRPC for better throughput",
+      "Generate gRPC stubs from the API's protocol buffer definitions and call the service endpoints directly",
+      "Keep the REST calls and add a shared helper module for token refresh and request retries",
+      "Move to the Cloud Client Libraries for the API, which handle communication details and can use gRPC"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google states that Cloud Client Libraries are the recommended option for accessing Cloud APIs programmatically: they provide idiomatic code in each language, handle the low-level details of communication with the server and authentication, and can use gRPC, which can increase throughput per CPU by as much as a factor of 10 compared with the JSON REST API. Google API Client Libraries are auto-generated, may be less idiomatic, and are REST only; they are meant for cases where no Cloud Client Library exists. Hand-written REST helpers or hand-generated gRPC stubs are for experienced developers whose needs the libraries do not meet, and they keep the maintenance burden.",
+    "sources": [
+      "https://docs.cloud.google.com/apis/docs/client-libraries-explained"
+    ]
+  },
+  {
+    "id": "pim-029",
+    "section": "3.1",
+    "topic": "Hierarchical firewall policy exceptions",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "An organization-level hierarchical firewall policy denies RDP (tcp:3389) from the internet to all VMs. A legacy lab VPC in one folder must be exempt, but the lab team's own VPC firewall rules must still decide RDP access there. Which change achieves this?",
+    "options": [
+      "Add an allow rule for tcp:3389 above the deny in the lab folder's hierarchical policy that targets the lab network",
+      "Add a rule above the deny in the organization policy that targets the lab network and uses goto_next",
+      "Create a priority-0 allow rule for tcp:3389 in the lab VPC's own firewall rules, owned by the lab team",
+      "Add a rule above the deny in the organization policy that targets the lab VPC network and uses the allow action"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Hierarchical policies are evaluated from the organization down through folders to the VPC rules, and lower-level rules cannot override a rule from a higher place in the hierarchy. A rule with goto_next stops evaluating the policy and passes the decision to the next step, such as lower-level policies or VPC firewall rules, and combining goto_next or allow with target networks creates exceptions for specific networks. goto_next is the choice here because the lab's VPC rules must still decide. An allow action stops evaluation and no other firewall rules are checked, so the lab's rules would never apply. Allow rules in a folder policy or in the VPC cannot override the organization's deny.",
+    "sources": [
+      "https://docs.cloud.google.com/firewall/docs/firewall-policies",
+      "https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-details"
+    ]
+  },
+  {
+    "id": "pim-030",
+    "section": "3.1",
+    "topic": "Chrome Enterprise Premium data and threat protection",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A bank outsources call-center work to a vendor whose agents use Chrome to view customer records in a web app hosted on Google Cloud. The bank must stop agents from copying, pasting, downloading, or printing record data and must block phishing sites and malware downloads in the browser, without requiring a VPN. Which solution best fits?",
+    "options": [
+      "Chrome Enterprise Premium (formerly BeyondCorp Enterprise) with data and threat protection controls on the agents' Chrome browsers",
+      "Identity-Aware Proxy with an IAM allow list limited to the vendor's agents, applied to the web app's backend service",
+      "Sensitive Data Protection inspection and masking of the customer fields before the web app shows them to the call-center agents",
+      "A VPC Service Controls perimeter around the project that hosts the web app, with the vendor's network ranges as an ingress rule"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Chrome Enterprise Premium adds enterprise security to Chrome: it can detect and block phishing sites, malware, and unsafe downloads, prevent data leaks by controlling actions such as copying, pasting, downloading, and printing, and give non-employees access to a web app without a VPN. Identity-Aware Proxy decides who may reach the app, but it does not govern what users can do in the browser once the page is open. A VPC Service Controls perimeter protects API access to Google Cloud services, and masking changes the data shown but does not control browser actions or block malicious sites.",
+    "sources": [
+      "https://docs.cloud.google.com/chrome-enterprise-premium/docs/overview",
+      "https://docs.cloud.google.com/chrome-enterprise-premium/docs/access-protection"
+    ]
+  },
+  {
+    "id": "pim-031",
+    "section": "3.1",
+    "topic": "Separation of duties for Cloud KMS",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "Legacy constraints require Cloud KMS keys to remain in the same project as the data they protect. Some key managers hold the Cloud KMS Admin role and are also Project Owners. Security requires that key managers cannot use keys to encrypt or decrypt, and wants to detect violations. Choose two.",
+    "options": [
+      "Enable Access Transparency on the project to log Google personnel access to the keys",
+      "Switch the keys' protection level to HSM, which stops Project Owners from using the key material",
+      "Grant key managers the Cloud KMS CryptoKey Encrypter/Decrypter role too and review Data Access logs weekly",
+      "Review Security Command Center KMS Role Separation findings to find principals that hold both administrative and cryptographic permissions on a key",
+      "Use IAM deny policies to remove encryption and decryption permissions from the key managers"
+    ],
+    "answer": [
+      3,
+      4
+    ],
+    "explanation": "Separation of duties means one principal does not hold all permissions needed for a malicious action. Cloud KMS separates key managers (Cloud KMS Admin) from key users (CryptoKey Encrypter/Decrypter). When keys sit in the same project as the data, IAM deny policies can remove encryption and decryption permissions from key managers, and Security Command Center KMS Role Separation findings flag any principal, including a Project Owner, that holds both administrative and cryptographic permissions on a key. Changing the protection level does not change who holds IAM permissions. Granting the crypto role as well removes the separation and only audits it later. Access Transparency covers Google personnel access, not your own principals.",
+    "sources": [
+      "https://docs.cloud.google.com/kms/docs/separation-of-duties"
+    ]
+  },
+  {
+    "id": "pim-032",
+    "section": "3.2",
+    "topic": "Data sovereignty with partner-operated controls",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A European government agency must keep workloads in-country, and its regulator requires that a locally based trusted partner, not Google, manages the encryption keys, access justifications, and audits for those workloads. Which approach should the architect recommend?",
+    "options": [
+      "Access Transparency and Access Approval on the agency's projects, with log review by the agency's auditors",
+      "Sovereign Controls by Partners, using an Assured Workloads folder whose controls are operated by the in-country partner",
+      "Assured Workloads with a regional data boundary package, with keys in Cloud KMS managed by the agency's security team",
+      "The resource locations organization policy limited to in-country regions, with customer-managed encryption keys in Cloud KMS"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Assured Workloads sets up a sovereign boundary with residency, access, and personnel controls, and regional data boundary packages prevent storing data outside the region. Sovereign Controls by Partners go further by having a local trusted partner operate the controls, including managing encryption keys, access justification, and audits, which is the stated regulatory requirement. A regional boundary with keys managed by the agency's own team satisfies residency but keeps key management with the agency rather than a partner. The resource locations constraint limits where new resources are created and, per the documentation, is not a data storage commitment. Access Transparency and Approval give visibility and approval over Google staff access but do not move key and audit operations to a partner.",
+    "sources": [
+      "https://docs.cloud.google.com/assured-workloads/docs/overview",
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/defining-locations"
+    ]
+  }
+]

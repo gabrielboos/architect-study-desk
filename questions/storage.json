@@ -1,0 +1,579 @@
+[
+  {
+    "id": "stor-001",
+    "section": "1.3",
+    "topic": "storage",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Altostrat Media stores a rapidly growing library of video and audio assets in Cloud Storage. Editors reopen some old footage unpredictably, and nobody can forecast which files will be reused. Leadership wants lower storage cost without paying retrieval fees or early deletion fees when files are suddenly needed again, and without maintaining object-age rules. What should the architect do?",
+    "options": [
+      "Create lifecycle rules that move objects to Coldline after 30 days.",
+      "Store the objects in a US multi-region Standard bucket.",
+      "Move the objects to the Archive class immediately.",
+      "Enable Autoclass on the bucket."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Autoclass moves objects between classes automatically based on access (Standard, then Nearline after 30 days without access, optionally Coldline/Archive), moves them back to Standard when read, and does not charge retrieval fees or early deletion fees (a management fee applies instead). That fits unpredictable reuse and no rule maintenance. A fixed lifecycle rule to Coldline would incur retrieval fees and the 90-day minimum when files are reopened, and requires maintaining rules. Archive for everything has the highest retrieval cost and a 365-day minimum, which is wrong for files that may be reused. A multi-region Standard bucket raises storage cost and addresses availability, not cost optimisation.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/autoclass",
+      "https://docs.cloud.google.com/storage/docs/storage-classes"
+    ]
+  },
+  {
+    "id": "stor-002",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A broker-dealer must retain trade records in Cloud Storage for seven years in a way that no one, including project owners, can delete or shorten the retention before the period ends. Auditors need evidence that the control cannot be removed. Which configuration meets this?",
+    "options": [
+      "Enable Object Versioning and restrict storage.objects.delete with IAM roles",
+      "Set the soft delete retention duration to 90 days and remove lifecycle deletion rules",
+      "Set a seven-year bucket retention policy and lock it with Bucket Lock",
+      "Apply a temporary hold to each object at upload and re-apply it each year"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A retention policy sets a minimum object age before deletion or replacement; locking it is irreversible, so the policy cannot be removed or shortened (only lengthened), and the bucket cannot be deleted until all objects meet their retention. That is the WORM control auditors expect. IAM restrictions and versioning can be changed by an administrator, and versioning does not block deletion. Soft delete only keeps deleted data recoverable for 7-90 days; it does not prevent deletion. A temporary hold can be released by anyone with permission and has no seven-year guarantee.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/bucket-lock",
+      "https://docs.cloud.google.com/storage/docs/soft-delete",
+      "https://docs.cloud.google.com/storage/docs/object-versioning"
+    ]
+  },
+  {
+    "id": "stor-003",
+    "section": "1.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer stores order documents in a Cloud Storage dual-region bucket. A recent risk review requires that 100 percent of newly written objects are replicated to both regions within 15 minutes to limit data loss if a region fails. What should be enabled?",
+    "options": [
+      "Turbo replication on the dual-region bucket.",
+      "Keep default replication and have the application write each object to a bucket in each region",
+      "Switch the bucket to a US multi-region location.",
+      "A lifecycle rule that rewrites each object into the second region."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Turbo replication is a premium dual-region option that replicates 100 percent of new objects to both regions within a 15-minute RPO. Default replication targets 99.9 percent of new objects within one hour and 100 percent within 12 hours, so it does not meet the requirement. Writing to two buckets from the application can approximate the goal but adds custom code, doubles request handling and gives no managed replication guarantee. Multi-region buckets have the same default replication behaviour and do not offer turbo replication. Lifecycle rules do not control replication location or speed.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/availability-durability",
+      "https://docs.cloud.google.com/storage/docs/locations"
+    ]
+  },
+  {
+    "id": "stor-004",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A mobile app lets customers upload a profile video directly to Cloud Storage. Customers do not have Google accounts, the upload link must stop working after 15 minutes, and the team does not want to proxy the bytes through its own servers. Which approach is best?",
+    "options": [
+      "Grant allUsers the Storage Object Creator role on the bucket with a short-lived IAM condition",
+      "Set a per-object ACL granting write access to each customer's email address",
+      "Have the backend generate a V4 signed URL with a service account and return it to the app",
+      "Embed a long-lived HMAC key in the mobile app to let it sign requests itself"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Signed URLs grant time-limited access to a specific request to anyone holding the URL without needing a Google account, and the data flows directly between the client and Cloud Storage. V4 signed URLs can last up to 7 days, so 15 minutes is allowed. Granting allUsers write access is public and unbounded. ACLs per email require Google identities, which these customers lack. Embedding an HMAC key in a mobile app exposes a long-lived credential to every user.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/access-control/signed-urls"
+    ]
+  },
+  {
+    "id": "stor-005",
+    "section": "1.3",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team runs Microsoft SQL Server on Compute Engine. The workload creates heavy tempdb traffic that needs the lowest possible latency and highest IOPS, while database files must survive VM stops and be backed up. Which storage design is best?",
+    "options": [
+      "Place tempdb and the database files on Local SSD and snapshot the volumes nightly",
+      "Place tempdb and the database files on Standard persistent disks to reduce cost and take regular disk snapshots",
+      "Place tempdb on Local SSD and database and log files on Hyperdisk, with Hyperdisk snapshots",
+      "Mount a Cloud Storage bucket with Cloud Storage FUSE for tempdb and the database files"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google lists tempdb for SQL Server as a canonical Local SSD use: it is the fastest block option, and its content is disposable. Durable data should live on Hyperdisk (the recommended durable option), which can be snapshotted. Local SSD cannot be backed up with snapshots and loses data on stop or preemption, so it must not hold the database files. Standard persistent disks would not meet the latency need, and a FUSE-mounted bucket is not suitable for database or tempdb I/O.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/disks",
+      "https://docs.cloud.google.com/compute/docs/disks/local-ssd"
+    ]
+  },
+  {
+    "id": "stor-006",
+    "section": "1.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company self-manages PostgreSQL on Compute Engine (managed databases are ruled out by licensing extensions). The database must lose no committed data if a single zone fails, with a standby VM in another zone taking over, and the team wants the simplest storage design. What should it use?",
+    "options": [
+      "A zonal Hyperdisk Extreme volume with a 5-minute snapshot schedule, restored in the standby zone",
+      "Local SSD in RAID 1 across two Local SSD disks, with a standby VM in a second zone",
+      "Hyperdisk Balanced High Availability (or regional Persistent Disk) with a standby VM in a second zone",
+      "A zonal Filestore Basic SSD instance mounted by both VMs, with the standby VM in a second zone"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Hyperdisk Balanced High Availability and regional Persistent Disk replicate synchronously between two zones in a region, so committed data is not lost on failover (RPO near zero), and the disk can be force-attached to a standby VM in the other zone. Snapshots every 5 minutes leave an RPO of minutes. Local SSD is neither durable across VM failure nor replicated across zones. Filestore Basic is zonal and a poor fit for a database's block storage. Note that regional disks do not protect against a full regional outage or application corruption.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/disks/high-availability-regional-persistent-disk",
+      "https://docs.cloud.google.com/compute/docs/disks/hyperdisks"
+    ]
+  },
+  {
+    "id": "stor-007",
+    "section": "1.3",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A GKE application with many pods across several zones needs a shared POSIX file system (ReadWriteMany) that keeps serving if one zone fails. Data volume is about 5 TiB. Which storage should the architect choose?",
+    "options": [
+      "A zonal Persistent Disk shared by the pods across the zones",
+      "Filestore Regional tier, mounted over NFS by the pods",
+      "Local SSD on each node, replicated between the zones by the application",
+      "A Cloud Storage bucket mounted with Cloud Storage FUSE for transactional POSIX writes"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Filestore provides managed NFS shares usable by many pods (ReadWriteMany), and its Regional tier (100 GiB-100 TiB) is designed for resilience against zone outages (B). A zonal Persistent Disk (A) is zonal and cannot be shared read-write by many pods across zones. Local SSD (C) is node-local, not durable and not shared unless the application builds its own replication. A bucket (D) is object storage; mounting it with FUSE is not a substitute for a POSIX NFS file system when shared file semantics with zone resilience are required. (Naming note: the docs also list a separate Enterprise tier, Multishares for GKE, 1-10 TiB, which is also regional.)",
+    "sources": [
+      "https://docs.cloud.google.com/filestore/docs/service-tiers"
+    ]
+  },
+  {
+    "id": "stor-008",
+    "section": "1.3",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company is lifting and shifting Windows-based applications that rely on SMB file shares and wants a managed service rather than running file servers on VMs. Which Google Cloud service fits best?",
+    "options": [
+      "Filestore Zonal tier.",
+      "Google Cloud NetApp Volumes.",
+      "Cloud Storage with uniform bucket-level access.",
+      "Hyperdisk ML attached to multiple VMs."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "NetApp Volumes is a managed file/block service that supports SMB (2.1, 3.0, 3.1.1) as well as NFS, and lists Windows file shares as a use case. Filestore tiers are NFS (v3/v4.1) only. Cloud Storage is object storage and not an SMB file server. Hyperdisk ML is a read-only high-throughput block volume for AI/ML and is not a file share.",
+    "sources": [
+      "https://docs.cloud.google.com/netapp/volumes/docs/discover/overview",
+      "https://docs.cloud.google.com/filestore/docs/service-tiers"
+    ]
+  },
+  {
+    "id": "stor-009",
+    "section": "1.4",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A research institute must move 400 TB of imaging data from an on-premises data center to Cloud Storage within six weeks. The site has a shared 200 Mbps internet link that cannot be upgraded in time. Which approach should the architect recommend?",
+    "options": [
+      "gcloud storage cp running in parallel from several servers.",
+      "Transfer Appliance, shipping the data to Google.",
+      "Storage Transfer Service with on-premises agents.",
+      "BigQuery Data Transfer Service scheduled transfers."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "400 TB over 200 Mbps would take about 185 days even at full line rate, far beyond six weeks, and Google advises Transfer Appliance when the upload would take more than a week or the link is 100 Mbps-class or worse. The appliance route (capture time plus shipping and ingest) fits the deadline. gcloud storage and Storage Transfer Service agents both still depend on the 200 Mbps link. BigQuery Data Transfer Service loads data into BigQuery from supported sources; it is not a bulk file mover for imaging data.",
+    "sources": [
+      "https://docs.cloud.google.com/transfer-appliance/docs/4.0/overview",
+      "https://docs.cloud.google.com/storage-transfer/docs/transfer-options",
+      "https://docs.cloud.google.com/architecture/migration-to-google-cloud-transferring-your-large-datasets"
+    ]
+  },
+  {
+    "id": "stor-010",
+    "section": "1.4",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A startup needs a one-time copy of 600 GB of log files from an on-premises server into a Cloud Storage bucket over a 1 Gbps link. What is the simplest recommended tool?",
+    "options": [
+      "Transfer Appliance.",
+      "Storage Transfer Service with a fleet of agents.",
+      "gcloud storage (cp or rsync).",
+      "Database Migration Service."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's transfer guidance recommends gcloud storage for on-premises transfers under roughly 1 TB; 600 GB over 1 Gbps takes about 1.5 hours at line rate. Transfer Appliance and Storage Transfer Service are meant for larger volumes (above about 1 TB) or special needs and add unnecessary logistics. Database Migration Service moves databases, not files.",
+    "sources": [
+      "https://docs.cloud.google.com/storage-transfer/docs/transfer-options",
+      "https://docs.cloud.google.com/storage-transfer/docs/overview"
+    ]
+  },
+  {
+    "id": "stor-011",
+    "section": "1.4",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company has 80 TB in Amazon S3 that must be copied to Cloud Storage. After the initial copy, new objects written to S3 must appear in Cloud Storage within minutes until the application is cut over. Which approach is most appropriate?",
+    "options": [
+      "A cron job on a Compute Engine VM that runs gcloud storage rsync from S3 each hour",
+      "A custom Dataflow pipeline that reads from S3 and writes to Cloud Storage continuously",
+      "Transfer Appliance, repeated for each increment of new data until cut-over",
+      "A one-time Storage Transfer Service job, then event-driven transfers using S3 event notifications via SQS"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Storage Transfer Service is the recommended tool for transfers from other clouds, and its event-driven transfers listen to S3 event notifications (via SQS) to copy new objects within minutes; the docs describe this as keeping downtime to minutes after an initial batch migration. An hourly rsync cannot meet 'within minutes' and does not scale well at 80 TB. Transfer Appliance is for on-premises data, not S3. A custom Dataflow pipeline adds engineering effort for something the managed service already provides. Remember event-driven transfers do not propagate deletes.",
+    "sources": [
+      "https://docs.cloud.google.com/storage-transfer/docs/event-driven-transfers",
+      "https://docs.cloud.google.com/storage-transfer/docs/transfer-options"
+    ]
+  },
+  {
+    "id": "stor-012",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A bucket has Autoclass enabled. The team also has an existing lifecycle rule that sets the storage class to Coldline for objects older than 90 days, and a rule that deletes objects older than 3 years. They report that the Autoclass configuration cannot be applied cleanly. What should they do?",
+    "options": [
+      "Remove both lifecycle rules and delete the old objects with a scheduled Cloud Run job.",
+      "Remove the SetStorageClass rule; keep the Delete rule.",
+      "Change the bucket default storage class to Coldline.",
+      "Keep both and accept that Autoclass will ignore the lifecycle rules."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A bucket cannot use Autoclass together with lifecycle rules that use SetStorageClass or matchesStorageClass, because both mechanisms would change classes. Delete rules are fine and still needed because Autoclass does not delete objects. A scheduled deletion job (A) works but replaces a supported Delete lifecycle rule with code to maintain, and the Delete rule was never the conflict. The bucket default class must remain Standard under Autoclass, so changing it to Coldline fails. Autoclass does not silently ignore conflicting rules; the combination is not allowed.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/autoclass",
+      "https://docs.cloud.google.com/storage/docs/lifecycle"
+    ]
+  },
+  {
+    "id": "stor-013",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An administrator accidentally deleted a production Cloud Storage bucket and its objects. The company wants to be able to recover from this kind of accident for 30 days in future with minimal configuration. Which feature should be configured?",
+    "options": [
+      "Object Versioning with a lifecycle rule keeping 30 days of versions.",
+      "A locked retention policy of 30 days.",
+      "Soft delete with a 30-day retention duration.",
+      "Autoclass with Archive as the terminal class."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Soft delete (enabled by default with 7 days, configurable from 7 to 90) keeps deleted or overwritten objects, and deleted buckets, recoverable for the retention period; Google recommends it to prevent permanent data loss. Object Versioning does not protect against bucket deletion. A locked retention policy blocks deletion of objects but is irreversible and heavy-handed for an accident-recovery goal, and the bucket cannot be deleted until retention is met. Autoclass changes storage classes, not recoverability.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/soft-delete",
+      "https://docs.cloud.google.com/storage/docs/object-versioning"
+    ]
+  },
+  {
+    "id": "stor-014",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A bucket has Object Versioning enabled, and storage costs are rising because old versions accumulate. The company wants to keep recent history but control cost. Choose two actions.",
+    "options": [
+      "Add a lifecycle rule that deletes noncurrent versions after they have been noncurrent for 30 days (daysSinceNoncurrentTime).",
+      "Add a lifecycle rule that deletes noncurrent versions once at least three newer versions exist (numNewerVersions).",
+      "Suspend Object Versioning on the bucket, which stops new versions and removes the noncurrent versions already stored.",
+      "Add a lifecycle rule with an age condition that deletes every object in the bucket that is older than 30 days.",
+      "Change the bucket's default storage class to Archive so that the existing noncurrent versions are billed at a lower rate."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "Lifecycle rules can delete noncurrent versions by age since they became noncurrent or by the number of newer versions, which controls growth while keeping recent versions. Suspending versioning only stops creating new noncurrent versions; it does not remove existing ones, which stay and keep costing money until deleted. A rule deleting objects older than 30 days also removes live objects, which loses data instead of trimming history. Changing the default class affects newly written objects, adds a 365-day minimum duration for Archive, and does not delete the accumulated versions.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/object-versioning",
+      "https://docs.cloud.google.com/storage/docs/lifecycle"
+    ]
+  },
+  {
+    "id": "stor-015",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security audit found Cloud Storage buckets where some objects are public through legacy object ACLs while IAM shows no public access. The company wants a single, consistent access model that is Google-recommended practice and can be enforced across the organization. What should the architect do?",
+    "options": [
+      "Enable Object Versioning and restore earlier object versions whenever a public ACL is found",
+      "Keep ACLs in place and run a script that audits them weekly and removes public entries",
+      "Enable public access prevention on the buckets and keep ACLs for per-object access",
+      "Enable uniform bucket-level access and enforce the organization policy that requires it"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Uniform bucket-level access disables ACLs so that only IAM grants access, which removes the hidden-ACL exposure; Google generally recommends it, and the organization policy constraint prevents buckets from disabling it. Weekly audits are detective, not preventive, and leave two systems in place. Public access prevention (C) blocks public exposure but leaves ACLs and IAM as two access models, which does not meet the single-model requirement. Versioning keeps object versions, not ACL history.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/uniform-bucket-level-access"
+    ]
+  },
+  {
+    "id": "stor-016",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A European publisher must keep all data in the EU and tolerate the loss of an entire Google Cloud region. It does not need to choose the specific regions and wants the lowest-cost geo-redundant option. Which Cloud Storage location should it use?",
+    "options": [
+      "A single region such as europe-west1.",
+      "The EU multi-region.",
+      "A configurable dual-region with turbo replication.",
+      "The US multi-region with an organization policy for EU residency."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The EU multi-region keeps data in data centers within EU member states with geographic redundancy, and is priced below dual-region, which fits 'lowest cost geo-redundant, no need to choose regions'. A single region is redundant across zones only and would not survive a regional outage. A dual-region with turbo replication is the premium option and is only required for strict RPO or control over region pairs. The US multi-region violates EU residency.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/locations",
+      "https://docs.cloud.google.com/storage/docs/availability-durability",
+      "https://cloud.google.com/storage/pricing"
+    ]
+  },
+  {
+    "id": "stor-017",
+    "section": "1.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company must protect Compute Engine VMs, Cloud SQL databases and Oracle databases on VMs with centrally managed policies, and wants backups that attackers who obtain project credentials cannot delete before the retention period ends. Which service best fits?",
+    "options": [
+      "Scheduled snapshots of each disk, with Cloud SQL automated backups configured separately",
+      "Storage Transfer Service jobs that copy the data to a second bucket nightly",
+      "Backup and DR Service with a backup vault that enforces a minimum retention period",
+      "Filestore backups copied to another region on a schedule"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Backup and DR Service provides centralized, policy-based, application-consistent backups for Compute Engine, Cloud SQL, AlloyDB and Oracle on VMs, and its backup vault enforces WORM immutability and indelibility with a minimum retention period (up to 99 years), protecting against tampering and ransomware (C). Separate snapshots and Cloud SQL backups (A) and bucket copies (B) can be deleted by anyone with the right permissions and are not one central policy tool. Storage Transfer Service is a data mover, not a backup product. Filestore backups (D) only cover Filestore instances.",
+    "sources": [
+      "https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-dr"
+    ]
+  },
+  {
+    "id": "stor-018",
+    "section": "1.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company runs VMs with zonal persistent disks. After a regional outage in a past incident, the new DR requirement is: restore the VMs in a different region, with at most one hour of data loss, at low cost. Which solution is appropriate?",
+    "options": [
+      "A standard snapshot schedule running hourly, with the snapshots stored in a multi-region location",
+      "Hourly instant snapshots of each disk, kept in the same region as the VMs",
+      "Archive snapshots taken hourly by a snapshot schedule for low-cost retention",
+      "Local SSD mirrors of each disk attached to the same VMs, synchronized every hour by a script"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Standard snapshots are geo-redundant, stored independent of the source disk's zone or region, can be scheduled, are incremental (cost efficient), and can be restored in any region. Instant snapshots are stored in the source disk's zone or region and are deleted with the disk, so they do not help in a regional outage. Archive snapshots cannot be created by schedules. Local SSD is ephemeral and cannot be snapshotted.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/disks/snapshots"
+    ]
+  },
+  {
+    "id": "stor-019",
+    "section": "1.3",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A self-managed Hadoop/Kafka-style cluster on Compute Engine needs high sequential throughput for scale-out analytics on large disks, with modest IOPS, and the team wants to pay for throughput rather than overprovision IOPS. Which disk type is the best fit?",
+    "options": [
+      "Hyperdisk Extreme provisioned for the highest IOPS",
+      "Local SSD attached to each VM at creation",
+      "Hyperdisk ML shared read-only across the cluster",
+      "Hyperdisk Throughput sized for the required MiB/s"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Hyperdisk Throughput is designed for scale-out analytics such as Hadoop, Spark and Kafka and cold data: up to 2,400 MiB/s with IOPS that follow the provisioned throughput, 2-32 TiB, not bootable. Hyperdisk Extreme targets very high IOPS (SAP HANA, high-end SQL Server/Oracle). Local SSD is fast but not durable. Hyperdisk ML is read-only and for AI/ML training and inference.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/disks/hyperdisks"
+    ]
+  },
+  {
+    "id": "stor-020",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A company moves 50 TB of data into the Archive storage class, then deletes it after 100 days when a project is cancelled. How will this be billed?",
+    "options": [
+      "An early deletion charge for the remaining part of the 365-day minimum storage duration",
+      "A retrieval fee for the full 50 TB, charged when the data is deleted",
+      "No extra charge for deleting, with only the 100 days of storage billed",
+      "The data is repriced at Standard rates for the 100 days it was stored, as a penalty for deleting early"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Archive has a 365-day minimum storage duration; deleting or overwriting earlier is billed for the remaining days (about 265 more days). Archive does have a minimum duration (365 days). Early deletion is a storage duration charge, not a retrieval fee, and there is no retroactive repricing to Standard.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/storage-classes",
+      "https://docs.cloud.google.com/storage/docs/lifecycle"
+    ]
+  },
+  {
+    "id": "stor-021",
+    "section": "1.3",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Autoclass is enabled on a bucket with the default settings. The data team notices that objects untouched for two years remain in Nearline, and wants them to move to colder, cheaper classes automatically as access drops. What should be changed?",
+    "options": [
+      "Set the bucket's default storage class to Archive.",
+      "Create a lifecycle rule with SetStorageClass to Archive.",
+      "Recreate the bucket in a multi-region.",
+      "Set Autoclass's terminal storage class to Archive."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Autoclass defaults to Nearline as the terminal class; configuring Archive as the terminal class makes objects move to Coldline after 90 days and to Archive after 365 days without access. The default class of an Autoclass bucket must remain Standard, so changing it fails. SetStorageClass lifecycle rules cannot be combined with Autoclass. Location has no bearing on the Autoclass terminal class.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/autoclass"
+    ]
+  },
+  {
+    "id": "stor-022",
+    "section": "1.4",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A manufacturer must regularly synchronize 20 TB of data from an on-premises NAS to Cloud Storage over a dedicated 1 Gbps connection, with throttling so production traffic is not affected and recurring scheduled copies. Which service is best?",
+    "options": [
+      "Transfer Appliance, shipping the data in batches each time it needs to synchronize.",
+      "Cron jobs with gcloud storage cp from the NAS.",
+      "Cloud Storage FUSE on the NAS.",
+      "Storage Transfer Service with self-hosted agents."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "20 TB over 1 Gbps is only about two days at line rate, so shipping hardware is unnecessary. Storage Transfer Service with self-hosted agents is built for above-1-TB on-premises transfers and gives control over network routing and bandwidth consumption plus managed, repeatable jobs. Cron jobs with gcloud storage lack managed retries/monitoring at this scale. FUSE is not a data-migration mechanism.",
+    "sources": [
+      "https://docs.cloud.google.com/storage-transfer/docs/overview",
+      "https://docs.cloud.google.com/storage-transfer/docs/transfer-options",
+      "https://docs.cloud.google.com/architecture/migration-to-google-cloud-transferring-your-large-datasets"
+    ]
+  },
+  {
+    "id": "stor-023",
+    "section": "1.4",
+    "topic": "storage",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A bank plans to use Transfer Appliance to ingest 250 TB from a remote data center. Which two statements are true about the service? Choose two.",
+    "options": [
+      "Data on the appliance is encrypted with AES-256 and the keys can be managed through Cloud KMS.",
+      "After Google ingests the data, the appliance is erased to NIST 800-88 standards and a wipe certificate can be requested.",
+      "The data is available in the Cloud Storage bucket as soon as the last file is copied to the appliance.",
+      "Transfer Appliance is available in the same countries as Google Cloud regions.",
+      "Transfer Appliance is the recommended tool when the data set is under 1 TB."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "Google documents AES-256 encryption with Cloud KMS key management and NIST 800-88 erasure with an optional wipe certificate. The data is not instantly available: it is shipped back and Google uploads it, which takes additional days after you ship it back (unless the optional online mode streams data). Availability is limited to certain countries. For under 1 TB, the recommendation is gcloud storage, not an appliance.",
+    "sources": [
+      "https://docs.cloud.google.com/transfer-appliance/docs/4.0/overview",
+      "https://docs.cloud.google.com/storage-transfer/docs/transfer-options",
+      "https://docs.cloud.google.com/transfer-appliance/docs/4.0/security-and-encryption"
+    ]
+  },
+  {
+    "id": "stor-024",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A genomics pipeline runs on Spot VMs and uses Local SSD for scratch space. Occasionally VMs are preempted and the job restarts from scratch. The team wants completed intermediate results to survive preemption without slowing the hot scratch I/O. What should they do?",
+    "options": [
+      "Rely on Local SSD data surviving Spot preemption through in-zone replication",
+      "Keep scratch on Local SSD and periodically write checkpoints to Cloud Storage or Hyperdisk",
+      "Replace Local SSD with snapshots of the Local SSD volumes taken each minute",
+      "Enable CMEK on the Local SSD volumes to retain the data after preemption"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Local SSD data survives guest reboots and live migration but is lost on Spot preemption, stops and some host failures; it is not replicated. Keeping hot scratch there and checkpointing to durable storage balances performance and durability. Local SSD cannot be snapshotted, and it does not support customer-managed keys, which in any case do not change persistence.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/disks/local-ssd"
+    ]
+  },
+  {
+    "id": "stor-025",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "Two analytics clusters in us-central1 and us-east1 read the same multi-terabyte data set repeatedly. The business wants a single bucket name whose data is replicated automatically and stays available during a regional outage, with no network egress charges when either cluster reads the data. It is willing to choose a pair of US regions. Which location type should the bucket use?",
+    "options": [
+      "A dual-region covering us-central1 and us-east1 (for example the predefined nam4 dual-region)",
+      "A single region, us-central1, with the second cluster reading across regions",
+      "The US multi-region, which replicates the data across several US regions",
+      "Two separate regional buckets kept in sync by a scheduled Storage Transfer Service job"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A dual-region stores data in a chosen pair of regions behind one bucket name, gives higher availability than a single region and has no outbound transfer charges when reading from either region (replication charges apply on writes) (A). A multi-region (C) always incurs outbound transfer charges on reads. A single region (B) cannot survive a regional outage. Two separate buckets synchronised by a scheduled job (D) mean two bucket names and replication lag you must manage, which the managed dual-region avoids.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/locations",
+      "https://docs.cloud.google.com/storage/docs/availability-durability",
+      "https://cloud.google.com/storage/pricing"
+    ]
+  }
+]

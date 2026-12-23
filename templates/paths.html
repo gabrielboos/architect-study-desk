@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Network path builder{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='paths.css') }}">{% endblock %}
+{% block width %}wide{% endblock %}
+{% block body %}
+<h1>Network path builder</h1>
+<p class="muted" id="tally"></p>
+<div class="pb">
+  <nav aria-label="Rounds"><details id="rounds-menu"><summary>All rounds</summary><div id="list"></div></details></nav>
+  <div id="round"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="application/json" id="rounds">{{ rounds|tojson }}</script>
+<script src="{{ url_for('static', filename='paths.js') }}"></script>
+{% endblock %}

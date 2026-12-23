@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+{% block width %}wide{% endblock %}
+{% block body %}
+<h1>Courses</h1>
+<p class="muted">Your learning path. The rank is the recommended order (1 = next). Change any of it; the time budget follows your ranks. About {{ remaining_h }} hours are left, including the 72-hour GKE course.</p>
+<section>
+  <h2>Time budget</h2>
+  {% if plan %}
+  <p>Until the exam you have <b>{{ plan.budget }} h</b>. The last <b>{{ plan.reserve }} h</b> are kept for mock exams,
+    case-study drills and reviewing missed questions. That leaves <b>{{ plan.learn }} h</b> for courses and notes.</p>
+  <details class="plain"><summary>Which courses fit</summary>
+    <p class="muted">Courses are added in your order. One that doesn't fit is skipped, so a shorter one after it can still fit.</p>
+    <table><tr><th>Course</th><th>Hours</th><th>Budget</th></tr>
+    {% for c in plan.todo %}<tr><td>{{ c.title }}</td><td>{{ '?' if c.unknown else c.need }}</td><td>{% if c.fits %}<b class="ok">Fits</b>{% else %}<b class="bad">Over budget</b>{% endif %}</td></tr>
+    {% endfor %}</table></details>
+  {% elif days_left is not none and days_left < 0 %}<p class="muted">Your exam date has passed, so there is no time left to plan.</p>
+  {% else %}<p class="muted">Needs your exam date and hours per week. <a href="{{ url_for('settings') }}">Add them in Settings</a>.</p>{% endif %}
+</section>
+<section>
+<h2>Your list</h2>
+<div class="table-wrap"><table>
+  <tr><th>Rank</th><th>Activity</th><th>Length</th><th>Status</th><th>Why this position</th></tr>
+  {% for c in courses %}
+  <tr id="course-{{ c.id }}">
+    <td><form method="post" id="c{{ c.id }}"><input type="hidden" name="id" value="{{ c.id }}"></form><input form="c{{ c.id }}" name="rank" type="number" min="0" aria-label="Rank of {{ c.title }}" value="{{ c.rank if c.rank is not none else '' }}" style="width:64px"></td>
+    <td><b>{{ c.title }}</b><br><span class="pill">{{ c.kind }}</span></td>
+    <td class="small">{% if c.minutes %}{{ (c.minutes/60)|round(1) }} h{% else %}?{% endif %}</td>
+    <td><div class="row">
+      <select form="c{{ c.id }}" name="status" aria-label="Status of {{ c.title }}">
+        {% for value, label in statuses.items() %}<option value="{{ value }}" {{ 'selected' if c.status==value }}>{{ label }}</option>{% endfor %}
+      </select>
+      <span><input form="c{{ c.id }}" name="progress" type="number" min="0" max="100" aria-label="Percent done of {{ c.title }}" value="{{ c.progress or 0 }}" style="width:64px"> %</span>
+      <button form="c{{ c.id }}" aria-label="Save {{ c.title }}">Save</button>
+    </div></td>
+    <td class="small muted">{{ c.why }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+</section>
+<form method="post" class="card">
+  <h2>Add an activity</h2>
+  <input type="hidden" name="action" value="add">
+  <div class="row fields">
+    <label style="flex:1;min-width:200px">Title <input name="title" required style="width:100%"></label>
+    <label>Type <select name="kind"><option>Course</option><option>Lab</option><option>Skill badge</option><option>Other</option></select></label>
+    <label>Minutes <input name="minutes" type="number" min="1" style="width:100px"></label>
+    <label>Rank <input name="rank" type="number" min="0" style="width:80px"></label>
+    <button class="primary">Add</button>
+  </div>
+</form>
+{% endblock %}

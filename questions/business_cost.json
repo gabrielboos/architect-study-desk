@@ -1,0 +1,575 @@
+[
+  {
+    "id": "biz-001",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company runs a steady baseline of Compute Engine and Cloud Run workloads that will persist for at least three years. The mix of machine families and regions changes frequently as teams modernize, but total spend is predictable. Finance wants a discount without locking the company to specific machine shapes. What should the architect recommend?",
+    "options": [
+      "Compute flexible (spend-based) commitments sized to the predictable hourly spend across the services.",
+      "Rely on automatic sustained use discounts, which need no commitment and reward steady monthly usage.",
+      "Resource-based committed use discounts for the current vCPU and memory configuration in one region.",
+      "Run the steady baseline on Spot VMs and accept preemptions to get the largest percentage discount."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Compute flexible commitments are a dollar-per-hour commitment (one or three years) at billing-account scope that covers eligible usage across Compute Engine, GKE and Cloud Run, so changing machine families does not strand the commitment. Resource-based CUDs are tied to specific resources in a specific region and fit stable shapes. Sustained use discounts are automatic but apply only to certain machine families (for example N1 up to 30%, N2 up to 20%) and give less than commitments for predictable long-term usage. Spot VMs can be preempted and are unsuitable for steady serving workloads.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/cuds",
+      "https://docs.cloud.google.com/compute/docs/sustained-use-discounts"
+    ]
+  },
+  {
+    "id": "biz-002",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A media company runs nightly video-rendering jobs. Jobs are checkpointed, restart safely if interrupted, and finish within a flexible window. The company wants the lowest compute cost. Which option is best?",
+    "options": [
+      "A larger standard on-demand VM per job that finishes the rendering faster and is then deleted.",
+      "Standard on-demand VMs covered by a three-year resource-based committed use discount.",
+      "Sole-tenant nodes with a committed use discount to keep the rendering VMs isolated.",
+      "Spot VMs in a managed instance group that recreates preempted VMs when capacity returns."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Fault-tolerant batch work is the target use case for Spot VMs (up to 91% below on-demand prices), accepting that Compute Engine can preempt them and that they carry no SLA; a managed instance group keeps trying to recreate preempted VMs when resources are available. A three-year commitment pays for capacity needed only at night. Sole-tenant nodes cost more and address isolation, not price. A bigger on-demand VM does not reduce the per-unit price and still pays full price.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/spot",
+      "https://docs.cloud.google.com/compute/docs/instances/provisioning-models"
+    ]
+  },
+  {
+    "id": "biz-003",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "The finance team asks you to configure a budget so that a project can never exceed $50,000 per month, with usage stopping automatically at that amount. A colleague says that creating a budget with alert thresholds will do this. What is the correct guidance?",
+    "options": [
+      "Create a spend cap budget on the project at $50,000, which stops usage of the project's billable services once the cap is reached.",
+      "Alert-only budgets do not cap spending; use Pub/Sub budget notifications to trigger automation such as disabling billing, plus quotas to limit consumption.",
+      "Create a budget with a 100% alert that emails the project owners, who stop the services manually when the message arrives.",
+      "Export billing data to BigQuery and schedule a query that alerts the finance team when month-to-date spend nears $50,000."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Alert-only budgets do not cap spending; services stay active when thresholds trigger. Budget status can be published to Pub/Sub several times a day and used to drive automation such as programmatically disabling Cloud Billing on a project, and quotas can limit resource consumption. Spend cap budgets exist for a small set of eligible services (Gemini API, Agent Platform, Cloud Run and Cloud Run functions in the current release), one project and one service per budget, and enforcement is not instant, so they do not stop all billable services or give a hard project-wide limit. Emailing owners and a BigQuery alert query are only notifications that depend on a person acting, which fails the requirement that usage stops automatically.",
+    "sources": [
+      "https://docs.cloud.google.com/billing/docs/how-to/budgets",
+      "https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps"
+    ]
+  },
+  {
+    "id": "biz-004",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company wants to charge back Google Cloud costs to 40 product teams, analyze spend by team and environment, and build custom dashboards. Teams share some projects. What is the best approach?",
+    "options": [
+      "Ask each team to estimate its monthly usage and split the invoice in proportion to those estimates, reconciling the difference each quarter.",
+      "Use the default Billing console reports and export them to a spreadsheet at the end of each month, then pivot them by project name.",
+      "Create a separate billing account for each product team and have each team pay its own invoice, with a shared budget owner in finance.",
+      "Enforce consistent labels via Terraform and organization policy, export billing data to BigQuery, and build dashboards on labels and projects."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The Well-Architected cost guidance recommends consistent labels applied to all resources (enforced by automation such as Terraform), cost allocation to teams, and billing export to BigQuery for custom dashboards; the exports include labels, and the detailed export gives resource-level data, which also covers projects shared by teams. Self-reported estimates are inaccurate, a monthly spreadsheet loses detail and automation, and separate billing accounts per team add administration and fragment commitments that are shared at billing-account level.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/cost-optimization/foster-culture-cost-awareness",
+      "https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery"
+    ]
+  },
+  {
+    "id": "biz-005",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "The cloud center of excellence wants a single place to see potential monthly savings, recommended actions such as idle-resource cleanup and VM rightsizing, and how much eligible usage is covered by committed use discounts. Which tool provides this?",
+    "options": [
+      "Cloud Monitoring dashboards of VM utilization built for each project and reviewed monthly",
+      "FinOps hub in Cloud Billing, with Active Assist recommendations",
+      "Cloud Asset Inventory exports of the resource inventory, queried with SQL in BigQuery each week",
+      "Security Command Center findings dashboards for each project in the organization"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The FinOps hub consolidates potential savings, active recommendations (such as idle-resource cleanup and VM rightsizing), the FinOps score and the CUD optimization rate, which is the percentage of CUD-eligible usage covered by commitments. Monitoring utilization dashboards and Cloud Asset Inventory exports show resources but not savings estimates or commitment coverage, and Security Command Center reports security findings, not cost optimization.",
+    "sources": [
+      "https://docs.cloud.google.com/billing/docs/how-to/finops-hub",
+      "https://docs.cloud.google.com/recommender/docs/whatis-activeassist"
+    ]
+  },
+  {
+    "id": "biz-006",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Finance wants to find which individual Compute Engine VMs and disks are driving costs and to analyze them with SQL. Only the standard usage cost export to BigQuery is enabled today. What should you do?",
+    "options": [
+      "Nothing; query the standard usage cost export, which already includes per-VM and per-disk cost for the projects on the billing account.",
+      "Enable the pricing data export to BigQuery, which lists the cost of each individual VM and disk used by the projects each day.",
+      "Enable the detailed usage cost export to BigQuery, which adds resource-level data but can cost more to query than the standard export.",
+      "Query the Cloud Monitoring API for each VM and disk and sum the utilization metrics to estimate cost, then load the results into BigQuery."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The detailed usage cost export includes everything in the standard export plus resource-level cost data (for example the individual VM or disk that generated usage), is enabled separately, and querying it can cost more than querying the standard export, so use the standard export for trends and the detailed one to find specific resources. Backfill depends on the dataset location (multi-region US/EU datasets include data from the start of the previous month; regional datasets are not backfilled), so enable it early. The standard export has account-level data (SKUs, projects, labels) without per-resource detail. The pricing export contains price information, not your usage. Monitoring metrics measure utilization, not billed cost.",
+    "sources": [
+      "https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery"
+    ]
+  },
+  {
+    "id": "biz-007",
+    "section": "1.2",
+    "topic": "sustainability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company with a corporate sustainability goal runs a nightly analytics batch that is not latency sensitive and has no data residency restrictions. Which action best follows the sustainability pillar of the Well-Architected Framework while also reducing cost?",
+    "options": [
+      "Run the batch in the region closest to headquarters to shorten network paths and reduce the cost of data transfer.",
+      "Run the batch on the largest instance sizes available so the jobs finish sooner and the cluster is released earlier each night.",
+      "Use a low-carbon-energy region, right-size and autoscale so idle resources are released, and add lifecycle rules to archive or delete old data.",
+      "Keep historical data in the Standard storage class to avoid retrieval fees when analysts read old data, and delete it after the legal retention period."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The sustainability pillar's principles include using regions that consume low-carbon energy, optimizing resource usage (right-size, autoscale, remove idle), and optimizing data storage lifecycle by archiving or deleting unneeded data; these also reduce cost. Choosing the region by latency to headquarters has no benefit for a job that is not latency sensitive and ignores the carbon-energy factor. Oversized instances finish sooner but waste capacity and energy on every run, so they do not meet the right-sizing principle. Keeping all historical data in Standard storage avoids retrieval fees but increases storage footprint and cost compared with lifecycle rules.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/sustainability"
+    ]
+  },
+  {
+    "id": "biz-008",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company's development and test environments cost almost as much as production. Developers rarely use them outside business hours, and each team builds its own copy. Which action best aligns with the Well-Architected cost optimization guidance?",
+    "options": [
+      "Run development and test with the same high-availability configuration as production, to keep the tests identical to production.",
+      "Use ephemeral and scheduled environments, stop idle VMs, and share non-production infrastructure such as a GKE cluster, keeping production separate.",
+      "Retire the dedicated environments and test changes in production behind feature flags and a canary release.",
+      "Buy three-year commitments sized for the combined peak usage of the development and test environments of the teams."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The guidance is to match resources to the environment: production prioritizes availability and stability, while development and testing prioritize cost with ephemeral infrastructure, stopping idle resources and sharing non-production infrastructure, while keeping production separate to limit incident impact. Mirroring production HA everywhere wastes money, testing in production is risky, and committing to peak non-production usage locks in spend for variable, mostly idle workloads.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/cost-optimization/optimize-resource-usage"
+    ]
+  },
+  {
+    "id": "biz-009",
+    "section": "4.2",
+    "topic": "cost optimization",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A central IT team needs to prevent project teams from creating expensive resources in unapproved regions and products, which creates both cost surprises and data residency issues. Which control best addresses this at scale?",
+    "options": [
+      "Email regional and product guidelines to engineers and review the monthly invoice to find resources in unapproved places.",
+      "Remove billing access from engineers and require finance approval for each new project, including projects that reuse an existing billing account.",
+      "Create a budget alert at 50% of last month's spend and notify finance when it is crossed to catch overspending within the month.",
+      "Apply organization policies at the organization or folder level to restrict resource locations and allowed services, with quotas and budgets as backstops."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The cost pillar recommends using organization policies to restrict the locations and products teams can use (for example the resource locations and restrict service usage constraints), with budgets and quotas as additional guardrails; this enforces rules preventively at scale. Emails and invoice reviews are detective and late, removing billing access does not stop resource creation in an already-billed project, and a budget alert only notifies after spending has occurred.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/cost-optimization/optimize-resource-usage"
+    ]
+  },
+  {
+    "id": "biz-010",
+    "section": "4.2",
+    "topic": "capex opex",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 1,
+    "question": "EHR Healthcare's lease on one of its colocation data centers is about to expire, and the CFO is concerned about the large upfront hardware refresh that would be needed to stay. How should the architect describe the financial effect of moving to Google Cloud?",
+    "options": [
+      "Cloud shifts large upfront capital expenditure into usage-based operating expenditure, and a TCO analysis should compare the full cost picture.",
+      "Cloud is cheaper than staying on-premises for typical workloads, so a detailed cost comparison would add little value for the CFO's decision.",
+      "Cloud mainly lowers operating costs, as Google manages the infrastructure and staffing and application operations costs largely go away.",
+      "Cloud requires more up-front capital expenditure for migration fees and egress charges, offset later by lower running costs."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud shifts spend from CapEx (hardware purchases) toward pay-as-you-go OpEx that scales with demand; a TCO analysis comparing hardware, facilities, power, licenses, staff and risk is the right way to quantify it, and commitments can lower unit cost at the price of flexibility. Cloud is not guaranteed to be cheaper (usage patterns, skills and optimization drive cost), it does not remove the company's operating costs, and it does not inherently require more capital outlay.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started",
+      "https://docs.cloud.google.com/architecture/framework/cost-optimization/align-cloud-spending-business-value"
+    ]
+  },
+  {
+    "id": "biz-011",
+    "section": "1.1",
+    "topic": "tco",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Leadership asks for a fair total cost of ownership (TCO) comparison between keeping a data center and migrating to Google Cloud. Choose three items that should be included.",
+    "options": [
+      "Hardware refresh, facilities, power and cooling costs of the on-premises environment.",
+      "Software licensing implications, plus operations staff and training costs under both options.",
+      "The monthly list price of the virtual machines in the cloud estimate, compared with the current hardware depreciation.",
+      "Downtime risk, one-time migration effort, and expected optimization of cloud resources such as rightsizing and committed use discounts.",
+      "The one-time migration project cost, with running costs assumed to be equal in both environments."
+    ],
+    "answer": [
+      0,
+      1,
+      3
+    ],
+    "explanation": "TCO looks beyond the sticker price: on-premises hardware, facilities and power, software licenses, people and training, downtime risk, migration effort and expected savings from optimization all belong in the comparison; Google's migration guidance includes calculating TCO in the assess phase and the cost pillar asks you to think in terms of TCO and unit economics. VM list price alone ignores storage, network, licensing and staff, and counting only the migration project ignores the running costs that usually decide the comparison.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started",
+      "https://docs.cloud.google.com/architecture/framework/cost-optimization/align-cloud-spending-business-value"
+    ]
+  },
+  {
+    "id": "biz-012",
+    "section": "1.1",
+    "topic": "workload disposition",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company runs a custom-built payroll application that provides no competitive advantage. It is expensive to maintain, and a SaaS payroll product covers over 95% of the required features. Which workload disposition is most appropriate?",
+    "options": [
+      "Buy (repurchase) the SaaS product and deprecate the custom application.",
+      "Lift and shift the application to Compute Engine and keep maintaining it.",
+      "Build a new payroll application from scratch on Cloud Run.",
+      "Keep the application unchanged on-premises indefinitely."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "For a commodity capability that does not differentiate the business, buying a SaaS product (Google's migration approaches call this repurchase) and retiring the custom application removes maintenance cost. Building new code or rehosting keeps the maintenance burden for no business advantage, and leaving it unchanged keeps the cost and hardware risk. (Build/buy/modify/deprecate is general portfolio practice; Google's migration guide covers repurchase and rebuild.)",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+    ]
+  },
+  {
+    "id": "biz-013",
+    "section": "1.1",
+    "topic": "workload disposition",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "EHR Healthcare has legacy file- and API-based integrations with insurance providers that are scheduled to be replaced over the next several years, and there is no plan to upgrade or move them now. They must remain connected to the cloud-hosted applications. What is the best disposition for these integrations in the current plan?",
+    "options": [
+      "Rebuild the integrations as cloud-native services before the migration starts and cut over the insurance providers in one release.",
+      "Retain them where they are for now, connect them through secure hybrid connectivity, and replace them on the existing multi-year schedule.",
+      "Deprecate them immediately and ask each insurance provider to adopt a new standard interface within the migration window of this program.",
+      "Lift and shift them to Compute Engine VMs this quarter and run them together in one environment."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case study states these integrations are scheduled for replacement over several years with no plan to upgrade or move them now, and that legacy interfaces must stay connected to both on-premises and cloud environments; retaining them and integrating through hybrid connectivity respects that constraint and limits risk and cost. Rebuilding or deprecating now contradicts the plan and disrupts partners, and rehosting them adds effort for systems already scheduled for replacement.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+    ]
+  },
+  {
+    "id": "biz-014",
+    "section": "1.1",
+    "topic": "success measurements",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A CIO wants to report whether the cloud program is succeeding to the executive team. Which set of measures best demonstrates success in business terms?",
+    "options": [
+      "Average CPU utilization across VMs, the number of VMs created each month, the total number of projects, and the size of the cloud bill.",
+      "Number of Terraform files in the repository, lines of infrastructure code written, merged pull requests per month, and the number of pipelines.",
+      "Time to market for new features, cost per transaction, SLO attainment for customer-facing services, and DORA metrics.",
+      "Number of Google Cloud services enabled in the organization, number of staff trained and count of workloads migrated."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Success should be tied to business and delivery outcomes: time to market, unit economics (cost per transaction), reliability against SLOs and DORA metrics such as deployment frequency and change fail rate; the framework distinguishes KPIs (high-level performance measures) from underlying metrics. CPU, VM counts, repository size, enabled services or training counts are activity or infrastructure measures that do not show business value.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/continuously-improve-and-innovate",
+      "https://dora.dev/guides/dora-metrics/"
+    ]
+  },
+  {
+    "id": "biz-015",
+    "section": "1.1",
+    "topic": "roi",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A migration program will cost $2.0 million in total over three years and is expected to produce $3.5 million in total benefits (savings and added revenue, before subtracting the program cost) over the same period. What is the simple ROI?",
+    "options": [
+      "175%",
+      "75%",
+      "57%",
+      "1.5%"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Simple ROI = (benefit - cost) / cost = (3.5 - 2.0) / 2.0 = 0.75, or 75%. 175% results from dividing the benefit by the cost (3.5 / 2.0) without subtracting the cost, which is a benefit-cost ratio rather than ROI. 57% comes from dividing the cost by the benefit (2.0 / 3.5), the inverse ratio. 1.5% is a unit error (the net gain is $1.5 million, not 1.5 percent). (ROI is standard financial arithmetic; Google's cost pillar asks you to tie spend to business value.)",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/cost-optimization/align-cloud-spending-business-value"
+    ]
+  },
+  {
+    "id": "biz-016",
+    "section": "4.2",
+    "topic": "stakeholder management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "The CISO opposes a proposed migration plan because of concerns about data protection. You are the lead architect and need the project to proceed. Which approach is most effective?",
+    "options": [
+      "Escalate to the CEO and request that the CISO's objection be overruled to keep the migration on schedule and within budget.",
+      "Proceed with the plan as designed and address the CISO's data protection concerns in a follow-up phase that starts after go-live of the first workloads.",
+      "Have the project sponsor sign a risk acceptance that records the CISO's data protection concerns, and proceed with the plan as designed.",
+      "Engage the CISO early, map their concerns to specific controls and evidence, agree success criteria, and validate in a pilot."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Stakeholder management through influence and facilitation means understanding concerns, translating them into concrete controls and measurable acceptance criteria, and building trust through a pilot; the security pillar also stresses security by design from the start. Overriding stakeholders damages trust and the project's legitimacy, deferring security creates risk after data has moved, and a sponsor's risk acceptance records the disagreement without resolving it or adding any control that addresses the data protection concern. (Stakeholder practice is general professional guidance, not defined in Google docs.)",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/security/implement-security-by-design"
+    ]
+  },
+  {
+    "id": "biz-017",
+    "section": "4.2",
+    "topic": "change management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company's operations team of 60 engineers is anxious about a move to Google Cloud and Terraform-based delivery, and early pilots have stalled. Which change management approach is most likely to succeed?",
+    "options": [
+      "Announce a firm cutover date, switch the teams in one wave, and retire the on-premises tools at cutover.",
+      "Outsource daily operations to a managed service provider and reassign the current team members to other projects in the company.",
+      "Skip formal training and let engineers learn Terraform on the job, supported by a shared documentation wiki and code reviews.",
+      "Run a phased adoption starting with a pilot workload, with structured training, internal champions, regular communication and retrospectives."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Successful change combines sponsorship, phased rollout, skills development and feedback loops; the WAF operational excellence pillar emphasizes continuous learning, training and certifications, and retrospectives such as Start-Stop-Continue, and the Adoption Framework's Learn and Lead themes cover upskilling and the leadership mandate. A big-bang switch, replacing the team, or no training increases risk, resistance and outages. (Change management is general practice; the keyed answer is the one matching the framework guidance.)",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/continuously-improve-and-innovate",
+      "https://services.google.com/fh/files/misc/google_cloud_adoption_framework_whitepaper.pdf"
+    ]
+  },
+  {
+    "id": "biz-018",
+    "section": "4.2",
+    "topic": "skills readiness",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A small team of SQL-skilled analysts with no Kubernetes or infrastructure experience must deliver a new data-processing service and event-driven integration within three months. Which architecture choice best accounts for team skills readiness?",
+    "options": [
+      "Build a self-managed Kubernetes cluster on Compute Engine to maximize flexibility, and train the analysts to operate it.",
+      "Use BigQuery SQL for the data processing and Pub/Sub with Cloud Run functions for the integration, and plan targeted training.",
+      "Hire Kubernetes experts and postpone the project until they have joined the team and have built the platform for the analysts to use.",
+      "Self-host Apache Kafka and a custom workflow orchestrator on Compute Engine VMs managed by the analysts."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The framework recommends simplifying and using managed services to reduce operational burden, and skills readiness is a common tie-breaker: BigQuery SQL matches the team's existing skills and Pub/Sub with Cloud Run functions gives event-driven integration with little infrastructure to manage, complemented by targeted training. Self-managed Kubernetes, Kafka and orchestrators require skills the team lacks and endanger the three-month timeline, and delaying until experts are hired ignores the deadline.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/system-design"
+    ]
+  },
+  {
+    "id": "biz-019",
+    "section": "4.2",
+    "topic": "change management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Using the Google Cloud Adoption Framework, a company assesses whether its IT teams have an executive mandate to move to the cloud, whether teams are cross-functional and collaborative, and how cloud projects are budgeted and governed. Which theme does this assessment address?",
+    "options": [
+      "Learn",
+      "Scale",
+      "Lead",
+      "Secure"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "In the Adoption Framework, Lead covers the leadership mandate, executive sponsorship, cross-functional collaborative teams and how cloud projects are budgeted, governed and assessed. Learn is about upskilling programs and partner augmentation, Scale is the use of cloud-native services and automation to reduce operational overhead, and Secure is the multilayered, identity-centric security capability.",
+    "sources": [
+      "https://services.google.com/fh/files/misc/google_cloud_adoption_framework_whitepaper.pdf"
+    ]
+  },
+  {
+    "id": "biz-020",
+    "section": "4.2",
+    "topic": "change management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company has moved several individual workloads to Google Cloud and achieved quick cost savings, but there is no overall plan or strategy for how the cloud should be used, and the effort has no provision for scale. At which maturity phase of the Google Cloud Adoption Framework is it?",
+    "options": [
+      "Transformational",
+      "Strategic",
+      "Optimized",
+      "Tactical"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The tactical phase has individual workloads in place without a coherent plan, focuses on reducing cost with minimal disruption, and offers quick wins with no provision for scale. Strategic means a broader vision governs workloads designed for future scale, and transformational means using data and ML insights so that IT becomes a business partner. 'Optimized' is not one of the framework's three phases.",
+    "sources": [
+      "https://services.google.com/fh/files/misc/google_cloud_adoption_framework_whitepaper.pdf"
+    ]
+  },
+  {
+    "id": "biz-021",
+    "section": "6.4",
+    "topic": "support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A global enterprise runs mission-critical, revenue-generating workloads on Google Cloud. It requires a 15-minute first response for priority-1 cases, 24/7 availability, operational health reviews, and a dedicated Technical Account Manager. Which Cloud Customer Care plan should it choose?",
+    "options": [
+      "Premium Support",
+      "Enhanced Support",
+      "Basic support, included at no charge",
+      "Standard Support"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Premium Support targets enterprises with priority workloads: a 15-minute P1 first-response objective, 24/7 coverage for qualifying priorities, a Technical Account Manager included, Operational Health Reviews, event management and training credits. Enhanced Support has a 1-hour P1 response and offers a Technical Account Advisor only as a separately purchased value-add service. Standard Support is aimed at small to medium organizations, covers local business hours rather than 24/7, and its documented target is 4 hours for P2 cases. Basic support does not provide this level of technical response.",
+    "sources": [
+      "https://docs.cloud.google.com/support/docs/premium",
+      "https://docs.cloud.google.com/support/docs/enhanced",
+      "https://docs.cloud.google.com/support/docs/standard"
+    ]
+  },
+  {
+    "id": "biz-022",
+    "section": "6.4",
+    "topic": "support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A mid-sized company runs production workloads and needs a 1-hour initial response for critical issues, 24/7 coverage for high-impact cases, and a programmatic way to manage cases. It does not need a dedicated Technical Account Manager and wants to control cost. Which plan fits best?",
+    "options": [
+      "Premium Support",
+      "Enhanced Support",
+      "Standard Support, with a 4-hour first-response target for P2 cases during local business hours",
+      "Basic support plus a third-party managed service provider for 24/7 coverage"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Enhanced Support offers a 1-hour first meaningful response for P1 cases, 24/7 support for high-priority issues, Recommender and the Cloud Support API, aimed at medium to large organizations with production workloads. Premium adds a 15-minute target and an included TAM at higher cost that the requirements do not call for. Standard Support is documented with a 4-hour first-response target for P2 cases during local hours of operation (Monday to Friday), so it misses the 1-hour and 24/7 requirements. A managed service provider is not Google support and gives no Google response-time commitment for critical issues.",
+    "sources": [
+      "https://docs.cloud.google.com/support/docs/enhanced",
+      "https://docs.cloud.google.com/support/docs/premium",
+      "https://docs.cloud.google.com/support/docs/standard"
+    ]
+  },
+  {
+    "id": "biz-023",
+    "section": "4.2",
+    "topic": "business continuity",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "The board asks what a business continuity plan (BCP) should contain beyond the technical disaster recovery runbooks. Choose two.",
+    "options": [
+      "A business impact analysis that identifies critical business functions and sets RTO and RPO targets for them.",
+      "A schedule of database backup jobs and retention periods, kept as evidence of continuity readiness.",
+      "Defined roles, communication and escalation procedures for people and processes, plus regular testing of the plan.",
+      "Multi-zone high availability for each production service, documented as the organization's continuity strategy.",
+      "A list of approved third-party vendors and their support contact numbers, maintained by the procurement team."
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "A BCP covers keeping critical business functions running during disruption: a business impact analysis to prioritize functions and derive RTO/RPO, plus the people and process side (roles, communications, escalation) and testing; DR is the technical recovery component. A backup schedule is only one technical input, high availability covers zone failures but does not replace continuity planning for people, communications and business priorities, and a vendor contact list supports communication but sets no priorities, targets or tested procedures.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide",
+      "https://docs.cloud.google.com/architecture/framework/reliability/set-targets"
+    ]
+  },
+  {
+    "id": "biz-024",
+    "section": "1.5",
+    "topic": "cloud-first design",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "KnightMotives' online vehicle ordering system is unreliable and does not deliver the data dealers need, and the company wants to differentiate with a digital experience. For the replacement, the architect proposes a cloud-first design rather than copying the existing system onto virtual machines. Which approach best matches that principle?",
+    "options": [
+      "Rehost the existing ordering application onto Compute Engine VMs unchanged, keeping the current architecture to finish the migration sooner.",
+      "Use managed and serverless services such as Cloud Run, a managed database and Pub/Sub, with stateless, decoupled services defined as code.",
+      "Keep the order system on-premises and add a nightly export of order data to BigQuery for the dealers' reporting needs.",
+      "Build a single large monolith on one Compute Engine VM with a local database to simplify operations and deployment."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A cloud-first design uses cloud-native capabilities: managed and serverless services, stateless and decoupled components, and IaC, matching the framework's system design principles (design for change, use managed services, decouple, be stateless) and supporting evolving business needs. Rehosting preserves the unreliability and technical debt, a nightly export does not fix reliability or data timeliness, and a single-VM monolith is a single point of failure that cannot scale.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/system-design",
+      "https://docs.cloud.google.com/docs/get-started/well-architected-framework"
+    ]
+  },
+  {
+    "id": "biz-025",
+    "section": "5.1",
+    "topic": "gemini cloud assist",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A finance operations lead wants to ask natural-language questions such as 'which workload caused last week's cost spike?' and get AI-drafted explanations tied to infrastructure changes, using Google Cloud's own tools and the least custom build effort. Which option fits?",
+    "options": [
+      "Gemini Cloud Assist cost analysis with FinOps hub, with finance verifying each drafted explanation before acting on it.",
+      "Cloud Billing budget alerts with Pub/Sub notifications, with finance reading each threshold message to find the cause.",
+      "Active Assist rightsizing and idle-resource recommendations, with finance applying each recommendation to remove the spike.",
+      "Cloud Billing reports grouped by project and SKU, with finance comparing the weekly charts to trace the responsible change."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Gemini Cloud Assist answers natural-language cost questions and offers tailored FinOps hub views; its proactive cost anomaly analysis runs once a day when an anomaly is detected, identifies the infrastructure changes (and the user or service account) behind the spike, and proposes fixes. General cost questions are available to all users, but proactive cost anomaly analysis is listed as a Gemini Code Assist Enterprise feature, the offering is still described as Preview, and the page tells users to double-check proposed strategies, so verification is part of the correct answer. Budget alerts only notify that a threshold was crossed and explain nothing. Active Assist recommendations suggest savings such as rightsizing but do not answer free-form questions or attribute a spike to a change. Billing reports show the charts, but a person has to do the analysis, which is neither natural-language nor AI-drafted.",
+    "sources": [
+      "https://docs.cloud.google.com/cloud-assist/overview",
+      "https://docs.cloud.google.com/billing/docs/how-to/finops-hub",
+      "https://docs.cloud.google.com/billing/docs/how-to/budgets",
+      "https://docs.cloud.google.com/recommender/docs/whatis-activeassist"
+    ]
+  }
+]

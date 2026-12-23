@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Page not found' if e.code == 404 else 'Something went wrong' }}{% endblock %}
+{% block body %}
+<h1>{{ 'Page not found' if e.code == 404 else 'Something went wrong' }}</h1>
+<div class="stack">
+  <p>{% if e.code == 404 %}There is nothing at this address. The session or study guide may have been deleted or renamed.
+    {% elif e.code == 500 %}The app hit an error. The terminal it runs in shows the details.
+    {% else %}{{ e.description }}{% endif %}</p>
+  <p class="row"><a class="btn primary" href="{{ url_for('index') }}">Go to Today</a>
+    <a class="btn" href="{{ url_for('practice') }}">Go to Practise</a></p>
+  <p class="muted small">Error {{ e.code }}</p>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import rating with context %}
+{% block title %}Syllabus{% endblock %}
+{% block body %}
+<h1>Syllabus</h1>
+<p class="muted">Exam guide v6.1 as a checklist: the outline of the <a href="{{ EXAM_GUIDE_URL }}" target="_blank" rel="noopener">official exam guide (PDF)</a>, reworded. Check the PDF for the exact scope. Rate yourself honestly. Ask yourself: "Can I pick the right architecture <i>and</i> explain why the alternatives lose?"
+The pill next to each sub-section shows your practice accuracy on questions tagged with it. Choose a rating again to clear it.</p>
+{% for sec, subs in syl.items() %}
+<details class="fold" {{ 'open' if loop.first }}>
+  <summary><h2>{{ sec }}. {{ SECTIONS[sec][0] }} <span class="pill">{{ SECTIONS[sec][1] }}% of the exam</span></h2></summary>
+  <div class="fold-body">
+  {% for s in subs %}
+    {% set st = sub_stats.get(s.num) %}
+    <h3>{{ s.num }} {{ s.title }}
+      {% if st %}<span class="pill {% if st.seen %}{{ 'ok' if st.right/st.seen>=0.8 else 'warn' if st.right/st.seen>=0.65 else 'bad' }}{% endif %}">
+        {{ st.total }} questions{% if st.seen %} · {{ (100*st.right/st.seen)|round|int }}%{% endif %}</span>{% endif %}</h3>
+    {% for it in s.items %}
+    {% set lid = 'item-' ~ it.key|replace('#', '-')|replace('.', '-') %}
+    <div class="syl-item">
+      <span id="{{ lid }}">{{ it.text }}</span>
+      <span>{{ rating(url_for('syllabus'), conf.get(it.key), lid, key=it.key) }}</span>
+    </div>
+    {% endfor %}
+  {% endfor %}
+  </div>
+</details>
+{% endfor %}
+{% endblock %}

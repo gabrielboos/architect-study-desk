@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Result{% endblock %}
+{% block body %}
+{% set p = (100*ex.score/ex.total)|round|int if ex.total else 0 %}
+<div class="hero">
+  <p class="muted">{{ ex.title|session_name }}</p>
+  <h1>{{ ex.score }} of {{ ex.total }} right, {{ p }}%</h1>
+  <div class="row">
+    {% if missed %}<form method="post" action="{{ url_for('start_exam') }}" class="inline">
+      <input type="hidden" name="mode" value="missed"><input type="hidden" name="exam_id" value="{{ ex.id }}"><input type="hidden" name="n" value="{{ [missed, 200]|min }}">
+      <button class="primary large">Practise the {{ missed }} you missed</button></form>{% endif %}
+    <a class="btn large" href="{{ url_for('progress') }}">See your progress</a>
+  </div>
+</div>
+<p class="muted small">Google doesn't publish a passing score. Treat a consistent ≥ 80% on unseen mixed questions as your "ready" signal.
+{% if ex.elapsed_s %} Time used: {{ ex.elapsed_s//60 }} min ({{ ((ex.elapsed_s/ex.total)/60)|round(1) }} min/question; the real exam allows ~2–2.4).{% endif %}</p>
+<section>
+  <h2>By exam section</h2>
+  <table>
+    <tr><th>Exam section</th><th>Right</th></tr>
+    {% for sec, v in by_sec|dictsort %}{% set sp = (100*v[0]/v[1])|round|int %}
+    <tr><td>{{ section_label(sec) }}</td><td><b class="{{ 'ok' if sp>=80 else 'warn' if sp>=65 else 'bad' }}">{{ v[0] }} of {{ v[1] }}</b></td></tr>
+    {% endfor %}
+  </table>
+</section>
+<section>
+<h2>Every question</h2>
+<p class="muted">For every miss, write down which requirement in the scenario rules out your choice. Use “My notes” on the study guide linked under each question.</p>
+{% for it in items %}
+<details class="q-result" {{ 'open' if not it.ok }}>
+  <summary><b>{{ loop.index }}.</b> <b class="{{ 'ok' if it.ok else 'bad' }}">{{ 'Right' if it.ok else 'Wrong' }}</b>{% if it.flagged %} <span class="pill">flagged</span>{% endif %}{% if it.revised %} <span class="pill warn" title="Options were rewritten after you answered; the highlighted selection may not be what you picked. The result shown is the one recorded at the time.">revised since</span>{% endif %}
+    <span class="small muted">{{ it.q.id }} · {{ topic_name(it.q.file) }} · {{ section_label(it.q.section) }}{% if it.q.case_study %} · {{ CASE_STUDIES[it.q.case_study] }}{% endif %}</span>
+    <span class="small">{{ it.q.question[:110] }}{{ '…' if it.q.question|length > 110 }}</span></summary>
+  <p class="qtext">{{ it.q.question }}</p>
+  {% for o in it.q.options %}
+    {% set i = loop.index0 %}
+    <div class="opt {{ 'correct' if i in it.q.answer else 'wrong' if i in it.sel }}">
+      <span>{{ 'ABCDEF'[i] }}. {{ o }} {% if i in it.q.answer %}<b class="ok">Correct answer</b>{% endif %} {% if i in it.sel %}<b>Your answer</b>{% endif %}</span>
+    </div>
+  {% endfor %}
+  <div class="explain">{{ it.q.explanation }}</div>
+  {% if it.q.sources %}<p class="small">Sources: {% for s in it.q.sources %}<a href="{{ s }}" target="_blank" rel="noopener" aria-label="Source {{ loop.index }}">[{{ loop.index }}]</a> {% endfor %}</p>{% endif %}
+  {% set guides = ['case_studies/' ~ it.q.case_study ~ '.md'] if it.q.case_study else topic_guides(it.q.file) %}
+  <p class="small">{% if guides %}Study {{ 'guides' if guides|length > 1 else 'guide' }}: {% for g in guides %}<a href="{{ url_for('kb_page', rel=g) }}">{{ guide_title(g) }}</a>{{ ', ' if not loop.last }}{% endfor %}
+    {% else %}<span class="muted">No study guide for this mixed set. Use the sources.</span>{% endif %}</p>
+</details>
+{% endfor %}
+</section>
+{% endblock %}

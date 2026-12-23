@@ -1,0 +1,866 @@
+[
+  {
+    "id": "comp-001",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A media company runs nightly video transcoding jobs. Each job is stateless, writes checkpoints to Cloud Storage every few minutes, and can be restarted without penalty. The finance team wants the lowest possible compute cost. Which Compute Engine purchasing option should the architect choose for the worker VMs?",
+    "options": [
+      "Custom machine types on standard VMs",
+      "Spot VMs in a managed instance group",
+      "Standard VMs with a 3-year committed use discount",
+      "Sole-tenant nodes with sustained use discounts"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Spot VMs offer discounts of up to 91% and are intended for fault-tolerant, stateless, checkpointed workloads; a MIG recreates preempted Spot VMs when capacity returns. A 3-year CUD (C) is cheaper than on-demand but commits spend and is far costlier than Spot for interruptible work. Sole-tenant nodes (D) add a premium and are for isolation/licensing, not cost. Custom machine types (A) carry a ~5% premium over predefined types and only change the shape, not the volatility pricing.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/spot",
+      "https://docs.cloud.google.com/compute/docs/instance-groups"
+    ]
+  },
+  {
+    "id": "comp-002",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team currently uses preemptible VMs for a data-processing pipeline and sees jobs terminated at exactly 24 hours even though capacity is available. They want the same deep discount but without a forced maximum runtime. What should they do?",
+    "options": [
+      "Enable live migration on the preemptible VMs",
+      "Switch to E2 shared-core machine types",
+      "Use standard VMs and request a runtime extension from support",
+      "Move to Spot VMs, which have no maximum runtime by default"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Preemptible VMs are stopped after 24 hours; Spot VMs use the same pricing model and have no maximum runtime unless you set one, and Google recommends Spot over preemptible. Preemptible/Spot VMs cannot live migrate (A). Shared-core types (B) don't change the 24 h limit and are unsuitable for pipelines. Standard VMs (C) have no such limit but also lose the discount, and no 'extension' request is needed or offered.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/preemptible",
+      "https://docs.cloud.google.com/compute/docs/instances/spot"
+    ]
+  },
+  {
+    "id": "comp-003",
+    "section": "1.2",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An e-commerce web tier runs on a managed instance group that must keep serving traffic if an entire zone fails, without manual intervention. Which configuration meets this requirement?",
+    "options": [
+      "A zonal MIG with autohealing, a health check and a high maximum size, behind a regional external load balancer",
+      "A zonal MIG with predictive autoscaling and a scaling schedule, fronted by a global external Application Load Balancer",
+      "An unmanaged instance group with VMs placed manually in two zones, behind an internal passthrough load balancer",
+      "A regional MIG behind a global external Application Load Balancer"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A regional MIG distributes VMs across multiple zones in a region, so the application survives a zonal outage, and the load balancer sends traffic only to healthy backends (D). A zonal MIG (A, B) is confined to one zone, so autohealing, a larger maximum size, autoscaling or a global load balancer cannot help if that zone fails. An unmanaged group (C) lacks autoscaling, autohealing and templates, and replacing lost capacity needs manual work.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups"
+    ]
+  },
+  {
+    "id": "comp-004",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A MIG running a Java application with a slow warm-up frequently loses healthy VMs. Investigation shows the autohealing health check uses a 5-second interval, an unhealthy threshold of 1, and no initial delay; VMs are recreated while still starting up. What is the best fix?",
+    "options": [
+      "Point autohealing at the load balancer health check and delete the dedicated autohealing check so one set of probes drives both traffic and repair",
+      "Raise the autoscaler minimum size so spare VMs absorb the recreated instances while the others finish starting up",
+      "Delete the load balancer health check and keep the autohealing check as the single check for both traffic and repair",
+      "Raise the unhealthy threshold and timeout, and set an initial delay that covers the application's startup time"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Autohealing health checks trigger VM recreation, so Google recommends they be more conservative than load balancer checks (unhealthy threshold of 3 or more, generous timeout) and that the initial delay (0-3600 s) cover boot/warm-up time (D). Reusing the load balancer check (A) keeps the aggressive probing that is recreating VMs; load balancer checks are tuned to steer traffic quickly, not to destroy VMs. Extra minimum capacity (B) hides the churn and adds cost while still recreating healthy VMs. Removing the load balancer check (C) would stop traffic being steered away from bad VMs and does not fix the aggressive autohealing settings.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups/autohealing-instances-in-migs"
+    ]
+  },
+  {
+    "id": "comp-005",
+    "section": "6.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company serves traffic from a regional MIG with 40 VMs. They want to roll out a new application version to 10% of instances first, validate error rates, and then complete or abandon the rollout with minimal risk. Which approach should they use?",
+    "options": [
+      "Create an unmanaged instance group running the new version and add it to the load balancer backend with a small capacity scaler",
+      "Edit the existing instance template in place to reference the new version and let the MIG pick up the change gradually",
+      "Create a new instance template and start a canary rolling update that targets 10% of the instances with the new template",
+      "Delete four VMs and recreate them manually from a snapshot of the new version, then compare their error rates"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Instance templates are immutable; a MIG is updated by pointing it to a new template. A canary update specifies the new template with a target size (a fixed number or a percentage of the group) while the rest stay on the current template; you roll forward by updating with only the new template or undo by updating back to the old one. Editing a template (B) is not possible. An unmanaged group (A) works but loses autoscaling/autohealing and is manual. Manual recreation (D) is error-prone and not a managed rollout.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups/rolling-out-updates-to-managed-instance-groups",
+      "https://docs.cloud.google.com/compute/docs/instance-templates"
+    ]
+  },
+  {
+    "id": "comp-006",
+    "section": "1.2",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "An application takes about 8 minutes to initialize on each new VM. Traffic is highly predictable: it rises sharply every weekday at 08:00 and falls in the evening. Users see slow responses for several minutes each morning even though the MIG autoscaler uses CPU utilization. Which change best addresses this?",
+    "options": [
+      "Increase the autoscaler stabilization period to 3600 seconds so capacity is held through the morning peak",
+      "Switch to a larger machine type so that each new VM finishes initializing sooner",
+      "Lower the CPU utilization target to 30% so the group always carries a large capacity buffer",
+      "Enable predictive autoscaling and set the initialization period to match the 8-minute startup time"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Predictive autoscaling forecasts load from history and creates VMs ahead of demand, which is recommended for slow-initializing applications with predictable daily/weekly patterns; the initialization period tells the autoscaler how long VMs take to become useful (D). A low CPU target (C) would over-provision all day and still be reactive. The stabilization period (A) only delays scale-in, so it does not help the morning scale-out. A larger machine type (B) does not shorten an 8-minute application initialization that is not CPU-bound at startup, and it raises cost all day.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/autoscaler"
+    ]
+  },
+  {
+    "id": "comp-007",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A MIG autoscaler is configured with two signals: average CPU utilization (target 60%) and a Cloud Monitoring custom metric for queue depth. At one moment, CPU suggests 8 VMs and the queue-depth signal suggests 14 VMs. How many VMs will the autoscaler target?",
+    "options": [
+      "11 VMs, the average of the two recommended sizes",
+      "8 VMs; CPU utilization is the default signal and takes precedence over custom metrics",
+      "Whichever signal was configured first sets the size, so 8 VMs if the CPU signal was added first",
+      "14 VMs, because the autoscaler uses the largest size recommended by any signal"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "With multiple signals, the MIG autoscaler computes a recommended size for each and uses the largest, so it targets 14 (subject to the maximum replicas and scale-in controls) (D). It does not average the signals (A), prefer the CPU signal (B), or depend on configuration order (C).",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/autoscaler"
+    ]
+  },
+  {
+    "id": "comp-008",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A migrated on-premises application needs 6 vCPUs and 80 GB of memory (about 13 GB per vCPU). The predefined N2 high-memory shapes either have too little memory (n2-highmem-8: 8 vCPUs, 64 GB) or far more vCPUs than needed (n2-highmem-16: 16 vCPUs, 128 GB). The workload is steady and cost-sensitive. What is the best choice?",
+    "options": [
+      "An E2 custom machine type with 6 vCPUs and 80 GB of memory",
+      "An N2 custom machine type with 6 vCPUs and extended memory of 80 GB",
+      "Two n2-standard-4 VMs behind a load balancer, splitting the application between them",
+      "The smallest available M-series memory-optimized machine type"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Custom machine types (N and E series in the general-purpose family) let you set vCPU and memory independently; N2 supports extended memory beyond the default 8 GB per vCPU, so 6 vCPUs and 80 GB is possible with the least waste (B), at a ~5% premium over predefined types. E2 custom types (A) do not support extended memory (default maximum 8 GB per vCPU). Splitting the app across two small VMs (C) is a re-architecture the scenario does not allow and does not provide 80 GB on one VM. The smallest M-series shapes (D) are far larger (dozens of vCPUs) and aimed at in-memory databases such as SAP HANA, so they would be overkill and expensive.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/machine-resource",
+      "https://docs.cloud.google.com/compute/docs/instances/creating-instance-with-custom-machine-type"
+    ]
+  },
+  {
+    "id": "comp-009",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A company is migrating an SAP HANA in-memory database to Compute Engine. The database needs several terabytes of memory per VM. Which machine family should they select?",
+    "options": [
+      "C3 general-purpose VMs with the highest-memory predefined shape",
+      "Memory-optimized M-series VMs with the highest memory per vCPU",
+      "E2 general-purpose VMs with a custom memory configuration",
+      "Storage-optimized Z3 VMs with local SSD holding the working set"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The M series offers more memory per core than other families and targets in-memory databases such as SAP HANA. E2 (C) is the lowest-cost family for light workloads. C3 (A) targets high-performance apps but not multi-terabyte memory. Z3 (D) is for local-storage-throughput workloads (data warehouses, NoSQL, distributed file systems), not memory capacity.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/machine-resource"
+    ]
+  },
+  {
+    "id": "comp-010",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company is moving a Windows Server workload that is licensed per physical core under an existing agreement. They want to reuse these licenses and need to minimize the number of physical servers in use. Which Compute Engine configuration should they choose?",
+    "options": [
+      "Spot VMs with a custom machine type sized to match the licensed physical core count",
+      "Confidential VMs with Secure Boot and vTPM enabled to satisfy the licence terms",
+      "Multi-tenant N2 VMs created from a license-included Windows Server public image",
+      "Sole-tenant nodes with the migrate-within-node-group (or restart-in-place) maintenance policy"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Per-core Windows Server BYOL is available only on sole-tenant nodes, and for per-physical-core licenses Google recommends the restart-in-place or migrate-within-node-group maintenance policies to limit the number of physical servers (D). License-included multi-tenant VMs (C) do not reuse existing licenses. Confidential VMs (B) protect data in use but do not address licensing. Spot VMs (A) are not a licensing mechanism and can be reclaimed.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/nodes/sole-tenant-nodes",
+      "https://docs.cloud.google.com/compute/docs/nodes/bringing-your-own-licenses"
+    ]
+  },
+  {
+    "id": "comp-011",
+    "section": "3.1",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A financial-services consortium wants to analyze combined sensitive datasets from several partners in a shared environment. Each partner requires assurance that its data stays encrypted even while in memory and cannot be seen by the cloud operator or by other partners. Which Google Cloud capability fits best?",
+    "options": [
+      "Customer-managed encryption keys (CMEK) in Cloud HSM protecting each partner's Persistent Disk volumes",
+      "Shielded VMs with integrity monitoring and vTPM-protected keys for each partner's workload",
+      "Confidential Space with attested workloads running on Confidential VMs",
+      "Sole-tenant nodes dedicated to each partner, with CMEK-encrypted disks"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Confidential VMs encrypt data in use with hardware-based TEEs (AMD SEV/SEV-SNP, Intel TDX) with keys out of the hypervisor's reach, and Confidential Space lets multiple parties share sensitive data with an agreed, attested workload while each keeps confidentiality (C). Shielded VMs (B) protect boot integrity, not memory contents. Sole-tenant nodes (D) isolate hardware but do not encrypt memory or stop partners seeing each other's data. CMEK on disks (A) protects data at rest, not in use.",
+    "sources": [
+      "https://docs.cloud.google.com/confidential-computing/confidential-vm/docs/confidential-vm-overview"
+    ]
+  },
+  {
+    "id": "comp-012",
+    "section": "3.1",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security team wants to be alerted if a Compute Engine VM's boot components or kernel are modified by a rootkit after a software update. Which feature should they enable?",
+    "options": [
+      "OS Login with two-factor authentication enforced for SSH sessions",
+      "VPC Service Controls perimeter around the Compute Engine API",
+      "Confidential VM with AMD SEV-SNP memory encryption",
+      "Shielded VM integrity monitoring backed by vTPM measurements"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Shielded VM integrity monitoring compares current boot measurements (recorded by the vTPM) against a known-good baseline for early and late boot and sends alerts to Cloud Logging and Security Command Center (D); Secure Boot blocks unsigned boot components. Confidential VM (C) encrypts memory and does not monitor boot integrity. VPC Service Controls (B) limit API data exfiltration. OS Login (A) manages SSH access.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/shielded-vm/docs/shielded-vm"
+    ]
+  },
+  {
+    "id": "comp-013",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An operations team manages 600 Windows and Linux VMs across projects and must apply OS patches on a recurring schedule and report patch compliance, with the least custom tooling. Which solution should they use?",
+    "options": [
+      "Cloud Build triggers that SSH into each VM",
+      "Recreate the VMs each month from a golden image rebuilt with the latest patches",
+      "Write startup scripts that run apt/yum/Windows Update on each VM",
+      "VM Manager OS patch management with scheduled patch deployments"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "VM Manager's Patch service applies on-demand and scheduled patches to Windows and Linux fleets and provides patch compliance reporting, reducing operational burden. Startup scripts (C) run only at boot and give no compliance reporting. Monthly recreation from a golden image (B) needs an image-build pipeline and stateless VMs, loses local state, and still gives no per-VM patch compliance report. SSH from Cloud Build (A) is custom, brittle tooling.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/vm-manager"
+    ]
+  },
+  {
+    "id": "comp-014",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A platform team runs microservices on Kubernetes. They need to deploy a third-party agent as a privileged DaemonSet that loads a kernel module on every node and must control node machine types and OS images. Which GKE mode is appropriate?",
+    "options": [
+      "GKE Standard, which permits privileged Pods and node-level control",
+      "GKE Autopilot with a larger compute class, so the DaemonSet can run in privileged mode",
+      "GKE Autopilot, the recommended mode for production clusters with the least operations",
+      "Cloud Run with a sidecar container that loads the kernel module on each instance"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Autopilot blocks privileged Pods and manages nodes for you; Standard allows privileged mode and granular control of node pools, machine types and OS. The recommendation for Autopilot (C) holds unless you need privileges or configuration Autopilot doesn't allow, which this scenario does. Cloud Run (D) has no nodes and no DaemonSets. A compute class (B) changes capacity characteristics, not Autopilot's restriction on privileged Pods.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/choose-cluster-mode"
+    ]
+  },
+  {
+    "id": "comp-015",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A small team with limited Kubernetes experience wants to run containerized production services on GKE with the least operational overhead and does not need privileged Pods or custom node configuration. What should they choose?",
+    "options": [
+      "GKE Autopilot",
+      "GKE Standard zonal cluster with node auto-upgrade disabled",
+      "Compute Engine VMs with Docker installed",
+      "GKE Standard with a regional cluster and manual node pools"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Autopilot is the recommended default: GKE provisions and manages nodes, bin-packs Pods, and applies best-practice defaults, so the team manages only workloads. Standard (D, B) leaves node pool sizing and scaling to the team (D also hurts security and availability). Docker on VMs (C) is the highest-overhead option.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/choose-cluster-mode"
+    ]
+  },
+  {
+    "id": "comp-016",
+    "section": "1.2",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A production GKE Standard cluster currently runs in a single zone. The architect must ensure the Kubernetes API remains available for deployments and autoscaling during a zonal outage. What should they do?",
+    "options": [
+      "Convert the existing zonal cluster to a regional cluster using gcloud",
+      "Create a new regional cluster and migrate workloads to it",
+      "Add more nodes to the existing zonal node pool",
+      "Enable cluster autoscaler on the zonal cluster"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Regional clusters run multiple control plane replicas across zones and replicate node pools across zones by default; a cluster cannot be converted between zonal and regional after creation, so a new regional cluster is required. More nodes (C) and autoscaling (D) don't remove the single-zone control plane dependency. Conversion (A) isn't supported.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/types-of-clusters"
+    ]
+  },
+  {
+    "id": "comp-017",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A GKE Deployment has an HPA scaling on CPU utilization. A developer proposes also enabling the Vertical Pod Autoscaler in Auto mode on the same Deployment to rightsize CPU requests. What is the best guidance?",
+    "options": [
+      "Proceed; HPA and VPA in Auto mode are designed to be combined on the same CPU metric",
+      "Also enable Compute Engine autoscaling on the node pool's MIG to absorb the extra resizing",
+      "Avoid standard VPA with HPA on the same metric; use VPA in recommendation mode or multidimensional Pod autoscaling",
+      "Remove HPA and let the cluster autoscaler scale the Pods based on CPU utilization"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "GKE docs say not to use HPA with standard VPA on CPU or memory; alternatives include VPA in recommendation (Off) mode, HPA rightsizing with VPA (Preview) and multidimensional Pod autoscaling, and VPA can be used with HPA on custom/external metrics (C). They are not compatible on the same metric (A). Enabling Compute Engine autoscaling on a GKE node pool MIG (B) conflicts with GKE's cluster autoscaler. The cluster autoscaler (D) scales nodes, not Pods.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/horizontalpodautoscaler",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/verticalpodautoscaler"
+    ]
+  },
+  {
+    "id": "comp-018",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "On a GKE Standard cluster with cluster autoscaler enabled, new Pods stay Pending even though the existing nodes show only 20% actual CPU utilization, because the Pods' resource requests do not fit on any existing node. The Pods would fit on a new node of the pool, and the pool's maximum size has not been reached. What does the cluster autoscaler do?",
+    "options": [
+      "Nothing; it scales nodes only after the HPA has scaled the Deployment out",
+      "Nothing; it adds nodes when average node CPU utilization crosses a target, and 20% is below it",
+      "It creates a new node pool with a larger machine type, since the Pods do not fit on the current nodes",
+      "Adds nodes to the pool, because it reacts to unschedulable Pods based on their resource requests"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The GKE cluster autoscaler uses Pod resource requests, not actual utilization: it adds nodes to the existing pool when Pods cannot be scheduled and would fit on a new node of that pool, and removes underutilized nodes whose Pods can run elsewhere, within per-pool min/max (D). Utilization-based scaling (B) is wrong. It does not depend on the HPA (A) and works on any unschedulable Pod. Creating a new pool with a different machine type (C) is node auto-provisioning, a separate feature, and is not needed here because the Pods fit on a node of the existing pool.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/cluster-autoscaler"
+    ]
+  },
+  {
+    "id": "comp-019",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "EHR Healthcare must maintain and manage multiple container-based environments consistently, including namespaces, RBAC and security policies, across several GKE clusters on Google Cloud and in other environments, with changes reviewed through pull requests. Which approach best meets this?",
+    "options": [
+      "Consolidate the workloads into one very large cluster to avoid managing multiple clusters",
+      "Register the clusters to a fleet and use Config Sync with Policy Controller from a Git repository",
+      "Create a separate Cloud Build pipeline for each cluster, each applying its own manifests",
+      "Have administrators run kubectl apply against each cluster from a hardened workstation"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Fleets group clusters; Config Sync is a GitOps service that continuously reconciles clusters to a Git/OCI/Helm source (preventing drift, provisioning namespaces and RBAC), and Policy Controller enforces policy guardrails, with changes reviewed via the repo. Manual kubectl (D) is error-prone and drifts. Per-cluster pipelines with divergent manifests (C) defeat consistency. One giant cluster (A) conflicts with multiple environments and blast-radius isolation.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/enterprise/config-sync/docs/overview",
+      "https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/fleet-concepts"
+    ]
+  },
+  {
+    "id": "comp-020",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A startup has a stateless REST API packaged as a container. Traffic is spiky and sometimes drops to zero overnight. The team has no Kubernetes expertise and wants to pay only when requests are served. Which platform is the best fit?",
+    "options": [
+      "App Engine flexible environment",
+      "Cloud Run services",
+      "Compute Engine MIG with scheduled autoscaling",
+      "GKE Standard with cluster autoscaler"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Run runs stateless containers with no cluster management, scales to zero, and bills per request (request-based billing) with no charge when idle. GKE Standard (D) needs cluster expertise and always has cluster costs. A MIG (C) requires VM management and doesn't truly scale per request. App Engine flexible (A) cannot scale to zero (minimum 1 instance).",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run",
+      "https://docs.cloud.google.com/appengine/docs/the-appengine-environments"
+    ]
+  },
+  {
+    "id": "comp-021",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud Run service processes CPU-heavy image transformations. Each request uses most of an instance's CPU, and the app is single-threaded. Latency rises under load because the default concurrency sends many requests to each instance. What should the architect do?",
+    "options": [
+      "Raise concurrency to 1000 to create fewer instances that each use more of their CPU",
+      "Set minimum instances to 0 to remove idle instances between bursts of requests",
+      "Move the service to App Engine standard with automatic scaling and a larger instance class",
+      "Lower the concurrency (for example to 1) so that Cloud Run scales out more instances"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Concurrency is the maximum number of simultaneous requests per instance; higher concurrency saves money only if the app handles parallel requests efficiently. For CPU-heavy or single-threaded work, a concurrency of 1 (or low) makes Cloud Run scale out instead (D). Raising it (A) worsens contention. Minimum instances of 0 (B) affects cold starts, not per-request CPU contention. App Engine (C) does not address the concern, and Cloud Run is the recommended platform.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/about-concurrency"
+    ]
+  },
+  {
+    "id": "comp-022",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A latency-sensitive Cloud Run API occasionally takes several seconds to respond after quiet periods because new container instances must start. The business accepts a small steady cost to avoid this. What should be configured?",
+    "options": [
+      "Set a minimum number of instances greater than zero",
+      "Increase the request timeout to 60 minutes so slow first requests are not cancelled",
+      "Replace Cloud Run with a Compute Engine MIG with autoscaling disabled and a fixed size",
+      "Lower maximum instances to 1 to route requests to the same warm instance"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Minimum instances keep a number of instances warm to avoid cold starts when scaling from zero; with request-based billing idle minimum instances are billed at a lower rate. Request timeout (B) is unrelated to startup latency. Max instances 1 (D) would limit capacity and not warm anything. Moving to a MIG (C) is a re-platform that doesn't address the requirement as directly.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/configuring/min-instances"
+    ]
+  },
+  {
+    "id": "comp-023",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud Run service must connect to a Memorystore instance and a Cloud SQL instance using private IP addresses in a VPC. The team wants to avoid provisioning and paying for connector VMs. Which feature should they use?",
+    "options": [
+      "Public IP with authorized networks",
+      "Direct VPC egress",
+      "Cloud VPN to the same project",
+      "Serverless VPC Access connector"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Direct VPC egress lets Cloud Run services, jobs and functions reach VPC resources without a Serverless VPC Access connector, so there are no connector resources to run; you can choose private-ranges-only or all-traffic routing and apply network tags for firewall rules. A connector (D) is the older approach that requires connector instances. A VPN (C) is for hybrid links, not within a project. Public IPs with authorized networks (A) go against the private-IP requirement and Cloud Run IPs are ephemeral.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc"
+    ]
+  },
+  {
+    "id": "comp-024",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company must run a nightly data-cleanup task that shards 5,000 independent work items across parallel containers, runs for up to 2 hours, then exits. The team wants no servers or clusters to manage and wants it triggered on a schedule. Which service fits best?",
+    "options": [
+      "GKE Autopilot with a Deployment",
+      "Cloud Run jobs",
+      "Compute Engine MIG with autoscaling",
+      "Cloud Run services with a long request timeout"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Run jobs run tasks to completion (up to 10,000 tasks, parallel by default, each task knows its index, task timeout up to 168 hours), can be scheduled, and need no cluster. A Cloud Run service (D) is request-driven and capped at a 60-minute request timeout. A GKE Deployment (A) is for long-running services and requires more setup. A MIG (C) requires VM management for a finite task.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/create-jobs",
+      "https://docs.cloud.google.com/run/docs/configuring/task-timeout"
+    ]
+  },
+  {
+    "id": "comp-025",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 1,
+    "question": "Altostrat Media wants to automatically extract metadata from each new video as soon as it lands in a Cloud Storage bucket, with the least infrastructure to manage. Which compute option is most appropriate?",
+    "options": [
+      "A Compute Engine VM running a cron job that lists the bucket for new objects each minute",
+      "A GKE Standard cluster running a Deployment that polls the bucket each minute",
+      "A Cloud Run function triggered by the Cloud Storage object-finalize event",
+      "An App Engine flexible service with a background thread that watches the bucket"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud Run functions (formerly Cloud Functions) are event-driven and respond to events such as Cloud Storage changes, with no servers to manage. Polling on GKE (B) and a cron VM (A) add operational overhead and latency. App Engine flexible (D) can't scale to zero and relies on a polling design.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run",
+      "https://docs.cloud.google.com/functions/docs/concepts/overview"
+    ]
+  },
+  {
+    "id": "comp-026",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company has an existing legacy app on App Engine standard and is also starting a brand new containerized API. A colleague asks which platform Google recommends for new projects. What is the correct guidance?",
+    "options": [
+      "Compute Engine with container-optimized images, for full control over the container runtime",
+      "Cloud Run, which Google documents as the preferred alternative to App Engine",
+      "App Engine standard for the new API too, to keep one platform for both applications",
+      "App Engine flexible, which supports Docker containers"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Google's App Engine environments page recommends Cloud Run as the preferred alternative over App Engine, citing features such as GPUs and lower prices, and suggests evaluating it for new projects or modernizing existing apps. App Engine flexible (D) supports containers but is slower to start, has no scale to zero and is not the recommended path. App Engine standard (C) runs language runtimes rather than arbitrary container images and keeps the new API on the platform Google steers new work away from. Compute Engine (A) works but leaves OS, scaling and patching to the team instead of using a managed container platform.",
+    "sources": [
+      "https://docs.cloud.google.com/appengine/docs/the-appengine-environments"
+    ]
+  },
+  {
+    "id": "comp-027",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A research lab needs to run thousands of finite simulation tasks, each requiring specific VM shapes with GPUs, with job queuing and automatic VM creation and cleanup. They do not want to manage a scheduler or cluster. Which service should they use?",
+    "options": [
+      "Batch",
+      "Cloud Run services",
+      "GKE Autopilot with a Deployment per task",
+      "App Engine standard"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Batch is a fully managed service for scheduling, queuing and running batch workloads (HPC, ML, data processing); you declare per-task compute needs and Batch creates and deletes the VMs, at no extra charge beyond the resources. Cloud Run services (B) are request-driven. App Engine standard (D) runs sandboxed web apps. A Deployment per task on GKE (C) misuses a long-running abstraction and adds cluster overhead.",
+    "sources": [
+      "https://docs.cloud.google.com/batch/docs/get-started"
+    ]
+  },
+  {
+    "id": "comp-028",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A batch ML training job on GPU VMs is interrupted every few weeks when Google performs host maintenance, and the VMs stop instead of being moved. The team asks why live migration isn't keeping them running. What is the correct explanation and design response?",
+    "options": [
+      "GPU-attached VMs cannot live migrate and must stop on host maintenance; checkpoint and auto-restart",
+      "The instance template's host maintenance policy is set to TERMINATE; change it to MIGRATE so the GPUs move with the VM",
+      "Live migration is unavailable for VMs with very large memory; use a smaller shape",
+      "Switch to preemptible VMs, which support live migration during host maintenance events"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Compute Engine documents that GPU-attached VMs cannot live migrate; the host maintenance policy must be TERMINATE (stop, optionally auto-restart) and checkpointing plus automatic restart is the design response. Changing the policy to MIGRATE (B) is not possible for GPU VMs. Memory size (C) is not the criterion. Preemptible VMs (D) also cannot live migrate.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/live-migration-process",
+      "https://docs.cloud.google.com/compute/docs/gpus",
+      "https://docs.cloud.google.com/compute/docs/gpus/gpu-host-maintenance"
+    ]
+  },
+  {
+    "id": "comp-029",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company runs a commercial legacy application that requires a custom kernel module, a specific Linux distribution version, and licensing tied to the VM's MAC address. They want to move it to Google Cloud with minimal changes. Which platform should they choose?",
+    "options": [
+      "Compute Engine VMs",
+      "GKE Autopilot",
+      "Cloud Run functions",
+      "Cloud Run"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Requirements for a custom kernel, specific OS and VM-bound licensing need full OS control, which Compute Engine provides (rehost). Cloud Run (D), GKE Autopilot (B) and Cloud Run functions (C) are managed container/serverless platforms that don't allow custom kernels or VM-level identity and would require re-platforming.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups"
+    ]
+  },
+  {
+    "id": "comp-030",
+    "section": "1.2",
+    "topic": "compute",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A company wants to reduce cost for a GKE-based data pipeline whose Pods are fault-tolerant and restartable, while keeping an always-on baseline for API Pods. Choose two actions.",
+    "options": [
+      "Keep the API Pods on a standard (on-demand) node pool",
+      "Run the API Pods on the same Spot node pool to maximize savings",
+      "Put both workloads in a single standard node pool to simplify scheduling",
+      "Create a Spot VM node pool for the pipeline Pods and target it with a node selector and toleration",
+      "Move the pipeline Pods to larger on-demand nodes so each batch finishes sooner"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Separating pools lets fault-tolerant Pods use discounted Spot VMs (taints/tolerations control placement) while the always-on API runs on a standard pool that isn't reclaimed. Putting APIs on Spot (B) risks outages since Spot has no SLA and can be preempted at any time. Larger on-demand nodes (E) finish batches sooner but pay full price for fault-tolerant work. One standard pool (C) prevents mixing volatility classes and gives no Spot savings.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/spot",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/node-pools"
+    ]
+  },
+  {
+    "id": "comp-031",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which statements about Cloud Run are correct? Choose two.",
+    "options": [
+      "Cloud Run services can scale to zero instances when idle",
+      "Maximum concurrency per instance can be set up to 1,000",
+      "Cloud Run services require a Serverless VPC Access connector to reach a VPC",
+      "Cloud Run jobs can run a single task at a time",
+      "Minimum instances override maximum instances"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "Services scale to zero by default and concurrency can be set up to 1,000 per instance. Direct VPC egress removes the need for a connector (C). Jobs can run up to 10,000 tasks, in parallel by default (D). It's the reverse of (E): maximum instances override minimums, so the lower cap applies.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run",
+      "https://docs.cloud.google.com/run/docs/about-concurrency",
+      "https://docs.cloud.google.com/run/docs/configuring/min-instances",
+      "https://docs.cloud.google.com/run/docs/configuring/max-instances"
+    ]
+  },
+  {
+    "id": "comp-032",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A bank needs a stateful, legacy application on Compute Engine that stores data on attached persistent disks and must keep each VM's name and disks across autohealing and rolling updates, while still benefiting from MIG automation. What should they use?",
+    "options": [
+      "A stateless regional MIG with a startup script that reattaches each VM's disks by name",
+      "A stateful managed instance group with a stateful policy for disks and metadata",
+      "A stateless zonal MIG with predictive autoscaling and scheduled disk snapshots",
+      "An unmanaged instance group with each VM and its disks created by hand"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Stateful MIGs preserve each instance's name, attached persistent disks and metadata through restarts, recreation, autohealing and updates, suiting databases and legacy apps (B). A stateless MIG (A, C) treats VMs as interchangeable; scripts or snapshots do not keep per-instance names and disks through MIG updates. An unmanaged group (D) has no autohealing or rolling updates.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups"
+    ]
+  },
+  {
+    "id": "comp-033",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "EHR Healthcare must route customer traffic across multiple GKE clusters in different regions for higher availability, while managing those clusters together with consistent identity and policy. Which approach is most aligned with Google's architecture?",
+    "options": [
+      "Place the clusters behind DNS round-robin records without registering them to a fleet",
+      "Use a single zonal cluster with many node pools sized for peak traffic",
+      "Register the clusters to a fleet and use multi-cluster Gateway or Ingress, optionally with Cloud Service Mesh",
+      "Build a VPN mesh between the clusters and run a custom load balancer on Compute Engine VMs"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Fleets enable multi-cluster Services, Gateway and Ingress, which use fleet membership to define clusters and endpoints receiving load-balanced traffic, and Cloud Service Mesh forms a mesh across clusters in the same fleet. DNS round-robin (A) lacks health-aware routing and fleet policy. A custom VM-based load balancer (D) adds undifferentiated operations. A single zonal cluster (B) is neither multi-region nor highly available.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/fleet-concepts"
+    ]
+  },
+  {
+    "id": "comp-034",
+    "section": "1.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A team is choosing between Cloud Run and GKE for a new set of 20 microservices. Requirements: stateless HTTP services, traffic splitting between revisions for canary releases, no need for custom Kubernetes operators or DaemonSets, and the smallest possible operations burden. What should the architect recommend?",
+    "options": [
+      "Cloud Run, using revisions and gradual traffic splitting",
+      "Compute Engine MIGs with manual scripts",
+      "GKE Standard, using Gateway API traffic splitting for canary releases",
+      "App Engine flexible, which supports traffic splitting between versions"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Run services support gradual traffic splitting across revisions, require no cluster management, and fit stateless HTTP microservices. GKE Standard (C) can canary with Gateway API but brings node and cluster operations that the scenario does not need; Kubernetes is warranted only when K8s APIs/operators/DaemonSets are required. MIGs with scripts (B) increase operations. App Engine flexible (D) supports traffic splitting but is not recommended over Cloud Run.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/deploy-gateway-traffic-splitting",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/gatewayclass-capabilities"
+    ]
+  },
+  {
+    "id": "comp-035",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A Cloud Run service calls a partner API that firewalls by IP address. The partner requires all outbound traffic from the service to originate from known static IPs. Cloud Run's own IP addresses are ephemeral. Which design principle is correct?",
+    "options": [
+      "Route all Cloud Run egress through a VPC and use Cloud NAT with reserved static IP addresses",
+      "Enable minimum instances to keep the same outbound IP address on the warm instances",
+      "Rely on Cloud Run's default egress IPs and give the partner the published Google IP ranges",
+      "Run the partner call from a Cloud Run job, which uses a fixed egress address per execution"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Run IP addresses are ephemeral, so a stable source IP requires routing egress through a VPC (egress setting 'all traffic') and a NAT with reserved addresses. Note that the Direct VPC egress docs warn Cloud NAT can add startup delays of 30 seconds or more and recommend connectors with Cloud NAT where startup performance matters. Default egress IPs (C) are not stable. Using a job (D) doesn't change IP behavior. Minimum instances (B) don't guarantee a fixed IP.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc",
+      "https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip"
+    ]
+  },
+  {
+    "id": "comp-036",
+    "section": "2.3",
+    "topic": "compute engine identity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Python job on a Compute Engine VM fails with a 403 'insufficient authentication scopes' error when it queries BigQuery. The VM runs as the Compute Engine default service account with the default access scopes. Security policy requires least privilege, and the team wants the fix that follows Google's recommended practice. What should they do?",
+    "options": [
+      "Create a new VM with the BigQuery access scope selected, copy the job and its configuration to it, and delete the original VM.",
+      "Create a key for a service account that has BigQuery roles, store the key file on the VM, and point GOOGLE_APPLICATION_CREDENTIALS to it.",
+      "Grant the BigQuery Admin role to the Compute Engine default service account at the project level and restart the job on the VM.",
+      "Stop the VM, attach a user-managed service account that holds only the BigQuery roles the job needs, set the cloud-platform scope, and start it."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google's guidance is to set the full cloud-platform access scope and control access with IAM roles granted to a user-managed service account; access scopes are the legacy method. The service account and scopes of an existing VM can be changed while it is stopped, so a new VM is unnecessary. Service account keys add a long-lived credential to manage and are not needed on Compute Engine. Granting BigQuery Admin to the default service account doesn't fix the scope error, is broader than the job needs, and applies to every VM that runs as that account.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/access/service-accounts",
+      "https://cloud.google.com/compute/docs/instances/change-service-account"
+    ]
+  },
+  {
+    "id": "comp-037",
+    "section": "1.2",
+    "topic": "compute engine cost",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Developers are moving their development VMs to Compute Engine. The VMs are used only during working hours, the developers' files and installed tools must survive from one day to the next, and finance wants a monthly cost report per team. Which two actions should the architect recommend? Choose two.",
+    "options": [
+      "Stop each VM outside working hours and keep the developers' files on its persistent disks, so overnight charges are mainly for disk storage.",
+      "Keep the developers' working files on Local SSD for speed, and have a shutdown script stop each VM from the guest OS every evening.",
+      "Delete each VM every evening with disk auto-delete turned on, and recreate it each morning from the team's standard machine image.",
+      "Add a team label to the VMs and disks, export Cloud Billing data to BigQuery, and group the exported cost rows by that label.",
+      "Record each VM's CPU utilization in Cloud Monitoring and divide the monthly invoice between teams in proportion to that usage."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "A stopped VM keeps its persistent disks, and you continue to pay for disks, snapshots and any external IP addresses that stay attached, but not for the running machine. The standard Cloud Billing export to BigQuery includes resource and project labels, so cost can be grouped per team. Stopping a VM from the guest OS discards Local SSD data unless it is backed up first. Deleting VMs with auto-delete on removes the disks, so the developers' files are lost each night. CPU utilization is not cost: it ignores disk, network and idle charges, so the split would be wrong.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/instances/stop-start-instance",
+      "https://cloud.google.com/billing/docs/how-to/export-data-bigquery-tables/standard-usage"
+    ]
+  },
+  {
+    "id": "comp-038",
+    "section": "2.3",
+    "topic": "compute engine lifecycle",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A data scientist keeps a large in-memory working session on a Compute Engine VM and wants to continue it each morning exactly where it was left, without paying for the VM's vCPUs and memory overnight. What should they do each evening?",
+    "options": [
+      "Stop the VM, because a stopped VM writes its memory contents to the boot persistent disk and reloads them on start.",
+      "Reset the VM to clear the guest OS, which keeps the session in memory while billing for vCPUs and memory is paused.",
+      "Suspend the VM, so Compute Engine moves its memory contents to storage and restores them when the VM is resumed.",
+      "Create a machine image of the VM and delete the VM, then create a new VM from that machine image the next morning."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Suspending preserves the instance and migrates the contents of its memory to storage; on resume, the memory is restored and the instance continues. Google recommends suspend when you want to keep an instance but not pay for it while unused. Stopping shuts the guest OS down, so memory is lost. A reset wipes memory and the VM keeps running and billing. A machine image captures disks and configuration, not the running memory, so the session would have to start again.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/instances/suspend-resume-instance",
+      "https://cloud.google.com/compute/docs/instances/stop-start-instance"
+    ]
+  }
+]

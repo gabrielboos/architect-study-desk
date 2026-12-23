@@ -1,0 +1,12 @@
+# Personal study history: never commit
+data/
+
+# Google's own exam guide and case-study text: optional local copies, not ours to redistribute
+kb/official/
+
+# UX audit reports and other local tool output
+.ai/
+
+.venv/
+__pycache__/
+*.pyc

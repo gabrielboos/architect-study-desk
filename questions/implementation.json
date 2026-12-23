@@ -1,0 +1,932 @@
+[
+  {
+    "id": "impl-001",
+    "section": "5.1",
+    "topic": "API management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A logistics company wants to expose shipment-tracking APIs to external partners. Requirements: a self-service developer portal where partner developers register apps, API products with usage plans, usage analytics, and the ability to bill partners by consumption. Backends are a mix of on-premises services and Cloud Run services. Which Google Cloud product should the architect recommend?",
+    "options": [
+      "Cloud Endpoints, deploying ESPv2 on GKE and issuing API keys from the Endpoints console",
+      "Cloud Load Balancing with Cloud Armor rate-limiting rules defined per partner IP range",
+      "API Gateway, importing an OpenAPI 2.0 definition and issuing one API key per partner app",
+      "Apigee, using API proxies, API products, the developer portal and monetization features"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Apigee is Google Cloud's full API management product: API proxies in front of home-grown or third-party backends (on-premises, Google Cloud or hybrid), policies, analytics, a developer portal, and API productization/monetization. Google says to consider Apigee first for high-scale or partner-facing APIs. API Gateway targets serverless backends on Google Cloud and the comparison blog says it suits cases where consumers do not need a developer portal; API keys alone give no billing or onboarding workflow. Cloud Endpoints is a self-hosted ESPv2 gateway with control-plane features (analytics, auth enforcement) but no developer portal or monetization. Load Balancing plus Cloud Armor handles traffic distribution and filtering, not API product management.",
+    "sources": [
+      "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints",
+      "https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee"
+    ]
+  },
+  {
+    "id": "impl-002",
+    "section": "5.1",
+    "topic": "API management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A start-up wants to publish one public REST API that fronts two Cloud Run services and a Cloud Run function. The API is described by an OpenAPI 2.0 document, callers must present an API key, and the team has no need for a developer portal or monetization. They want the least operational overhead. What should they use?",
+    "options": [
+      "API Gateway, creating an API config from the OpenAPI 2.0 spec with API key enforcement",
+      "Apigee, creating API proxies for each backend and publishing a developer portal for partners",
+      "Cloud Endpoints, deploying ESPv2 on Cloud Run in front of the backends and enforcing the OpenAPI spec",
+      "A self-managed Envoy proxy on a regional managed instance group behind a load balancer"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "API Gateway is a fully managed gateway for serverless backends (Cloud Run, Cloud Run functions, App Engine). An API is defined as an OpenAPI 2.0 spec, authentication can use API keys, service accounts or Google ID tokens, and there is nothing to operate. Google positions it for serverless projects where a developer portal is not needed. Apigee adds portal and monetization the team does not need, at higher cost and effort. Cloud Endpoints requires you to deploy and manage ESPv2 proxies yourself ('manage every detail of the API operations'). A self-managed Envoy fleet maximizes operational work.",
+    "sources": [
+      "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints",
+      "https://docs.cloud.google.com/api-gateway/docs/about-api-gateway"
+    ]
+  },
+  {
+    "id": "impl-003",
+    "section": "5.1",
+    "topic": "API management",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An engineering team runs gRPC microservices on GKE and must keep all API traffic on a private network. They want to host the gateway on their own runtime, test it locally, and still use a Google-managed control plane for authentication enforcement and analytics. Which option fits best?",
+    "options": [
+      "Apigee, with the developer portal and monetization enabled for internal consumers",
+      "API Gateway, a Google-hosted managed gateway created per region from an API config",
+      "Cloud Endpoints, deploying the ESPv2 (Envoy-based) proxy in their own environment",
+      "Cloud Run functions fronted by a serverless NEG and an external Application Load Balancer"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud Endpoints deploys an ESPv2 proxy that you run yourself, which Google describes as the choice when you want to host the gateway on your own runtime with private networking, local testing and control-plane features such as analytics and authentication enforcement. ESPv2 supports OpenAPI and gRPC backends. API Gateway is a Google-hosted managed service, so you do not control the runtime. Apigee is aimed at high-scale, partner or enterprise API programs; its portal and monetization are not requirements here. A Cloud Run functions plus load balancer design is not an API management layer and does not give a managed API control plane.",
+    "sources": [
+      "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints",
+      "https://docs.cloud.google.com/endpoints/docs/openapi/about-cloud-endpoints"
+    ]
+  },
+  {
+    "id": "impl-004",
+    "section": "5.1",
+    "topic": "testing frameworks",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer expects traffic ten times higher than normal during a promotion in three weeks. The architect must find the checkout service's breaking point and confirm autoscaling behaves before the event, without affecting real customers. What should the team do?",
+    "options": [
+      "Run integration tests against the Spanner and Pub/Sub emulators and compare their throughput with production targets",
+      "Run load and stress tests on a production-like staging environment and review latency, errors and autoscaling",
+      "Shift 5% of production traffic to the new release as a canary and watch the error rate for a day",
+      "Run the existing unit and integration test suites in Cloud Build on each commit and gate merges on a pass"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Load tests (expected peak) and stress tests (find the breaking point) belong in pre-release testing on an environment that mirrors production; Google's reliability guidance also recommends combining failure testing with load. Unit and integration tests verify logic, not capacity. Emulators run in memory and Google states the Spanner emulator's performance and scalability do not compare to the production service, so they cannot size capacity. A 5% canary exposes real customers and never reaches 10x load.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures",
+      "https://docs.cloud.google.com/spanner/docs/emulator"
+    ]
+  },
+  {
+    "id": "impl-005",
+    "section": "5.1",
+    "topic": "data migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A media company must move 300 TB of archived footage from its data center to Cloud Storage. The data center has a 100 Mbps internet link that is also used by production traffic, and the project deadline is eight weeks. Which approach should the architect recommend?",
+    "options": [
+      "Create a Database Migration Service job with continuous replication to a Cloud Storage bucket",
+      "Order a Transfer Appliance, copy the data locally, and ship it to Google for upload to Cloud Storage",
+      "Run gcloud storage cp in parallel from several servers over the existing internet link",
+      "Install Storage Transfer Service agents on-premises and schedule nightly transfers over the internet link"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Google's guidance is that Transfer Appliance is a good fit when uploading would take more than a week over the network; its example is that 300 TB at 100 Mbps takes about 9 months, while an appliance can capture that data in under 25 days and have it in Cloud Storage about 10 business days after shipping, without using outbound bandwidth. Parallel gcloud storage and Storage Transfer Service agents both still send the data over the same 100 Mbps link. Database Migration Service migrates databases to Cloud SQL or AlloyDB, not files to Cloud Storage.",
+    "sources": [
+      "https://docs.cloud.google.com/transfer-appliance/docs/4.0/overview",
+      "https://docs.cloud.google.com/storage-transfer/docs/overview",
+      "https://docs.cloud.google.com/database-migration/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-006",
+    "section": "5.1",
+    "topic": "data migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company runs a self-managed PostgreSQL database on-premises and wants to move it to Cloud SQL for PostgreSQL. The application must stay online during the migration and the cutover window should be as short as possible. Which tool is most appropriate?",
+    "options": [
+      "Storage Transfer Service copying the database data directory to Cloud Storage on a schedule",
+      "Nightly pg_dump exports copied to Cloud Storage and restored into Cloud SQL during a weekend window",
+      "Migrate to Virtual Machines replicating the database server into a Compute Engine instance",
+      "Database Migration Service with a continuous migration job that replicates changes until cutover"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Database Migration Service supports low-downtime, continuous, serverless migrations into Cloud SQL and AlloyDB; it takes an initial snapshot, then replicates ongoing inserts, updates and deletes using change data capture while the source stays operational, and you cut over once the databases are in sync. Dump-and-restore requires downtime proportional to the data size. Copying a live data directory is not a consistent database migration. Migrate to Virtual Machines moves a VM into Compute Engine, which leaves you self-managing the database instead of landing in Cloud SQL.",
+    "sources": [
+      "https://docs.cloud.google.com/database-migration/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-007",
+    "section": "5.1",
+    "topic": "data and system migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company is consolidating onto Google Cloud. It has 40 VMware vSphere virtual machines to move without changing them, and a 3 TB Amazon S3 bucket whose contents must be copied into Cloud Storage. Which pairing of services is correct?",
+    "options": [
+      "Migrate to Virtual Machines for the VMs and Storage Transfer Service for the S3 bucket",
+      "Database Migration Service for the VMs and Transfer Appliance for the S3 bucket",
+      "Transfer Appliance for the VMs and Database Migration Service for the S3 bucket",
+      "BigQuery Migration Service for the VMs and Storage Transfer Service for the S3 bucket data"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Migrate to Virtual Machines migrates VMs from sources including VMware vSphere, AWS EC2 and Azure into Compute Engine. Storage Transfer Service moves data into Cloud Storage from Amazon S3, Azure Blob Storage, on-premises storage and URLs. Transfer Appliance ships physical devices for large offline data sets and does not migrate running VMs. Database Migration Service is for databases into Cloud SQL or AlloyDB. BigQuery Migration Service targets data warehouse migration to BigQuery.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started",
+      "https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/concepts/architecture",
+      "https://docs.cloud.google.com/storage-transfer/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-008",
+    "section": "5.1",
+    "topic": "Gemini Cloud Assist",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud Monitoring alert fires for rising 5xx errors on a Cloud Run service. The on-call engineer wants an AI-assisted root-cause analysis that reviews logs, metrics and configuration, proposes ranked hypotheses and suggests next troubleshooting steps. The organization has the required access. What should the engineer use?",
+    "options": [
+      "Network Intelligence Center Connectivity Tests, tracing the path from the load balancer to the service",
+      "Cloud Profiler, comparing CPU flame graphs from before and after the alert fired",
+      "Error Reporting, grouping the exceptions and sorting them by first-seen time",
+      "Gemini Cloud Assist, starting an investigation directly from the alert that fired"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Gemini Cloud Assist investigations perform root-cause analysis over data sources such as logs, configurations and metrics, return observations, hypotheses and recommended next steps, and can be started from an alert that has a resource label. Access is gated: the overview lists investigations as a Gemini Code Assist Enterprise feature, and since April 10, 2026 creating and running them requires a Premium Support contract or access requested through the account team (the scenario states the organization has this). It remains a Preview offering and its output can be plausible but wrong, so findings must be verified. Cloud Profiler shows where CPU and memory go inside code, not why errors rose. Connectivity Tests analyzes network paths only. Error Reporting groups application errors but does not correlate configuration and metrics or propose hypotheses.",
+    "sources": [
+      "https://docs.cloud.google.com/cloud-assist/investigations",
+      "https://docs.cloud.google.com/cloud-assist/overview"
+    ]
+  },
+  {
+    "id": "impl-009",
+    "section": "5.1",
+    "topic": "infrastructure deployment",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company deploys production infrastructure with Deployment Manager templates. Support for Deployment Manager ended on April 1, 2026 and the service is scheduled to be turned down in 2027. The team wants to remain on a Google-managed deployment service with no clusters to run, and to review proposed changes before applying them. What should they do?",
+    "options": [
+      "Keep the templates on Deployment Manager and open support cases for any blocking issues until 2027",
+      "Replace the templates with gcloud shell scripts run from Cloud Build triggers on each merge",
+      "Convert the templates to Terraform and deploy with Infrastructure Manager, previewing each update",
+      "Move the resources into Config Connector objects on a new GKE cluster that the platform team operates"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google recommends migrating from Deployment Manager to Infrastructure Manager, which runs Terraform as a managed service (via Cloud Build), and describes DM Convert for turning Deployment Manager configurations into Terraform. A preview executes terraform plan so you can review the resources to be provisioned or deleted before the deployment is created or updated. Staying on Deployment Manager means running on a product with ended support and a turn-down date (June 30, 2027). Config Connector requires running and securing a Kubernetes cluster, contradicting the no-clusters requirement. Imperative gcloud scripts lose declarative state, previews and drift handling.",
+    "sources": [
+      "https://docs.cloud.google.com/deployment-manager/docs/deprecations",
+      "https://docs.cloud.google.com/infrastructure-manager/docs/overview",
+      "https://docs.cloud.google.com/infrastructure-manager/docs/preview-deployment"
+    ]
+  },
+  {
+    "id": "impl-010",
+    "section": "5.1",
+    "topic": "Gemini Cloud Assist",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A platform team is evaluating Gemini Cloud Assist for its engineers. Which TWO usage patterns are appropriate? Choose two.",
+    "options": [
+      "Ask it to draft Terraform or gcloud commands for a proposed architecture, then review and test them before applying",
+      "Run a single investigation spanning the production folder's projects to find a cross-project root cause in one pass",
+      "Grant it permissions to apply its proposed cost-saving changes directly to production, skipping manual review",
+      "Ask it to analyze spend and optimization opportunities, then verify each suggestion before acting",
+      "Use its investigations as the primary detection mechanism and reduce the number of Cloud Monitoring alerting policies"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Gemini Cloud Assist supports design and build tasks such as infrastructure-as-code generation and cost optimization/FinOps analysis, but Google warns it 'can generate output that seems plausible but is factually incorrect' and tells users to double-check proposed strategies, so outputs must be reviewed before use (options A and D). An investigation is limited to a single Google Cloud project or single App Hub application, so it cannot span several projects in one pass. Granting it rights to apply changes without review contradicts the documented caveats. It assists with troubleshooting and design; investigations are started on demand or from an alert, so they do not replace the Cloud Monitoring alerting policies that detect problems.",
+    "sources": [
+      "https://docs.cloud.google.com/cloud-assist/overview",
+      "https://docs.cloud.google.com/cloud-assist/investigations"
+    ]
+  },
+  {
+    "id": "impl-011",
+    "section": "5.2",
+    "topic": "Cloud Shell",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "An engineer installs a command-line tool under /usr/local/bin in Cloud Shell. The next morning the tool is gone, although files in the home directory are still there. What explains this, and what is the correct fix?",
+    "options": [
+      "The VM is ephemeral and just $HOME persists; install the tool under $HOME or use a custom environment",
+      "Installs under /usr/local/bin need root, so Cloud Shell discards them; run the install with sudo and the tool will persist",
+      "The session hit the weekly usage cap and was reset; request a quota increase for the Cloud Shell API",
+      "Cloud Shell was running in the free tier; upgrade the project's billing account to keep installed packages"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Shell provisions an ephemeral Compute Engine VM; the session terminates and the VM is discarded after an hour of inactivity. Only the 5 GB persistent disk mounted as $HOME survives, and software installed elsewhere on the VM does not persist after the instance terminates, so install into $HOME or use a custom environment. Running the install with sudo does not help because the VM itself is discarded, and there is no billing-tier or quota mechanism that preserves system-level installs (the other options invent behavior).",
+    "sources": [
+      "https://docs.cloud.google.com/shell/docs/how-cloud-shell-works"
+    ]
+  },
+  {
+    "id": "impl-012",
+    "section": "5.2",
+    "topic": "Cloud Shell Editor",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "Contractors work from locked-down laptops where they cannot install software. They need to write, run and debug a Cloud Run application and use a terminal, using only a web browser. Which approach is best?",
+    "options": [
+      "Cloud Shell Editor, a browser IDE with Cloud Code support and an integrated terminal",
+      "Cloud Build with an interactive step, opening a terminal inside the build container each time",
+      "Cloud Shell Terminal, editing files with vim and debugging through logs and print statements",
+      "A Compute Engine VM with a desktop environment, reached through a remote desktop client"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Shell Editor is a browser-based IDE based on Code OSS that includes Cloud Code, which supports the Kubernetes and Cloud Run development cycle (samples, snippets, debugging), plus file editing, source control and an integrated terminal; it opens from Cloud Shell or ide.cloud.google.com with nothing to install. Cloud Build runs batch builds, not interactive development. The terminal alone lacks IDE debugging. A desktop VM works but adds a machine to provision, secure and pay for, and a remote desktop client is local software.",
+    "sources": [
+      "https://docs.cloud.google.com/shell/docs/editor-overview",
+      "https://docs.cloud.google.com/code/docs"
+    ]
+  },
+  {
+    "id": "impl-013",
+    "section": "5.2",
+    "topic": "Google Cloud SDKs",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team's automation scripts upload and sync data to Cloud Storage using gsutil. Google's documentation now describes gsutil as a legacy, minimally maintained tool. What should the architect advise for the scripts?",
+    "options": [
+      "Keep gsutil and pin the installed gcloud CLI version so the scripts continue to work unchanged",
+      "Rewrite them against the Cloud Storage JSON API with hand-built HTTP calls and OAuth tokens",
+      "Migrate them to gcloud storage commands, the recommended CLI for Cloud Storage",
+      "Replace them with scheduled Storage Transfer Service jobs for the uploads and syncs"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google states that gsutil is not the recommended CLI for Cloud Storage and recommends migrating to gcloud storage commands. After March 2027 gsutil will no longer be bundled with the Google Cloud CLI package and will only be available as a standalone tool from PyPI, so pinning an old CLI version just postpones the migration and forgoes updates. Hand-built JSON API calls work but add code to maintain compared with a supported CLI. Storage Transfer Service is built for managed bulk transfers, not as a drop-in replacement for scripted uploads and syncs from the machines running them.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/gsutil"
+    ]
+  },
+  {
+    "id": "impl-014",
+    "section": "5.2",
+    "topic": "Cloud emulators",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A team runs automated integration tests against the Spanner emulator and the Pub/Sub emulator in CI to avoid cloud cost. Which TWO statements about using these emulators are correct? Choose two.",
+    "options": [
+      "Setting SPANNER_EMULATOR_HOST makes supported client libraries connect to the local emulator instead of the production service",
+      "The Spanner emulator enforces IAM roles, so permission-denied scenarios can be reliably tested",
+      "The Pub/Sub emulator can be inspected with the gcloud pubsub commands and the Google Cloud console",
+      "Data in the Spanner emulator is held in memory, so restarting the emulator discards its state",
+      "Throughput measured against the Spanner emulator can be used to size the production instance"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Client libraries check SPANNER_EMULATOR_HOST at startup and connect to the emulator when it is set, and the emulator keeps data in memory only, so a restart loses all state. The Spanner emulator does not support authentication, IAM, permissions or roles, so IAM behavior must be tested in a real project. The Pub/Sub emulator does not support the Google Cloud console or gcloud pubsub commands (use client libraries). Google states the Spanner emulator's performance and scalability do not compare to the production service, so it cannot guide capacity sizing.",
+    "sources": [
+      "https://docs.cloud.google.com/spanner/docs/emulator",
+      "https://docs.cloud.google.com/pubsub/docs/emulator",
+      "https://docs.cloud.google.com/sdk/gcloud/reference/beta/emulators"
+    ]
+  },
+  {
+    "id": "impl-015",
+    "section": "5.2",
+    "topic": "Infrastructure as Code",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Two engineers apply the same Terraform configuration from their laptops, each with a local state file, and one overwrote the other's changes. The team wants shared state with a history of previous versions, controlled access, and a cheap way to limit growth of old state files. What should they do?",
+    "options": [
+      "Store state in a Cloud Storage bucket with Object Versioning, but give the whole engineering group bucket admin rights",
+      "Store state in a Cloud Storage bucket and copy it to a second bucket with a scheduled gcloud storage cp job as history",
+      "Store state in a Cloud Storage bucket with Object Versioning, restricted IAM and a lifecycle rule",
+      "Commit terraform.tfstate to the Git repository and require engineers to rebase before each apply, with reviews"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's Terraform guidance stores state in a Cloud Storage bucket with Object Versioning enabled to keep deployment history, uniform bucket-level access and public access prevention, bucket admin limited to a few users while other developers only read/write objects, and Object Lifecycle Management to delete old state versions and reduce storage cost. Giving the whole group bucket admin rights removes the controlled-access requirement. Scheduled copies are a manual, coarse substitute for versioning and give no per-write history or lifecycle cleanup. Git history of a state file offers no access separation or shared remote backend and relies on engineers rebasing correctly.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/terraform/resource-management/store-state",
+      "https://docs.cloud.google.com/docs/terraform/best-practices/root-modules"
+    ]
+  },
+  {
+    "id": "impl-016",
+    "section": "5.2",
+    "topic": "Infrastructure as Code",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A platform team already runs GKE clusters and manages all workloads with kubectl and a GitOps workflow. It wants teams to request Cloud SQL instances and Pub/Sub topics as Kubernetes objects that are continuously reconciled, with each team's namespace mapped to its own Google Cloud project. Which tool fits?",
+    "options": [
+      "Deployment Manager, using composite types to wrap each product as a template",
+      "Infrastructure Manager, running Terraform deployments from a Cloud Storage bucket",
+      "Cloud Build, running gcloud commands from a trigger on each pull request",
+      "Config Connector, a Kubernetes add-on with CRDs for Google Cloud resources"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Config Connector is a Kubernetes add-on providing CRDs and controllers that create and reconcile Google Cloud resources from Kubernetes objects; the object's kind selects the resource, and the namespace determines the project that contains it. Infrastructure Manager runs Terraform as a managed service and is not a Kubernetes-native model. Deployment Manager is being retired and is not Kubernetes-based. Cloud Build running gcloud is imperative and has no continuous reconciliation.",
+    "sources": [
+      "https://docs.cloud.google.com/config-connector/docs/overview",
+      "https://docs.cloud.google.com/config-connector/docs/concepts/resources"
+    ]
+  },
+  {
+    "id": "impl-017",
+    "section": "5.2",
+    "topic": "accessing Google APIs",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A nightly job using Cloud Client Libraries uploads thousands of objects to Cloud Storage. During peaks it intermittently receives HTTP 429 and 503 responses and fails. What is the recommended way to make it resilient?",
+    "options": [
+      "Retry with exponential backoff and jitter on retryable errors, limited to idempotent requests",
+      "Reduce the job to a single upload worker permanently and accept the longer nightly runtime",
+      "Retry failed requests, including HTTP 403 and 404, after a fixed one-second delay",
+      "Retry failed requests immediately, up to ten attempts, to keep the total runtime short"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "For 408, 429 and 5xx responses (transient problems) Google recommends exponential backoff with jitter, and only retrying requests that are idempotent or made conditionally idempotent with preconditions such as ifGenerationMatch. Retrying without backoff can trigger cascading failures, and permanent errors such as authorization or configuration problems (for example 403) should not be retried as-is. Dropping to one worker avoids some throttling but does not handle transient 503 responses and lengthens the job.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/retry-strategy"
+    ]
+  },
+  {
+    "id": "impl-018",
+    "section": "5.2",
+    "topic": "accessing Google APIs",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud Run service must read objects from Cloud Storage and publish to Pub/Sub using Cloud Client Libraries. A developer proposes downloading a service account key and baking it into the container image. What is the Google-recommended approach?",
+    "options": [
+      "Use the Compute Engine default service account with the Editor role so no permissions need to be maintained",
+      "Create an API key restricted to the Storage and Pub/Sub APIs and pass it to the client libraries",
+      "Store the service account key in Secret Manager and set GOOGLE_APPLICATION_CREDENTIALS to the mounted file",
+      "Attach a dedicated least-privilege user-managed service account to the service and let ADC use it"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Application Default Credentials finds credentials automatically; in production it uses the service account attached to the resource via the metadata server, which Google calls the preferred method. Create a user-managed service account with the least-privileged roles and attach it, with no key to leak. Service account keys 'create a security risk and are not recommended', even when stored in Secret Manager. The default service account is discouraged because it is highly privileged by default. An API key identifies a project for quota and billing and does not authenticate a principal for IAM-controlled APIs such as Cloud Storage objects.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/authentication/application-default-credentials",
+      "https://docs.cloud.google.com/docs/authentication",
+      "https://docs.cloud.google.com/docs/authentication/api-keys"
+    ]
+  },
+  {
+    "id": "impl-019",
+    "section": "5.2",
+    "topic": "accessing Google APIs",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A public marketing website calls a Google API that supports API keys, purely so usage and quota are attributed to the company's project. The key will be visible in browser code. What should the architect require?",
+    "options": [
+      "A service account key file embedded in the JavaScript bundle for signing requests",
+      "An OAuth consent screen asking visitors to sign in with a Google Account before the page calls the API",
+      "An API key with API restrictions and website (HTTP referrer) application restrictions",
+      "An API key with API restrictions but no application restriction, so the site works from any domain"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A standard API key only associates a request with a project for billing and quota; it does not authenticate a principal. Google says unrestricted keys are insecure and recommends setting both API restrictions (which APIs the key may call) and application restrictions (websites, IP addresses or apps). API restrictions without application restrictions still lets anyone who copies the visible key use it from any site and consume your quota. A service account key in client code would expose a powerful credential. OAuth with user sign-in is for accessing resources owned by end users, which is not the requirement here.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/authentication/api-keys",
+      "https://docs.cloud.google.com/docs/authentication"
+    ]
+  },
+  {
+    "id": "impl-020",
+    "section": "5.2",
+    "topic": "accessing Google APIs",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "After a business expansion, a data backfill job starts failing because it exceeds an API's per-minute rate quota. Which TWO actions are appropriate? Choose two.",
+    "options": [
+      "Request a quota adjustment, and set quota alerts so the team is warned before reaching the limit",
+      "Increase the number of parallel workers so the backfill finishes sooner and spends less time under the limit",
+      "Delete unused resources to reset the per-minute rate quota immediately",
+      "Add exponential backoff and spread the requests over time so bursts stay below the rate limit",
+      "Create a separate API key for each worker so each one gets its own per-minute quota"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Rate quotas restrict the rate of consumption and reset automatically when the time period resets; deleting resources frees allocation quotas, not rate quotas. You can request a quota adjustment (most are reviewed automatically), the quota adjuster can request increases given enough usage history, and quota alerts warn you when you approach a limit. Client-side backoff and smoothing request bursts is the standard way to live within a rate limit. More parallel workers raise the request rate and produce more 429 errors, and quotas apply per project (and per API or user, depending on the quota), not per API key, so extra keys add no capacity.",
+    "sources": [
+      "https://docs.cloud.google.com/docs/quotas/overview",
+      "https://docs.cloud.google.com/storage/docs/retry-strategy"
+    ]
+  },
+  {
+    "id": "impl-021",
+    "section": "4.1",
+    "topic": "SDLC security",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security team requires that only container images produced by the company's Cloud Build pipeline can run in production on GKE and Cloud Run. Developers sometimes push hand-built images to the same Artifact Registry repository. Which control enforces the requirement at deploy time?",
+    "options": [
+      "A VPC Service Controls perimeter around Artifact Registry and the production projects",
+      "Artifact Analysis vulnerability scanning with a Pub/Sub alert for images with a high-severity finding",
+      "An IAM policy removing Artifact Registry Writer from developers' user accounts",
+      "Binary Authorization with a policy that requires attestations from the Cloud Build pipeline"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Binary Authorization enforces a deploy-time policy on GKE, Cloud Run and other supported platforms; images that do not meet the policy are blocked. Cloud Build produces attestations and provenance that Binary Authorization can use, so only images built by the trusted pipeline are allowed. Vulnerability scanning reports CVEs but does not verify where an image was built or block deployment. Removing writer access helps but does not stop deploying an image from another registry, and a perimeter controls API data exfiltration, not image provenance.",
+    "sources": [
+      "https://docs.cloud.google.com/binary-authorization/docs/overview",
+      "https://docs.cloud.google.com/build/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-022",
+    "section": "4.1",
+    "topic": "DORA metrics",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "An engineering director wants to track the software delivery instability of her teams using the DORA metrics. Which TWO metrics measure instability rather than throughput? Choose two.",
+    "options": [
+      "Change fail rate",
+      "Deployment frequency",
+      "Change lead time",
+      "Deployment rework rate",
+      "Failed deployment recovery time"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "DORA groups change lead time, deployment frequency and failed deployment recovery time as throughput metrics. The instability metrics are change fail rate (the ratio of deployments requiring immediate intervention after a deployment) and deployment rework rate (the ratio of unplanned deployments that result from a production incident).",
+    "sources": [
+      "https://dora.dev/guides/dora-metrics/"
+    ]
+  },
+  {
+    "id": "impl-023",
+    "section": "4.1",
+    "topic": "testing infrastructure",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A platform team keeps Terraform in a Git repository and wants to catch faulty infrastructure changes before production while keeping an audit trail of who approved each change. Which workflow follows Google-recommended IaC practice?",
+    "options": [
+      "CI runs application unit tests; infrastructure changes are applied from a protected branch and verified in production afterwards",
+      "A pull request triggers Cloud Build to run terraform validate and plan for review; merge to main applies",
+      "Engineers apply changes directly to production first and correct drift by running the pipeline weekly",
+      "Engineers run terraform apply from laptops after agreeing in chat, then confirm the result in the console"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Google's operational-excellence guidance is to declare infrastructure as code, keep it in version control, review changes through pull requests, apply through CI/CD pipelines, and automate testing with a defined strategy. Running validation and a plan on the PR (Infrastructure Manager previews similarly run terraform plan) lets reviewers see what will be created or deleted before anything changes; apply on merge leaves an auditable trail. Applying from laptops or directly to production bypasses review and creates drift, and skipping infrastructure tests verifies nothing until production is affected.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/automate-and-manage-change",
+      "https://docs.cloud.google.com/infrastructure-manager/docs/preview-deployment",
+      "https://docs.cloud.google.com/docs/terraform/best-practices/general-style-structure"
+    ]
+  },
+  {
+    "id": "impl-024",
+    "section": "4.1",
+    "topic": "CI/CD",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team builds container images with Cloud Build and deploys to GKE and Cloud Run. It now needs to promote the same release through dev, staging and production, require a manual approval before production, and be able to roll back quickly. Which service should manage the delivery stage?",
+    "options": [
+      "Infrastructure Manager, with one deployment per environment that applies a Terraform plan",
+      "Cloud Build, with a separate trigger per environment that rebuilds the image from source each time",
+      "Artifact Registry, using virtual repositories with a separate repository for each environment stage",
+      "Cloud Deploy, with a delivery pipeline, targets per environment and requireApproval on production"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Cloud Deploy is the managed continuous delivery service for GKE and Cloud Run: a release is created once from the CI output, promotion creates a rollout to the next target, requireApproval on a target publishes a Pub/Sub message to drive an approval workflow, and a rollback is a rollout of the last successfully deployed release. Artifact Registry stores artifacts but does not orchestrate promotion. Rebuilding per environment means production does not run the exact artifact that was tested. Infrastructure Manager deploys Terraform infrastructure, not application releases.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/overview",
+      "https://docs.cloud.google.com/build/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-025",
+    "section": "4.1",
+    "topic": "CI/CD",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud Build pipeline runs integration tests that must connect to a Cloud SQL instance that only has a private IP address in the company VPC. Builds on the default pool cannot reach it. What should the architect do?",
+    "options": [
+      "Replace Cloud Build with Cloud Deploy, which runs its jobs inside the target VPC",
+      "Run the builds in a Cloud Build private pool peered with the VPC network",
+      "Give the Cloud SQL instance a public IP and require SSL for the build's connections",
+      "Move the builds to a larger machine type in the default pool to speed up connections"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Private pools are dedicated, fully managed Cloud Build workers that can access resources in a private network by peering their service-producer network with your VPC; they scale to zero like default pools. The default pool runs on a hosted environment with public internet access and limited private-network customization, so machine size does not help. Opening Cloud SQL to the internet weakens security. Cloud Deploy delivers releases; it is not a CI test environment and does not place jobs in your VPC.",
+    "sources": [
+      "https://docs.cloud.google.com/build/docs/private-pools/private-pools-overview",
+      "https://docs.cloud.google.com/build/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-026",
+    "section": "4.1",
+    "topic": "CI/CD",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team deploys to production with a Cloud Build trigger that runs gcloud commands. Management wants the production build to wait for a release manager's approval before it executes, and the team is not adopting another delivery service now. What should they configure?",
+    "options": [
+      "Remove the trigger and have release managers submit production builds manually from Cloud Shell",
+      "Grant release managers the Cloud Build Editor role so they can start the trigger manually",
+      "Enable approval on the trigger and grant release managers the Cloud Build Approver role",
+      "Convert the trigger to run on each pull request so reviewers see results before merge"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A Cloud Build trigger can require approval before its build runs: the build stays pending until a user with the Cloud Build Approver role approves it (console or gcloud builds approve), and a rejected build never runs. Editor allows changing the trigger, including its approval setting, but is not the approval role. Running on every PR does not add a gate before production deployment, and manual builds from Cloud Shell lose the automated, auditable gate.",
+    "sources": [
+      "https://docs.cloud.google.com/build/docs/securing-builds/gate-builds-on-approval",
+      "https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers"
+    ]
+  },
+  {
+    "id": "impl-027",
+    "section": "4.1",
+    "topic": "CI/CD",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A Cloud Deploy pipeline sometimes fails a production rollout because of transient errors. The team wants Cloud Deploy to retry a failed rollout twice and, if it still fails, automatically roll back to the last successful release. Which automation should be configured?",
+    "options": [
+      "A promoteReleaseRule that promotes the release automatically after the staging rollout succeeds",
+      "A repairRolloutRule with retry and rollback repair modes on the pipeline",
+      "An advanceRolloutRule so each canary phase moves on after its source phase succeeds",
+      "A timedPromoteRule that promotes the release to production on a cron schedule"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Deploy automations include a repair rule that can automatically retry a failed rollout and, if the retries fail, roll back by creating a new rollout of the latest successful release on the target. advanceRolloutRule only advances phases of a canary strategy, promoteReleaseRule promotes after a successful rollout, and timedPromoteRule promotes on a schedule; none of them retry or roll back a failed rollout.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/automation",
+      "https://docs.cloud.google.com/deploy/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-028",
+    "section": "4.1",
+    "topic": "troubleshooting",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A new Cloud Run revision was set to receive 100% of traffic and error rates are climbing. The previous revision is still available. What is the fastest safe mitigation?",
+    "options": [
+      "Deploy the previous container image as a new revision with gcloud run deploy and wait for it to become ready",
+      "Re-run the full CI/CD pipeline for the previous commit to produce and deploy a fresh build",
+      "Send 100% of traffic to the previous revision with update-traffic --to-revisions",
+      "Split traffic 50/50 between the two revisions and watch the error rate before deciding"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud Run rollback is a traffic change: route 100% to a prior revision with gcloud run services update-traffic SERVICE --to-revisions REVISION=100; it applies right away, and Cloud Run does not re-run deployment health checks before routing, so verify that the earlier revision is healthy. Redeploying the old image creates a new revision and takes longer than routing to the existing one, and re-running the pipeline takes longer still. A 50/50 split keeps half of the users on the failing revision while errors climb.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration"
+    ]
+  },
+  {
+    "id": "impl-029",
+    "section": "4.1",
+    "topic": "CI/CD",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Build pipelines pull public dependencies from Maven Central and Docker Hub and private libraries from an internal repository. The team wants one endpoint for developers and CI, cached copies of upstream packages so they can be scanned, and no use of the retired Container Registry. What should they set up?",
+    "options": [
+      "Artifact Registry remote repositories for upstream sources, grouped with the private repo in a virtual repository",
+      "A Cloud Storage bucket mirroring upstream packages, synchronized by a daily gcloud storage rsync job",
+      "Artifact Registry connector repositories that proxy upstream sources without caching, one per developer team",
+      "Container Registry repositories for the container images, with Maven packages kept in each build workspace and cached"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Artifact Registry remote repositories cache dependencies from upstream public sources so they can be scanned, and virtual repositories group remote and private repositories behind a single endpoint. Container Registry was shut down on March 18, 2025, with Artifact Registry the recommended service. A hand-built bucket mirror lacks package-format semantics and scanning integration. Connector repositories proxy upstream sources without caching, which contradicts the caching requirement.",
+    "sources": [
+      "https://docs.cloud.google.com/artifact-registry/docs/overview",
+      "https://docs.cloud.google.com/container-registry/docs/deprecations/container-registry-deprecation"
+    ]
+  },
+  {
+    "id": "impl-030",
+    "section": "4.1",
+    "topic": "testing validation",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After each staging rollout the team wants automated smoke tests to run, and a failed test must stop the release from being promoted to production. The delivery pipeline already uses Cloud Deploy. What should they use?",
+    "options": [
+      "Cloud Monitoring uptime checks on the staging URL that send an email when a check fails",
+      "A verify stanza on the staging target that runs a test container after the deployment",
+      "Binary Authorization attestations signed manually by a QA engineer after each rollout",
+      "A Cloud Build trigger on the main branch that runs the smoke tests before the release is created"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Deploy verification runs your own test image or images after a deployment, configured through a verify block of container tasks; exit code 0 means success, and if verification fails the rollout also fails, so the release is not promoted without intervention. Uptime checks only notify and do not gate promotion. Manual attestations add a human step and do not run tests in the pipeline. Tests before release creation run against a build, not the deployed staging environment.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/verify-deployment"
+    ]
+  },
+  {
+    "id": "impl-031",
+    "section": "4.1",
+    "topic": "root cause analysis",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After a 90-minute outage, the draft post-incident review lists 'engineer ran the wrong command' as the root cause and proposes retraining. What change does Google-recommended practice call for?",
+    "options": [
+      "Keep the finding, but add the engineer's name so management can track repeat mistakes over time",
+      "Close the review once the immediate cause is confirmed and the service is restored",
+      "Find the immediate cause and the systemic gaps behind it, stay blameless, and record corrective actions",
+      "Move the investigation to the security team and share the results with senior leadership and legal"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's incident-management guidance says root cause analysis must identify both the immediate cause and the systemic issues that contributed, produce a timeline and recommended actions, and rest on a culture that favors learning over blame so people can report incidents without fear of retribution. Naming the person, or limiting the review to the trigger, leaves the systemic gaps (missing guardrails, review, automation) in place, and restricting distribution defeats organizational learning.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/operational-excellence/manage-incidents-and-problems",
+      "https://sre.google/sre-book/postmortem-culture/"
+    ]
+  },
+  {
+    "id": "impl-032",
+    "section": "4.1",
+    "topic": "troubleshooting",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Checkout latency has spiked. A request passes through six microservices running on Cloud Run and GKE, and the team cannot tell which hop adds the delay. Which tool should they use first?",
+    "options": [
+      "Error Reporting, to group the exceptions thrown by each service",
+      "Network Intelligence Center Connectivity Tests, to validate paths between services",
+      "Cloud Profiler, to see CPU flame graphs for each service",
+      "Cloud Trace, to inspect spans and latency across the request path"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Cloud Trace is a distributed tracing system that follows a request across services and shows end-to-end latency and which dependencies cause delays; Cloud Run sends HTTP latency data automatically, while GKE workloads need instrumentation (OpenTelemetry is recommended). Profiler pinpoints CPU or memory use in code inside a service after you know which service is the problem. Error Reporting aggregates errors, not latency. Connectivity Tests analyzes network configuration paths, not application latency.",
+    "sources": [
+      "https://docs.cloud.google.com/trace/docs/overview",
+      "https://docs.cloud.google.com/profiler/docs/about-profiler",
+      "https://docs.cloud.google.com/error-reporting/docs/"
+    ]
+  },
+  {
+    "id": "impl-033",
+    "section": "4.1",
+    "topic": "troubleshooting",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After a VPC peering and firewall change, a VM in one VPC can no longer reach an internal service in a peered VPC. Nobody is sure which rule or route is responsible. What is the best troubleshooting approach?",
+    "options": [
+      "Run a Connectivity Test from the VM to the service IP and review where the path is dropped",
+      "Delete and re-create the VPC peering, then check whether connectivity returns",
+      "Add a Cloud NAT gateway to the source subnet so the VM uses a public egress address",
+      "Add allow-ingress firewall rules for the peered VPC's CIDR ranges in both networks and test again"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Connectivity Tests simulates the expected forwarding path of a packet through your VPC network using configuration analysis (and optionally live data plane probes), identifying inconsistent or obsolete configurations after changes and pointing to where a packet would be dropped. Guess-and-change approaches (re-creating peering, adding broad firewall rules) destroy evidence and weaken security, and Cloud NAT provides internet egress, which is irrelevant for private peered traffic. Note that configuration analysis relies on resource configuration and does not guarantee data plane behavior.",
+    "sources": [
+      "https://docs.cloud.google.com/network-intelligence-center/docs/connectivity-tests/concepts/overview"
+    ]
+  },
+  {
+    "id": "impl-034",
+    "section": "4.1",
+    "topic": "troubleshooting",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After a release, CPU usage of a production Go service doubled. Traces show no slow downstream dependency and error rates are normal. The team needs to find which functions consume the CPU, with minimal overhead on production traffic. What should they use?",
+    "options": [
+      "Error Reporting, sorting exception groups by number of occurrences",
+      "Cloud Profiler, which gathers CPU and heap profiles tied to source code",
+      "Cloud Trace, adding spans around each function to measure its duration",
+      "Log-based metrics counting log lines per function and charting them over time"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Profiler is a statistical, low-overhead profiler (under 5% overhead during collection, typically under 0.5% averaged) that continuously gathers CPU usage and memory allocation from production applications and attributes it to the source code; Go is supported. Trace shows request latency across services, not CPU by function, and per-function spans would add overhead and code changes. Error Reporting focuses on errors, and the question reports none. Log line counts are not a measure of CPU consumption.",
+    "sources": [
+      "https://docs.cloud.google.com/profiler/docs/about-profiler",
+      "https://docs.cloud.google.com/trace/docs/overview"
+    ]
+  },
+  {
+    "id": "impl-035",
+    "section": "4.1",
+    "topic": "service catalog",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A central cloud team wants product teams across several folders to self-service pre-approved, Terraform-based environments from a curated list, without each team writing its own infrastructure code. Which Google Cloud product fits?",
+    "options": [
+      "A shared Git repository of approved Terraform modules that teams clone and apply with Cloud Build",
+      "Infrastructure Manager, which offers a browsable catalog of approved solutions that any user can launch directly",
+      "Service Catalog, with Terraform configurations published as solutions in catalogs shared with the folders",
+      "Deployment Manager, with composite-type templates that admins publish for teams to launch from the console"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Service Catalog (formerly Private Catalog, renamed in March 2022) lets admins create catalogs under an organization, curate solutions, and share catalogs at the folder and project level; end users browse and deploy solutions they have permission to use. Terraform solutions were added in February 2021 and Google's documentation shows no deprecation notice for Service Catalog. Its overview page still lists Deployment Manager templates, but Deployment Manager support has ended (April 1, 2026) and is being turned down, so Terraform is the forward path. Deployment Manager itself is therefore the wrong choice, and it is not Terraform-based. Infrastructure Manager is a managed Terraform runner, not a curated catalog. A shared Git repository gives no browsable catalog, folder-level sharing or permission model, and each team would still write and run its own deployment code.",
+    "sources": [
+      "https://docs.cloud.google.com/service-catalog/docs/overview",
+      "https://docs.cloud.google.com/service-catalog/docs/release-notes",
+      "https://docs.cloud.google.com/deployment-manager/docs/deprecations",
+      "https://docs.cloud.google.com/infrastructure-manager/docs/overview",
+      "https://docs.cloud.google.com/service-catalog/docs/terraform-configuration"
+    ]
+  },
+  {
+    "id": "impl-036",
+    "section": "4.1",
+    "topic": "service catalog",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "An administrator is adding a Terraform configuration as a Service Catalog solution. Which TWO statements describe the correct setup? Choose two.",
+    "options": [
+      "The Terraform module is zipped with its files at the root and stored in Cloud Storage",
+      "The bucket holding the configuration has a retention policy that protects versions from removal",
+      "The Cloud Storage bucket holding the configuration has Object Versioning enabled",
+      "Referenced modules outside the current directory are referenced by relative paths such as ../../",
+      "Terraform state is kept on the administrator's workstation so it can be audited"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Service Catalog Terraform configurations are stored in Cloud Storage as a zip of a Terraform module with files at the root, and the bucket must use Object Versioning to protect the configuration from deletion or overwrites. A retention policy is not what the documentation asks for; it requires Object Versioning. Modules outside the current directory must be referenced by remote path rather than relative path (relative paths and subdirectory modules can make validation fail), and state is managed with Cloud Storage and Cloud Build, not on a workstation.",
+    "sources": [
+      "https://docs.cloud.google.com/service-catalog/docs/terraform-configuration"
+    ]
+  },
+  {
+    "id": "impl-037",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company must define DR patterns for two workloads while minimizing cost. One is a compliance archive that can be unavailable for several days during a regional disaster. The other is the customer-facing checkout service, which must keep serving with little immediate impact. Which assignment is correct?",
+    "options": [
+      "Compliance archive on a cold pattern, checkout service on a hot pattern",
+      "Compliance archive on a hot pattern, checkout service on a cold pattern",
+      "Compliance archive on a warm pattern, checkout service on a warm pattern",
+      "Compliance archive on a hot pattern, checkout service on a hot pattern"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Google's DR guidance says to choose the pattern per workload: compliance archives can tolerate cold recovery (outside help or resources are needed, so service stops until repair), while customer-facing services usually need hot (service continues with little immediate impact). Smaller RTO and RPO cost more and add complexity, so paying for hot on the archive wastes money, and a cold checkout service would violate its availability requirement. Warm recovery pauses to use on-hand resources, which does not meet 'little immediate impact'.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+    ]
+  },
+  {
+    "id": "impl-038",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A financial firm has a written DR plan but has never exercised it. Which program best validates the plan according to Google's reliability guidance?",
+    "options": [
+      "Review the plan document annually in a meeting and update the contact list and escalation paths",
+      "Run a tabletop exercise twice a year where the team talks through the plan and records gaps",
+      "Monitor that backup jobs report success each night, and assume restores will work when needed",
+      "Run periodic recovery drills in a production-like environment, inject failures, and measure RTO and RPO"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google recommends regularly testing recovery from failures: define objectives (validate RTO and RPO), use a staging or sandbox environment that mirrors production where possible, inject failures such as a node shutdown or regional network outage, monitor load balancer and health check behavior, measure recovery time and data consistency, run drills periodically (for example quarterly), automate failover tests in CI/CD, and document findings with a postmortem. A document review and successful backup jobs do not prove that recovery meets RTO/RPO, and a discussion-only tabletop does not exercise real failover or measure recovery times.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures",
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+    ]
+  },
+  {
+    "id": "impl-039",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A team is improving its DR plan for a customer-facing application. Which TWO additions follow Google's DR planning guidance? Choose two.",
+    "options": [
+      "Write each recovery task as concrete, unambiguous commands or actions",
+      "Verify before any disaster that users can access the DR environment, with accounts synced through Cloud Identity",
+      "Leave recovery steps flexible so the on-call engineer can decide during the incident",
+      "Verify software licensing for the recovery environment during recovery, as each component is brought up",
+      "Rely on a single network connection to Google Cloud to keep the DR design simple"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "The DR planning guide says each task in the plan should consist of one or more concrete, unambiguous commands or actions, and not to wait for a disaster to verify that users can access the DR environment (sync accounts with Cloud Identity). It also says to confirm licensing and software dependencies in advance and to implement an alternative means of access to Google Cloud, tested regularly, so a single connection failure does not block recovery.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+    ]
+  },
+  {
+    "id": "impl-040",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A regional outage exercise reveals that a company's Cloud Build configuration, the Artifact Registry repository holding every production image, and its Terraform state bucket all live in the same single region as production. Recovery in another region stalls. What does Google's DR guidance say to address?",
+    "options": [
+      "Increase the Cloud Build machine type in the primary region to speed up recovery deployments",
+      "Decide where CD tooling and artifacts live so they stay available during a disaster",
+      "Add more unit tests in CI to reduce failed deployments to the recovery region",
+      "Take weekly snapshots of the build workers and store them in the primary region"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The DR planning guide lists continuous deployment tooling among the dependencies of a DR plan: decide where the CD environment and its artifacts live and make sure they stay available during a disaster, alongside automating infrastructure provisioning with IaC such as Terraform. If the pipeline, images and state sit only in the failed region, the recovery region cannot be provisioned or deployed. Faster builders in the failed region, more unit tests, and snapshots stored in the primary region all leave the dependency inside the failure domain.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+    ]
+  }
+]

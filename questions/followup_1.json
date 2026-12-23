@@ -1,0 +1,342 @@
+[
+  {
+    "id": "fu1-001",
+    "section": "1.2",
+    "topic": "high availability",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer's order database runs SQL Server on Compute Engine VMs, and management has decided to keep it self-managed for this phase. The requirement is to keep serving writes with automatic failover and no loss of committed transactions if one data center in the region (a single zone) becomes unavailable. A team member proposes placing the cluster nodes in different subnets \"for fault isolation\". Which design meets the requirement?",
+    "options": [
+      "Two SQL Server VMs in one zone, each attached to its own subnet, in a synchronous-commit Always On availability group behind an internal load balancer",
+      "Two SQL Server VMs on separate sole-tenant nodes in the same zone, in a synchronous-commit availability group with a witness VM on a third node in that zone",
+      "Two SQL Server VMs in different zones of one region in a synchronous-commit availability group, a witness VM in a third zone, and an internal load balancer",
+      "One SQL Server VM on a regional Persistent Disk, which an engineer recreates in a second zone from the replicated disk and repoints clients to after a zone outage"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C is correct: a zone is the failure domain for a data center outage inside a region, so the replicas must sit in different zones. Google's Always On availability group tutorial places the two SQL Server nodes in different zones of one region, adds a witness VM in a third zone for quorum, and fronts the cluster with an internal load balancer; with synchronous commit no committed transaction is lost and failover is automatic. A is wrong because subnets are regional resources: two subnets in the same zone still share that zone, so a zone outage takes down both nodes. B is wrong for the same reason: sole-tenant nodes change hardware tenancy, not the zone they live in. D keeps a single VM, so recovery needs manual action and is not automatic failover. Subnets and VPC design are about addressing and routing, not fault isolation; the scope word in the stem (zone) decides.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/instances/sql-server/configure-availability",
+      "https://cloud.google.com/compute/docs/regions-zones",
+      "https://cloud.google.com/vpc/docs/subnets"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-002",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A payments company runs a 2 TB Cloud SQL for SQL Server instance (SQL Server 2022 Enterprise) with high availability enabled in europe-west1. After a risk review, the board requires the database to be back in service if the entire europe-west1 region is unavailable, with an RTO under one hour. Losing a few minutes of the latest transactions is acceptable. The team wants the least operational effort. What should the architect do?",
+    "options": [
+      "Move the database to an Always On availability group on Compute Engine with replicas in three zones of europe-west1",
+      "Create a cross-region read replica in europe-west4 and, if europe-west1 is lost, promote the replica and repoint the clients",
+      "Schedule regular exports to a Cloud Storage bucket in europe-west4 and import them into a new instance if europe-west1 is lost",
+      "Keep the current HA configuration and add a read replica in a different zone of europe-west1 to share the failover load"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B is correct: the scope is now a whole region. Cloud SQL HA protects against zone or instance failure but the instance is still a regional service, so a region outage takes it down. Google's DR guidance is a cross-region read replica that you promote when the primary region is unavailable; replication is asynchronous, so the RPO is non-zero (a few minutes is acceptable here), and promotion is far faster than rebuilding a 2 TB database. A is wrong because three zones are still inside europe-west1 and the region failure removes all of them, while adding the burden of self-managed clustering. C is a workable DR method, but the documentation says failover based on export/import or backup/restore takes longer, especially for large databases, so a 1-hour RTO for 2 TB is at risk. D is wrong because a replica in another zone of the same region does not survive a regional outage.",
+    "sources": [
+      "https://cloud.google.com/sql/docs/sqlserver/intro-to-cloud-sql-disaster-recovery",
+      "https://cloud.google.com/sql/docs/sqlserver/replication/cross-region-replicas",
+      "https://cloud.google.com/sql/docs/sqlserver/high-availability"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-003",
+    "section": "3.1",
+    "topic": "iam",
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Analysts in a project named finance-analytics run BigQuery queries over datasets owned by three separate data projects. The query cost must be billed to finance-analytics, not to the data owners. Analysts must be able to read the tables but must not be able to create datasets or write data in any project. Which two grants should the architect make? Choose two.",
+    "options": [
+      "Grant BigQuery Job User on the finance-analytics project",
+      "Grant BigQuery User on the finance-analytics project",
+      "Grant BigQuery Job User on each of the three data projects",
+      "Grant BigQuery Data Viewer on the datasets the analysts query in the three data projects",
+      "Grant BigQuery Data Viewer on the finance-analytics project"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "A and D are correct. A query job is created, and billed, in the project where it runs, regardless of where the data is stored, so analysts need bigquery.jobs.create there: BigQuery Job User on finance-analytics (the billing project). Reading the tables needs BigQuery Data Viewer on the data being queried, which lives in the data projects, and can be scoped to the datasets. B is wrong because BigQuery User also lets a principal create new datasets in the project, which the stem forbids; Job User is the narrower role. C is wrong because it lets analysts run jobs in the data projects, which would put query charges on the data owners. E is wrong because the tables are not in finance-analytics, so Data Viewer there grants nothing useful.",
+    "sources": [
+      "https://cloud.google.com/bigquery/docs/running-queries",
+      "https://cloud.google.com/iam/docs/roles-permissions/bigquery"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-004",
+    "section": "3.1",
+    "topic": "iam",
+    "type": "single",
+    "difficulty": 3,
+    "question": "A contractors group holds Storage Object Admin on the folder eng through an allow policy, which works for the 30 projects in that folder. Security now requires that the contractors cannot delete objects in one project, archive-prod, while keeping their current access everywhere else; the project must stay in the folder. An engineer edits archive-prod's allow policy to leave the group out, but the contractors can still delete objects there. What should the architect do?",
+    "options": [
+      "Grant the group Storage Object Viewer in archive-prod's allow policy, expecting the narrower role to override the folder-level Storage Object Admin grant",
+      "Replace the folder-level binding with a custom role without storage.objects.delete and apply that role in the 30 projects of the folder",
+      "Attach an IAM deny policy to archive-prod that denies the group the storage.googleapis.com/objects.delete permission",
+      "Set an organization policy constraint on archive-prod that blocks the contractors group from deleting objects"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C is correct: the effective allow policy of a resource is the union of the policy set on it and the policy inherited from its parents, so nothing set lower in an allow policy can remove a folder-level grant, which explains the engineer's failed edit. A deny policy is evaluated before allow policies, can be attached to a single project, and objects.delete is a permission that deny policies support. A is wrong because allow policies only add access; a narrower role in the project does not override the broader inherited role. B changes access in all 30 projects, which breaks the requirement to keep everything else as is. D is wrong because organization policy constraints restrict how resources can be configured, not which principals may use a permission; restricting principals' permissions is what deny policies are for.",
+    "sources": [
+      "https://cloud.google.com/iam/docs/resource-hierarchy-access-control",
+      "https://cloud.google.com/iam/docs/deny-overview",
+      "https://cloud.google.com/iam/docs/deny-permissions-support"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-005",
+    "section": "4.1",
+    "topic": "troubleshooting",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A regional managed instance group built from a custom image has VMs that are recreated every few minutes. The application never starts, so Ops Agent logs are empty, and a VM is deleted before anyone can open an SSH session. The group serves production traffic and must keep replacing unhealthy VMs. The team needs the kernel and boot messages from the failing VMs with the smallest change. What should they do?",
+    "options": [
+      "Set the serial-port-logging-enable metadata key to true in the instance template and read the output in Cloud Logging",
+      "Pause autohealing on the group to keep a failing VM running for a while, then SSH into it and read the boot logs from there",
+      "Install Ops Agent in the image and ship syslog to Cloud Logging (formerly Stackdriver Logging) from every new VM in the group",
+      "Enable interactive serial console access for the project and connect to each new VM before autohealing deletes it, one VM at a time"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A is correct: the VM's serial ports capture kernel, boot and startup output, which makes serial port output the standard tool for crashes and failed boots. Enabling serial port logging in the instance template sends that output to Cloud Logging, where it can be read even after the VM has stopped (default retention is 30 days) and past the 1 MB limit of console reads. B removes the repair behavior the group needs for production traffic and still depends on a working SSH daemon. C is wrong because the agent runs inside the guest OS, so it cannot report a failure that happens before or during boot. D needs someone to connect within minutes to each VM and shows only live output, with no history of the crashes.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/troubleshooting/viewing-serial-port-output",
+      "https://cloud.google.com/compute/docs/troubleshooting/troubleshooting-using-serial-console",
+      "https://cloud.google.com/compute/docs/instance-groups/autohealing-instances-in-migs"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-006",
+    "section": "4.1",
+    "topic": "troubleshooting",
+    "type": "single",
+    "difficulty": 3,
+    "question": "After a network hardening change, every VM in a managed instance group with autohealing is marked UNHEALTHY a few minutes after boot and recreated, in a loop. Serial port output shows the VMs boot cleanly, and a curl to the application's health endpoint from inside a VM succeeds. A recent change replaced the broad ingress allow rule with one that permits tcp:8080 only from the corporate range 10.0.0.0/8. What is the best fix that keeps the group within least-privilege network rules?",
+    "options": [
+      "Raise the health check's initial delay to 3,600 seconds and keep the current firewall rules, giving autohealing time to wait for the application",
+      "Add an ingress allow rule for tcp:8080 from 0.0.0.0/0 on the group's network tag, allowing any probe to connect",
+      "Add an ingress allow rule for tcp:8080 from 130.211.0.0/22 and 35.191.0.0/16, scoped to the group's tag",
+      "Remove the health check from the group's autohealing policy and rely on the load balancer health check alone for repairs"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C is correct: health check probes come from 130.211.0.0/22 and 35.191.0.0/16, and the documentation warns that if firewall rules block the probes, VMs are marked UNHEALTHY and may be recreated even though they are healthy. The new rule allows only the corporate range, so the probes are dropped; allowing just the probe ranges on the health check port and the group's tag restores health checks with minimal exposure. A only delays the loop: once the delay ends the probes are still blocked. B also works technically but opens the port to the whole internet, an over-broad grant. D stops the recreation but also removes application-level repair and leaves the firewall still dropping probe traffic.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/instance-groups/autohealing-instances-in-migs",
+      "https://cloud.google.com/compute/docs/troubleshooting/viewing-serial-port-output"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-007",
+    "section": "3.1",
+    "topic": "remote_access",
+    "type": "single",
+    "difficulty": 2,
+    "question": "OS Login is enforced on a project. An engineer from another team will help debug one crashing Linux VM, app-worker-3, by reading application logs that the application user owns. They connect with a standard SSH client and do not need root. The security team wants the smallest grant that does the job. What should the architect grant?",
+    "options": [
+      "Compute OS Admin Login on the project",
+      "Compute OS Login on the project",
+      "Compute OS Admin Login on the app-worker-3 instance",
+      "Compute OS Login on the app-worker-3 instance"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D is correct: roles/compute.osLogin grants login without sudo, and it can be granted on a single instance, so the engineer gets a standard-user shell on exactly one VM. A and C include sudo (roles/compute.osAdminLogin), which the task does not need; A also applies to every VM in the project. B has the right role but the wrong scope, giving shell access to every VM in the project. Adding a key to project-wide metadata would also be wrong because OS Login ignores metadata keys once enabled, and it would not be tied to IAM. Note that connecting through the console or gcloud additionally requires a project-level role with compute.projects.get, which is why the stem specifies a standard SSH client.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/oslogin",
+      "https://cloud.google.com/compute/docs/oslogin/set-up-oslogin",
+      "https://cloud.google.com/compute/docs/access/iam"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-008",
+    "section": "2.3",
+    "topic": "compute volatility",
+    "type": "single",
+    "difficulty": 3,
+    "question": "A media pipeline runs its workers on Spot VMs (formerly preemptible VMs) because standard VMs would miss the cost target. Each worker can hold about 90 seconds of unsaved results in memory and must upload them to Cloud Storage before it stops. Today an upload script runs from the VM's shutdown-script metadata, but results are sometimes lost when a VM is preempted. What should the architect change while keeping Spot VMs?",
+    "options": [
+      "Keep the shutdown-script and wrap the upload in a systemd unit with TimeoutStopSec set to 120, making the operating system wait for it",
+      "Create the Spot VMs with a 120-second preemption notice duration and have the worker watch the metadata server's preempted value to start the upload",
+      "Set the host maintenance policy to MIGRATE and enable automatic restart, moving a preempted VM to another host with its memory intact",
+      "Move the workers to standard VMs, whose shutdown period is longer than the Spot shutdown period, and cover them with a committed use discount"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B is correct: for Spot VMs the shutdown period that follows the ACPI soft-off signal, in which a shutdown-script runs, is best effort and lasts up to 30 seconds. Google recommends setting the preemption notice duration to 120 seconds for workloads that need longer than 30 seconds, and having the workload detect the preempted metadata value and save its progress in that window. A fails because if the VM has not stopped after the shutdown period Compute Engine sends the ACPI G3 mechanical off signal regardless of what systemd waits for. C is wrong because Spot VMs cannot live migrate and cannot be set to restart automatically on a host event. D can work technically but abandons the Spot cost constraint in the stem.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/instances/spot",
+      "https://cloud.google.com/compute/docs/instances/create-use-spot",
+      "https://cloud.google.com/compute/docs/shutdownscript"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-009",
+    "section": "2.2",
+    "topic": "storage",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A production PostgreSQL VM keeps its data on a 500 GB SSD Persistent Disk, mounted as an ext4 non-boot disk, that is 92% full. The application cannot take any downtime. The team needs the capacity doubled. Which procedure should they follow?",
+    "options": [
+      "Snapshot the disk, resize it to 1 TB while attached to the running VM, then grow the ext4 file system in the guest with resize2fs",
+      "Stop the VM, resize the disk to 1 TB, start the VM again, and let Compute Engine extend the ext4 file system on the data disk during boot",
+      "Resize the disk to 1 TB in the console while the VM runs; the guest then sees the new space and PostgreSQL uses it with no further steps",
+      "Create a 1 TB disk from a snapshot of the current disk, attach it to the VM, and swap the mount point during a short cut-over window"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A is correct: you can increase a Persistent Disk's size at any time, whether or not it is attached to a running VM, and Google recommends a snapshot first as a safeguard. A larger block device is not enough: on a non-boot disk you must then resize the file system yourself (resize2fs for ext4), which the documentation shows for a mounted disk. B is wrong because stopping the VM is unnecessary downtime and Compute Engine does not extend the file system of a data disk at boot. C is wrong because skipping the file-system step leaves the extra space unused. D works but needs a cut-over window and an application restart, which the no-downtime constraint rules out.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/disks/resize-persistent-disk"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-010",
+    "section": "6.4",
+    "topic": "incident response",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Twenty minutes after a new version of a GKE-hosted checkout service was deployed, the error rate climbed from 0.2% to 9% and the SLO is burning. There was no traffic spike and no infrastructure incident, and the previous version is still available as a known good release. What should the on-call architect do first?",
+    "options": [
+      "Keep the new version live, enable debug logging and attach a debugger to production Pods to find the defect, then ship a hotfix",
+      "Roll back to the previous release now, then reproduce and diagnose the defect in a non-production environment",
+      "Add replicas and raise CPU requests for the new version, letting the extra capacity absorb the failing requests",
+      "Freeze further deployments and keep production on the new version while the team reproduces the problem in staging"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B is correct: when symptoms follow a rollout and there is no other clear culprit, Google's own guidance is to back out the change and return to a last known good configuration, and its production playbooks default to rolling back a recent rollout when recent changes cannot be ruled out. That mitigates user impact immediately; root-cause analysis then happens away from users in a non-production environment, followed by a post-incident review. A and D keep customers on the failing version while the team investigates, and A also adds risk by debugging in production. C treats an error-rate regression as a capacity problem; extra replicas of a faulty version produce more errors, not fewer.",
+    "sources": [
+      "https://cloud.google.com/blog/topics/developers-practitioners/cloud-reliability-incident-handling-best-practices",
+      "https://cloud.google.com/docs/cloud-approach-to-change",
+      "https://cloud.google.com/architecture/framework/operational-excellence/manage-incidents-and-problems"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-011",
+    "section": "6.6",
+    "topic": "reliability",
+    "type": "single",
+    "difficulty": 3,
+    "question": "A ticketing company runs a new checkout service on Cloud Run with a Cloud SQL database. A staged launch has served 5% of users for a week with healthy latency and errors. A promotion in three days will push traffic to about 10 times today's total peak, and the team is about to widen exposure to 100%. Leadership does not want customers to be the first to find a capacity limit. What should the architect require before widening?",
+    "options": [
+      "Widen to 25%, 50% and then 100% over the three days while watching the dashboards, and roll back a step if errors rise",
+      "Treat the week of healthy 5% metrics as proof of capacity, on the assumption that latency scales linearly with traffic",
+      "Raise the Cloud Run maximum instances and rely on autoscaling to absorb the promotion traffic as it arrives, without further testing",
+      "Load test a production-like environment at the projected promotion peak and fix the autoscaling, quota and database limits it reveals"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D is correct: Google's operational-readiness and scalability guidance recommends load testing at peak load, stress-testing to find bottlenecks, verifying that autoscaling behaves as expected and what happens when maximum scaling limits are reached, and checking resource and API quotas before they are needed. Doing this before widening finds limits without customer impact. A is a reasonable progressive rollout, but it discovers limits with real customers and the promotion peak will not wait for the steps. B is an extrapolation that ignores non-linear limits such as database connections and quotas. C relies on autoscaling reacting in time: the guidance notes that automatic scaling can take minutes to add resources, and a higher maximum does not remove other bottlenecks.",
+    "sources": [
+      "https://cloud.google.com/architecture/framework/operational-excellence/operational-readiness-and-performance-using-cloudops",
+      "https://cloud.google.com/architecture/scalable-and-resilient-apps",
+      "https://cloud.google.com/architecture/framework/performance-optimization/elasticity"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-012",
+    "section": "2.3",
+    "topic": "serverless networking",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A Cloud Run service must call an internal REST API on the company's on-premises network by private IP address. An HA VPN already connects the VPC network to the on-premises network. The service also calls a public SaaS API, and those calls must keep leaving directly to the internet. The team wants the least operational overhead and does not want to run connector instances. Which two configurations should the architect choose? Choose two.",
+    "options": [
+      "Configure Direct VPC egress on the Cloud Run service using a subnet in the VPC network that the VPN is attached to",
+      "Create a Serverless VPC Access connector in the region and attach it to the Cloud Run service",
+      "Set the service's VPC egress to route only requests to private IP ranges to the VPC network",
+      "Set the service's VPC egress to route all traffic to the VPC network and add Cloud NAT for the SaaS calls",
+      "Enable Private Google Access on the subnet and send the on-premises API calls through it"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "A and C are correct. Direct VPC egress lets a Cloud Run service send traffic into a VPC network without a Serverless VPC Access connector, so there are no connector instances to run, and Google recommends it over the connector; private traffic then enters the VPC network and uses its routes, including the ones learned over the HA VPN. Routing only requests to private IP ranges to the VPC keeps the public SaaS calls going straight to the internet. B works (connectors can reach networks connected through Cloud VPN or Cloud Interconnect, and App Engine standard uses the same approach) but adds connector VMs to run and pay for, which the stem rules out. D also works but forces internet-bound traffic through the VPC and needs Cloud NAT, contradicting the requirement that those calls leave directly. E is wrong because Private Google Access is for reaching Google APIs from internal addresses, not on-premises hosts.",
+    "sources": [
+      "https://cloud.google.com/run/docs/configuring/vpc-direct-vpc",
+      "https://cloud.google.com/vpc/docs/serverless-vpc-access",
+      "https://cloud.google.com/appengine/docs/standard/connecting-vpc",
+      "https://docs.cloud.google.com/run/docs/configuring/networking-best-practices"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-013",
+    "section": "1.4",
+    "topic": "network planning",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company will migrate 120 applications from two data centers to Google Cloud in three waves over 18 months. During the whole program, migrated and not-yet-migrated servers must reach each other over Cloud Interconnect, and the team wants to avoid address translation. The on-premises network uses ranges inside 10.0.0.0/8, and a second cloud will be connected later. What should the architect do before wave 1?",
+    "options": [
+      "Create a custom mode VPC network and allocate subnet ranges for all three waves from an IP plan that does not overlap the on-premises or second-cloud ranges",
+      "Use the default auto mode VPC network for wave 1 and plan the address ranges for waves 2 and 3 once wave 1 is stable",
+      "Create subnets for wave 1 from the ranges that are free today and use Private NAT to translate any later overlaps with on-premises ranges",
+      "Recreate the on-premises subnets with the same ranges in Google Cloud, keeping server IP addresses unchanged as each wave moves"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A is correct: connectivity without translation needs non-overlapping address space across every connected network for the whole program, so ranges for all waves, on-premises sites and the future cloud should be planned together up front, using a custom mode VPC network so you choose the subnets. Google recommends custom mode for enterprises because auto mode networks all use the same internal ranges (inside 10.128.0.0/9), which can overlap with corporate ranges. B defers the planning that must come first and builds on an auto mode network. C is a workaround for overlaps that already exist, and it adds address translation, which the stem wants to avoid; the subnets documentation also says ranges must not conflict with on-premises ranges connected over Cloud VPN or Interconnect. D creates overlapping ranges, so migrated and not-yet-migrated servers could not route to each other.",
+    "sources": [
+      "https://cloud.google.com/architecture/best-practices-vpc-design",
+      "https://cloud.google.com/vpc/docs/subnets"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu1-014",
+    "section": "3.2",
+    "topic": "compliance",
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A retailer's data protection officer asks what the company must do on Google Cloud to comply with the GDPR for its customer data in BigQuery and Cloud Storage. The retailer is the data controller. Which two statements describe a correct approach? Choose two.",
+    "options": [
+      "Accept the Google Cloud data processing terms, under which Google commits to GDPR compliance for its own processing of customer personal data, while the retailer decides the purposes and means of processing",
+      "Apply the Assured Workloads EU Data Boundary to the folder, after which Google becomes responsible for lawful basis, retention periods and data subject requests for the data in it",
+      "Use Google Cloud's ISO/IEC 27001 and SOC 2 reports as evidence that the retailer's own applications and data handling are GDPR compliant",
+      "Design the controls on the customer side: restrict resource locations to EU regions with organization policy and use Sensitive Data Protection to discover and de-identify the personal data held",
+      "Turn on the GDPR compliance setting at the organization level, which configures each Google Cloud service for the regulation automatically"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "A and D are correct. Compliance is a shared responsibility: Google commits contractually to the GDPR for its processing of customer personal data (processing only on the customer's instructions) and provides compliant infrastructure and tools, while the customer, as controller, designs and operates its own controls. Examples of tools are the resource locations organization policy for data residency and Sensitive Data Protection to discover, classify and de-identify personal data. B is wrong because Assured Workloads data boundaries enforce residency, access and personnel controls but do not transfer the controller's obligations to Google. C is wrong because Google's attestations cover Google's infrastructure and services, not the customer's applications. E is wrong because there is no single setting that makes a workload GDPR compliant; the customer must choose and configure controls.",
+    "sources": [
+      "https://cloud.google.com/privacy/gdpr",
+      "https://cloud.google.com/assured-workloads/docs/overview",
+      "https://cloud.google.com/resource-manager/docs/organization-policy/defining-locations",
+      "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview",
+      "https://cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate"
+    ],
+    "case_study": null
+  }
+]

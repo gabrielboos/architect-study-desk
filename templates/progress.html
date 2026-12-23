@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import drill_button, delete_button, tone with context %}
+{% block title %}Progress{% endblock %}
+{% block width %}wide{% endblock %}
+{% block body %}
+<h1>Progress</h1>
+{% if problems %}<div class="alert"><b>Question file problems:</b> {{ problems|join('; ') }}</div>{% endif %}
+<div class="stats">
+  <div><b>{{ seen_q }} of {{ total_q }}</b><span>practice questions seen</span></div>
+  <div><b>{{ missed }}</b><span>missed the last time you saw them</span></div>
+  <div><b>{{ conf.get(3,0) + conf.get(2,0) }} of {{ n_items }}</b><span>syllabus items rated good or solid ({{ conf.get(0,0) }} weak, {{ n_items - (conf.values()|sum) }} not rated)</span></div>
+</div>
+
+<section>
+  <h2>Readiness by exam section</h2>
+  <p class="muted">Accuracy on your <b>first</b> answer to each question (re-drills don't count), with the 95% range.
+    A wide range means too few questions to judge. This bank is self-written and easier than the real exam:
+    use it to find weak areas, and use <a href="{{ url_for('external') }}">external tests</a> to decide when you're ready.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Section</th><th>Weight</th><th>Seen</th><th style="width:34%">First-try accuracy</th></tr>
+    {% for k, s in ready.items() %}
+    <tr>
+      <td>{{ k }}. {{ s.name }}</td>
+      <td>{{ s.weight }}%</td>
+      <td>{{ s.seen }} of {{ s.total }}</td>
+      <td>{% if s.acc is not none %}<b class="{{ tone(s.acc) }}">{{ s.acc }}%</b> <span class="muted small">{{ s.right }} of {{ s.seen }}, range {{ s.ci[0] }}–{{ s.ci[1] }}%</span>
+        <div class="bar {{ tone(s.acc) }}" aria-hidden="true"><span style="width:{{ s.acc }}%"></span></div>
+      {% else %}<span class="muted small">no data</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+
+<section>
+  <h2>Weakest topics</h2>
+  {% if topics %}
+  <p class="muted">A topic's name opens its study guide.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Topic</th><th>Seen</th><th>Accuracy</th><th>Practise</th></tr>
+    {% for t in topics %}{% set guide = topic_guides(t.topic)|first %}
+    <tr><td>{% if guide %}<a href="{{ url_for('kb_page', rel=guide) }}">{{ topic_name(t.topic) }}</a>{% else %}{{ topic_name(t.topic) }} <span class="muted small">no study guide yet</span>{% endif %}</td>
+      <td>{{ t.seen }} of {{ t.total }}</td>
+      <td><b class="{{ tone(t.acc) }}">{{ t.acc }}%</b></td>
+      <td>{{ drill_button('topic', t.topic, 'Drill', cls='compact', label='Drill ' ~ topic_name(t.topic)) }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">Nothing to rank yet. Answer some questions and the topics you miss most show up here. <a href="{{ url_for('practice') }}">Start practising</a></p>{% endif %}
+</section>
+
+<section>
+  <h2>Are you ready to book?</h2>
+  <p class="muted">Book when external, timed, focused tests are consistently ≥ 80% and your mocks agree.</p>
+  <div class="pair">
+    <div><h3>External tests</h3>
+    {% if external %}
+    <table><tr><th>Date</th><th>Test</th><th>Score</th></tr>{% for r in external %}{% set p = (100*r.score/r.total)|round|int %}
+      <tr><td>{{ r.taken }}</td><td>{{ r.source }}{% if r.title %} · {{ r.title }}{% endif %}</td>
+        <td><b class="{{ tone(p) }}">{{ p }}%</b>{% if not r.timed %} <span class="pill warn">untimed</span>{% endif %}</td></tr>
+    {% endfor %}</table>
+    {% else %}<p>None yet. Do the <a href="https://docs.google.com/forms/d/e/1FAIpQLSf54f7FbtSJcXUY6-DUHfBG31jZ3pujgb8-a5io_9biJsNpqg/viewform">official sample questions</a> first, then <a href="{{ url_for('external') }}">log the score</a>.</p>{% endif %}</div>
+    <div><h3>Mock exams from this bank</h3>
+    {% if mocks %}
+    <table><tr><th>Date</th><th>Mock</th><th>Score</th></tr>{% for e in mocks %}{% set p = (100*e.score/e.total)|round|int if e.total else 0 %}
+      <tr><td>{{ e.submitted_at[:10] }}</td><td>{{ e.total }} questions · {{ (e.elapsed_s//60) if e.elapsed_s else '?' }} min{% if not e.time_limit_s %} · untimed{% endif %}</td>
+        <td><b class="{{ tone(p) }}">{{ p }}%</b>{% if e.reused %} <span class="pill warn" title="Questions you had already answered before this mock; the score is inflated">{{ e.reused }} seen before</span>{% endif %}</td></tr>
+    {% endfor %}</table>
+    {% else %}<p class="muted">No mocks yet.</p>{% endif %}</div>
+  </div>
+  {% if outlook.clean %}<p class="muted"><b>{{ outlook.clean }}{% if outlook.capped %}+{% endif %}</b> more 60-question mock{{ 's' if outlook.clean != 1 }} can be made entirely of questions you've never seen.</p>
+  {% else %}<div class="alert">The next 60-question mock would reuse <b>{{ outlook.next_reused }}</b> questions you've already seen, so its score would be inflated. Rely on external tests now.</div>{% endif %}
+</section>
+
+<section>
+  <h2 id="history">Past sessions</h2>
+  {% if exams %}
+  <div class="table-wrap"><table>
+    <tr><th>Started</th><th>Session</th><th>Result</th><th>Time</th><th>Delete</th></tr>
+    {% for e in exams %}
+    <tr>
+      <td>{{ e.created[:16]|replace('T',' ') }}</td>
+      <td>{{ e.title|session_name }}</td>
+      <td>{% if e.submitted_at %}{% set p = (100*e.score/e.total)|round|int if e.total else 0 %}
+        <a href="{{ url_for('exam_result', exam_id=e.id) }}" aria-label="{{ e.title|session_name }}: {{ e.score }} of {{ e.total }}, {{ p }}%"><b class="{{ tone(p) }}">{{ p }}%</b> {{ e.score }} of {{ e.total }}</a>
+        {% else %}<a href="{{ url_for('take_exam', exam_id=e.id) }}" aria-label="Resume {{ e.title|session_name }}">In progress: resume</a>{% endif %}</td>
+      <td>{% if e.elapsed_s %}{{ (e.elapsed_s//60) }} min{% endif %}</td>
+      <td>{% set name = e.title|session_name ~ '” from ' ~ e.created[:16]|replace('T',' ') %}
+        {{ delete_button(url_for('delete_exam', exam_id=e.id), 'Delete “' ~ name,
+          'Delete “' ~ name ~ '? ' ~ ('Its answers go too, and questions you answered only in this session count as never seen again.' if e.submitted_at else 'You haven’t submitted it, and the answers you gave so far go too.') ~ ' This cannot be undone.') }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">No sessions yet. <a href="{{ url_for('practice') }}">Start one</a></p>{% endif %}
+</section>
+{% endblock %}

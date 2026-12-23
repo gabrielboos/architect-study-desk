@@ -1,0 +1,3135 @@
+[
+ {
+  "id": "run-private",
+  "title": "Cloud Run to a private cache",
+  "kind": "missed",
+  "refs": [
+   "net-014",
+   "comp-023"
+  ],
+  "case": "Cymbal Retail",
+  "added": "Cloud Run, the Memorystore cache and the Cloud Armor requirement are not in Google's case. The case does mention Redis and a custom web application.",
+  "scenario": "Cymbal's product search service runs on Cloud Run. Shoppers worldwide must reach it through one global HTTPS address protected by Cloud Armor, and nobody may bypass that by calling the service's own run.app URL. The service reads a Memorystore cache that has only a private IP address in Cymbal's VPC. The team does not want to run or pay for connector instances.",
+  "lanes": [
+   [
+    "Shoppers",
+    {
+     "s": "in"
+    },
+    {
+     "s": "ingress"
+    },
+    "Cloud Run",
+    {
+     "s": "out"
+    },
+    "Memorystore (private IP)"
+   ]
+  ],
+  "slots": {
+   "in": {
+    "label": "Way in",
+    "options": [
+     [
+      "Global external Application Load Balancer",
+      "It is a global Layer 7 load balancer. It reaches Cloud Run through a serverless NEG and supports Cloud Armor."
+     ],
+     [
+      "External passthrough Network Load Balancer",
+      "It works at Layer 4, so it cannot use Cloud Armor's web rules or a Cloud Run service as a backend."
+     ],
+     [
+      "Regional internal Application Load Balancer",
+      "It has a private IP address, so shoppers on the internet cannot reach it."
+     ],
+     [
+      "Identity-Aware Proxy TCP forwarding",
+      "It tunnels admin traffic such as SSH to VMs. It is not a public entrance for a website."
+     ]
+    ]
+   },
+   "ingress": {
+    "label": "Cloud Run ingress setting",
+    "options": [
+     [
+      "Internal and Cloud Load Balancing",
+      "It accepts traffic from the external Application Load Balancer and from internal sources, and refuses direct internet calls to the run.app URL."
+     ],
+     [
+      "All",
+      "Anyone could call the run.app URL directly and skip Cloud Armor."
+     ],
+     [
+      "Internal",
+      "It refuses traffic that arrives through the external Application Load Balancer, so shoppers would be blocked."
+     ]
+    ]
+   },
+   "out": {
+    "label": "Way out",
+    "options": [
+     [
+      "Direct VPC egress",
+      "Cloud Run sends traffic straight into a VPC subnet. There are no connector instances to run or pay for, and Google recommends it over the connector."
+     ],
+     [
+      "Serverless VPC Access connector",
+      "It would reach the cache, but it runs on connector instances that you pay for. The scenario rules that out."
+     ],
+     [
+      "Cloud NAT",
+      "It gives private resources a way out to the internet. It does not connect Cloud Run to a private IP address in a VPC."
+     ],
+     [
+      "Private Google Access",
+      "It lets VMs without external IPs reach Google APIs. It is not a path from Cloud Run into a VPC."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Cloud Run to a private IP address in a VPC: Direct VPC egress.",
+  "sources": [
+   "https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc",
+   "https://docs.cloud.google.com/run/docs/configuring/connecting-vpc",
+   "https://docs.cloud.google.com/run/docs/securing/ingress"
+  ],
+  "type": "path",
+  "group": "Common mistakes"
+ },
+ {
+  "id": "ipsec-interconnect",
+  "title": "IPsec over Interconnect",
+  "kind": "missed",
+  "refs": [
+   "hyb-010",
+   "cs-ehr-008"
+  ],
+  "case": "EHR Healthcare",
+  "added": "The IPsec policy and the existing Dedicated Interconnect are added. The case asks for a secure, high-performance connection to on-premises systems.",
+  "scenario": "EHR already has redundant Dedicated Interconnect connections to Google Cloud, with unencrypted VLAN attachments. A new compliance policy says that all traffic between the data center and the VPC must be encrypted with IPsec. EHR must keep using the private Interconnect circuits.",
+  "lanes": [
+   [
+    "EHR data center",
+    "Dedicated Interconnect",
+    {
+     "s": "attach"
+    },
+    {
+     "s": "enc"
+    },
+    {
+     "s": "router"
+    },
+    "EHR VPC"
+   ]
+  ],
+  "slots": {
+   "attach": {
+    "label": "VLAN attachments",
+    "options": [
+     [
+      "Create new attachments with IPsec encryption selected",
+      "The encryption option is set when a VLAN attachment is created, so EHR needs new attachments for this design."
+     ],
+     [
+      "Edit the current attachments to turn IPsec on",
+      "You cannot add IPsec encryption to an existing attachment. It is chosen at creation."
+     ],
+     [
+      "Keep the current unencrypted attachments",
+      "HA VPN over Cloud Interconnect needs attachments that were created for IPsec encryption."
+     ]
+    ]
+   },
+   "enc": {
+    "label": "Encryption",
+    "options": [
+     [
+      "HA VPN over Cloud Interconnect",
+      "It runs IPsec tunnels over the VLAN attachments, so traffic is encrypted with IPsec and stays on the private circuits."
+     ],
+     [
+      "MACsec for Cloud Interconnect",
+      "It is Layer 2 encryption between your router and Google's edge router. It is not IPsec, so it does not meet the policy."
+     ],
+     [
+      "Classic VPN over Cloud Interconnect",
+      "Classic VPN cannot be deployed over Cloud Interconnect."
+     ],
+     [
+      "HA VPN over the public internet",
+      "It is IPsec, but the traffic leaves the private circuits that EHR must keep using."
+     ]
+    ]
+   },
+   "router": {
+    "label": "Routing for the VPN tunnels",
+    "options": [
+     [
+      "A separate Cloud Router, used only by the HA VPN tunnels",
+      "The design has two layers. One Cloud Router serves the VLAN attachments and a separate one serves the HA VPN tunnels."
+     ],
+     [
+      "The Cloud Router that serves the VLAN attachments",
+      "That router is dedicated to the encrypted VLAN attachments. The VPN tunnels need their own."
+     ],
+     [
+      "Static routes with no Cloud Router",
+      "HA VPN tunnels must use dynamic routing with BGP."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Policy says IPsec and the link is Interconnect: HA VPN over Cloud Interconnect.",
+  "sources": [
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/ha-vpn-interconnect",
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/how-to/configure-ha-vpn-interconnect",
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/macsec-overview"
+  ],
+  "type": "path",
+  "group": "Common mistakes"
+ },
+ {
+  "id": "macsec-scope",
+  "title": "What MACsec covers",
+  "kind": "missed",
+  "refs": [
+   "hyb-011"
+  ],
+  "case": "KnightMotives Automotive",
+  "added": "The Interconnect circuits and MACsec are added. The case says that network connectivity to the plants is a challenge.",
+  "scenario": "KnightMotives turns on MACsec for a plant's Dedicated Interconnect, which uses 10-Gbps circuits. The security team wants to know exactly which part of the path from the plant to a VM is protected by MACsec, and whether these circuits can use it.",
+  "lanes": [
+   [
+    "Plant router",
+    {
+     "s": "hop1"
+    },
+    "Google edge router",
+    {
+     "s": "hop2"
+    },
+    "VM in the VPC"
+   ],
+   [
+    "10-Gbps circuit",
+    {
+     "s": "port"
+    },
+    "MACsec available"
+   ]
+  ],
+  "slots": {
+   "hop1": {
+    "label": "Plant router to Google edge",
+    "options": [
+     [
+      "Encrypted by MACsec at Layer 2",
+      "This link is what MACsec for Cloud Interconnect protects: from your router to Google's peering edge router."
+     ],
+     [
+      "Encrypted by MACsec at Layer 3 with IPsec",
+      "MACsec is a Layer 2 standard (IEEE 802.1AE). IPsec at Layer 3 is what HA VPN over Cloud Interconnect provides."
+     ],
+     [
+      "Not covered by MACsec",
+      "This is the one link that MACsec does protect."
+     ]
+    ]
+   },
+   "hop2": {
+    "label": "Google edge to the VM",
+    "options": [
+     [
+      "Not covered by MACsec",
+      "MACsec ends at Google's edge router. It does not provide encryption in transit inside Google's network."
+     ],
+     [
+      "Encrypted by the same MACsec session",
+      "The session ends at Google's edge router. It does not continue to the VM."
+     ],
+     [
+      "Encrypted by MACsec as far as the Cloud Router",
+      "Cloud Router exchanges BGP routes. Data traffic does not pass through it, and MACsec has already ended at the edge."
+     ]
+    ]
+   },
+   "port": {
+    "label": "Can these circuits use it?",
+    "options": [
+     [
+      "Depends on the facility, so check first",
+      "All 100-Gbps and 400-Gbps connections support MACsec. On 10-Gbps circuits it is not offered at every colocation facility, and you order it through your Google account manager."
+     ],
+     [
+      "Yes, every circuit speed supports it everywhere",
+      "That holds for 100-Gbps and 400-Gbps connections, but not for 10-Gbps."
+     ],
+     [
+      "No, MACsec needs 100-Gbps circuits or faster",
+      "Some facilities support MACsec on 10-Gbps circuits."
+     ]
+    ]
+   }
+  },
+  "takeaway": "MACsec: Layer 2, from your router to Google's edge, and no further.",
+  "sources": [
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/macsec-overview"
+  ],
+  "type": "path",
+  "group": "Common mistakes"
+ },
+ {
+  "id": "run-onprem",
+  "title": "Cloud Run to an on-premises API",
+  "kind": "unseen",
+  "refs": [
+   "fu1-012"
+  ],
+  "case": "EHR Healthcare",
+  "added": "Cloud Run, the HA VPN and the SaaS API are added. The case does describe legacy insurer integrations that stay on-premises.",
+  "scenario": "An EHR service on Cloud Run calls a legacy insurer API that stays on-premises and has a private IP address. HA VPN already connects the VPC to the data center. The service also calls a public SaaS API, and those calls must keep going directly to the internet without passing through the VPC. The team does not want to run connector instances.",
+  "lanes": [
+   [
+    "Cloud Run",
+    {
+     "s": "out"
+    },
+    {
+     "s": "route"
+    },
+    "VPC and HA VPN",
+    {
+     "s": "back"
+    },
+    "Insurer API on-premises"
+   ]
+  ],
+  "slots": {
+   "out": {
+    "label": "Way out",
+    "options": [
+     [
+      "Direct VPC egress",
+      "It places the traffic in a VPC subnet, where it can use the routes learned over HA VPN. No connector instances are needed."
+     ],
+     [
+      "Serverless VPC Access connector",
+      "It can reach on-premises too, but it runs on connector instances, which the team does not want."
+     ],
+     [
+      "Private Service Connect endpoint",
+      "It gives a VPC a private IP address for a published service or Google APIs. It is not how Cloud Run enters a VPC."
+     ],
+     [
+      "A public IP address on the insurer API",
+      "It exposes a legacy healthcare interface to the internet when a private path already exists."
+     ]
+    ]
+   },
+   "route": {
+    "label": "Traffic to send to the VPC",
+    "options": [
+     [
+      "Only requests to private IP ranges",
+      "The insurer calls enter the VPC, and the SaaS calls keep going directly to the internet."
+     ],
+     [
+      "All traffic",
+      "The SaaS calls would also go through the VPC and would need Cloud NAT to get out. The scenario says they must go direct."
+     ]
+    ]
+   },
+   "back": {
+    "label": "How replies find their way back",
+    "options": [
+     [
+      "Cloud Router advertises the egress subnet over BGP",
+      "With Direct VPC egress, requests come from addresses in the subnet. On-premises needs a route back to that range, and Cloud Router provides it."
+     ],
+     [
+      "On-premises allows the service's run.app address",
+      "Replies need a route to the source IP range. A hostname does not provide one."
+     ],
+     [
+      "Cloud NAT gives the service a fixed external IP",
+      "The requests travel over HA VPN with private addresses. No external IP is involved."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Same way out as for a cache in the VPC. The VPN routes then take the traffic on-premises.",
+  "sources": [
+   "https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc",
+   "https://docs.cloud.google.com/run/docs/configuring/networking-best-practices",
+   "https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes"
+  ],
+  "type": "path",
+  "group": "Common mistakes"
+ },
+ {
+  "id": "nat-fixed",
+  "title": "Private VMs with a fixed source address",
+  "kind": "missed",
+  "refs": [
+   "net-015"
+  ],
+  "case": "KnightMotives Automotive",
+  "added": "The VMs and the supplier's allowlist are added.",
+  "scenario": "KnightMotives runs ordering VMs in us-east1 with no external IP addresses. They must call a parts supplier's public API. The supplier accepts requests only from two fixed IP addresses that it has on file. Nothing on the internet may open a connection to the VMs.",
+  "lanes": [
+   [
+    "VMs in us-east1 (no external IP)",
+    {
+     "s": "out"
+    },
+    {
+     "s": "ip"
+    },
+    {
+     "s": "home"
+    },
+    "Supplier API on the internet"
+   ]
+  ],
+  "slots": {
+   "out": {
+    "label": "Way out",
+    "options": [
+     [
+      "Cloud NAT",
+      "It gives VMs without external IPs outbound internet access and does not accept connections started from the internet."
+     ],
+     [
+      "Private Google Access",
+      "It reaches Google APIs and services only, not a supplier's API."
+     ],
+     [
+      "External Application Load Balancer",
+      "It brings traffic in to backends. It does not give VMs a way out."
+     ],
+     [
+      "Private Service Connect endpoint",
+      "It reaches Google APIs or services published through Private Service Connect. The supplier offers a public API."
+     ]
+    ]
+   },
+   "ip": {
+    "label": "Source addresses",
+    "options": [
+     [
+      "Two reserved static IPs, assigned manually",
+      "With manual assignment you choose the addresses, so the supplier can keep them on its allowlist."
+     ],
+     [
+      "Automatic IP allocation",
+      "Google adds and removes addresses as needed, so the supplier's list could stop matching."
+     ],
+     [
+      "Ephemeral external IPs on the VMs",
+      "They can change, and they give each VM an external address, which the scenario avoids."
+     ]
+    ]
+   },
+   "home": {
+    "label": "Where the gateway is configured",
+    "options": [
+     [
+      "On a Cloud Router in us-east1",
+      "A Cloud NAT gateway belongs to one region and is configured on a Cloud Router in the same region as the VMs' subnet."
+     ],
+     [
+      "On a Cloud Router in any region",
+      "A Cloud NAT gateway serves subnets in its own region only."
+     ],
+     [
+      "On a NAT VM in the subnet",
+      "Cloud NAT is a managed service that is not based on proxy VMs or appliances."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Fixed list of source IPs: Cloud NAT with manually assigned static addresses.",
+  "sources": [
+   "https://docs.cloud.google.com/nat/docs/overview",
+   "https://docs.cloud.google.com/nat/docs/ports-and-addresses"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "apis-restricted",
+  "title": "On-premises to Google APIs, restricted",
+  "kind": "missed",
+  "refs": [
+   "net-013",
+   "hyb-015"
+  ],
+  "case": "EHR Healthcare",
+  "added": "The Interconnect, the deleted default route and the VPC Service Controls rule are added.",
+  "scenario": "EHR's on-premises servers call Cloud Storage and BigQuery over Cloud Interconnect. Security allows only the APIs that VPC Service Controls supports. The VPC's default route (0.0.0.0/0) has been deleted. Build the path from the server to the APIs.",
+  "lanes": [
+   [
+    "On-premises server",
+    {
+     "s": "dns"
+    },
+    {
+     "s": "adv"
+    },
+    "Cloud Interconnect",
+    {
+     "s": "vpc"
+    },
+    "Cloud Storage, BigQuery"
+   ]
+  ],
+  "slots": {
+   "dns": {
+    "label": "*.googleapis.com resolves to",
+    "options": [
+     [
+      "restricted.googleapis.com (199.36.153.4/30)",
+      "This address range gives access only to APIs that VPC Service Controls supports."
+     ],
+     [
+      "private.googleapis.com (199.36.153.8/30)",
+      "It is private, but it also reaches APIs that VPC Service Controls does not support."
+     ],
+     [
+      "A Private Service Connect endpoint for all-apis",
+      "It is private, but by default the all-apis bundle also reaches APIs that VPC Service Controls does not support. The vpc-sc bundle is the restricted version."
+     ],
+     [
+      "The default public addresses",
+      "They are not limited to supported APIs, and they do not use the private path."
+     ]
+    ]
+   },
+   "adv": {
+    "label": "Route on-premises",
+    "options": [
+     [
+      "Cloud Router advertises that range as a custom route",
+      "On-premises needs a route to the range over Interconnect. Cloud Router does not advertise it unless you add it."
+     ],
+     [
+      "Nothing, Cloud Router advertises it by default",
+      "By default Cloud Router advertises the VPC's subnets, not this range."
+     ],
+     [
+      "Private Google Access on the on-premises subnet",
+      "Private Google Access is a setting on VPC subnets. You cannot turn it on for an on-premises network."
+     ]
+    ]
+   },
+   "vpc": {
+    "label": "Route in the VPC",
+    "options": [
+     [
+      "Static route to that range, next hop default internet gateway",
+      "The next hop must be the default internet gateway. Despite the name, the traffic stays on Google's network."
+     ],
+     [
+      "Static route to that range, next hop the VLAN attachment",
+      "That would point the traffic back towards on-premises."
+     ],
+     [
+      "No route needed, because the range is private",
+      "The default route was deleted, so the VPC needs an explicit route for this range."
+     ]
+    ]
+   }
+  },
+  "takeaway": "DNS name, advertised route, VPC route. If one is missing, the path breaks.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/private-google-access-hybrid",
+   "https://docs.cloud.google.com/vpc/docs/configure-private-google-access-hybrid",
+   "https://docs.cloud.google.com/vpc/docs/about-accessing-google-apis-endpoints"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "dns-out",
+  "title": "Spoke VPC looks up an on-premises name",
+  "kind": "missed",
+  "refs": [
+   "net-017",
+   "hyb-014"
+  ],
+  "case": "EHR Healthcare",
+  "added": "The hub-and-spoke layout and the domain name are added.",
+  "scenario": "EHR has a hub VPC and several spoke VPCs. Only the hub connects to the data center, over HA VPN. A VM in a spoke must resolve db.corp.example.com, a name that only the on-premises DNS servers know. These DNS servers have private IP addresses. Use Google's recommended design with a single VPC for outbound forwarding.",
+  "lanes": [
+   [
+    "VM in a spoke VPC",
+    {
+     "s": "spoke"
+    },
+    "Hub VPC",
+    {
+     "s": "hub"
+    },
+    {
+     "s": "fw"
+    },
+    "On-premises DNS"
+   ]
+  ],
+  "slots": {
+   "spoke": {
+    "label": "In the spoke VPC",
+    "options": [
+     [
+      "DNS peering zone that targets the hub",
+      "The spoke's queries for corp.example.com are resolved as if they came from the hub VPC, which knows where to forward them."
+     ],
+     [
+      "Forwarding zone that targets the on-premises DNS",
+      "Each spoke would need its own way to on-premises. Google recommends forwarding from one VPC only."
+     ],
+     [
+      "VPC Network Peering with the hub",
+      "It exchanges routes. It does not share DNS zones or name resolution."
+     ]
+    ]
+   },
+   "hub": {
+    "label": "In the hub VPC",
+    "options": [
+     [
+      "Forwarding zone that targets the on-premises DNS",
+      "An outbound forwarding zone sends queries for corp.example.com to the on-premises servers over HA VPN."
+     ],
+     [
+      "DNS peering zone that targets the on-premises DNS",
+      "A peering zone can target only another VPC network, not a DNS server."
+     ],
+     [
+      "Inbound server policy",
+      "It works in the other direction: on-premises systems ask Cloud DNS."
+     ],
+     [
+      "Public zone for corp.example.com",
+      "It would publish internal names on the internet, and it does not forward queries."
+     ]
+    ]
+   },
+   "fw": {
+    "label": "On-premises must allow, and route back to",
+    "options": [
+     [
+      "35.199.192.0/19",
+      "Cloud DNS sends the forwarded queries from this range. On-premises must allow it and have a route back to it through the VPN."
+     ],
+     [
+      "35.235.240.0/20",
+      "This is the range for IAP TCP forwarding, for example SSH."
+     ],
+     [
+      "130.211.0.0/22 and 35.191.0.0/16",
+      "These are ranges for load balancer health checks and Google Front Ends."
+     ],
+     [
+      "199.36.153.4/30",
+      "This is the range of restricted.googleapis.com."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Spokes peer their DNS to the hub, and the hub forwards. The queries come from 35.199.192.0/19.",
+  "sources": [
+   "https://docs.cloud.google.com/dns/docs/best-practices",
+   "https://docs.cloud.google.com/dns/docs/zones/forwarding-zones",
+   "https://docs.cloud.google.com/dns/docs/zones/peering-zones"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "iap-ssh",
+  "title": "SSH to a VM with no external IP",
+  "kind": "missed",
+  "refs": [
+   "sec-016"
+  ],
+  "case": null,
+  "added": "",
+  "scenario": "Operations staff need SSH access to one Compute Engine VM that has no external IP address. There is no VPN, and the company does not want a bastion host. OS Login and the roles needed to log in to the VM are already set up. Give the operations group only what is still missing.",
+  "lanes": [
+   [
+    "Operations laptop",
+    {
+     "s": "role"
+    },
+    {
+     "s": "in"
+    },
+    {
+     "s": "fw"
+    },
+    "VM (internal IP only)"
+   ]
+  ],
+  "slots": {
+   "role": {
+    "label": "Role for the group, on this VM",
+    "options": [
+     [
+      "IAP-secured Tunnel User",
+      "It holds the permission to open an IAP tunnel to the VM, and it can be granted on a single VM."
+     ],
+     [
+      "IAP-secured Web App User",
+      "It is for web applications behind IAP over HTTPS, not for TCP tunnels."
+     ],
+     [
+      "Compute Admin",
+      "It is far broader than needed, and it does not include the permission to use IAP tunnels."
+     ]
+    ]
+   },
+   "in": {
+    "label": "Way in",
+    "options": [
+     [
+      "IAP TCP forwarding",
+      "It checks the user's identity, then opens a tunnel to the VM's internal IP address."
+     ],
+     [
+      "Cloud NAT",
+      "It handles connections that the VM starts. It does not accept incoming SSH sessions."
+     ],
+     [
+      "Private Google Access",
+      "It lets the VM call Google APIs. It is not a way in to the VM."
+     ],
+     [
+      "External passthrough Network Load Balancer",
+      "It would put the SSH port on the internet, which is what the company avoids."
+     ]
+    ]
+   },
+   "fw": {
+    "label": "Firewall allows tcp:22 from",
+    "options": [
+     [
+      "35.235.240.0/20",
+      "IAP TCP forwarding connects to VMs from this range."
+     ],
+     [
+      "130.211.0.0/22 and 35.191.0.0/16",
+      "These ranges are for load balancer health checks and Google Front Ends."
+     ],
+     [
+      "0.0.0.0/0",
+      "It would allow every source, which is much wider than IAP needs."
+     ],
+     [
+      "35.199.192.0/19",
+      "This is the range Cloud DNS uses for forwarded queries."
+     ]
+    ]
+   }
+  },
+  "takeaway": "IAP for SSH: Tunnel User role, plus tcp:22 from 35.235.240.0/20.",
+  "sources": [
+   "https://docs.cloud.google.com/iap/docs/using-tcp-forwarding",
+   "https://docs.cloud.google.com/compute/docs/access/iam"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "psc-publish",
+  "title": "Sell an API to partners privately",
+  "kind": "missed",
+  "refs": [
+   "net-010"
+  ],
+  "case": "KnightMotives Automotive",
+  "added": "The partner API is added. The case does say that KnightMotives wants to earn money from its data.",
+  "scenario": "KnightMotives sells driving data through an API in its own VPC, behind an internal load balancer. Partner companies must call it privately from their own Google Cloud VPCs. Some partners use the same RFC 1918 ranges as KnightMotives. Partners must reach only this API, and KnightMotives must approve each partner project.",
+  "lanes": [
+   [
+    "App in the partner's VPC",
+    {
+     "s": "cons"
+    },
+    {
+     "s": "prod"
+    },
+    "Internal load balancer and API"
+   ],
+   [
+    "Partner project asks to connect",
+    {
+     "s": "ok"
+    },
+    "Connection approved"
+   ]
+  ],
+  "slots": {
+   "cons": {
+    "label": "In the partner's VPC",
+    "options": [
+     [
+      "Private Service Connect endpoint",
+      "The partner reaches the API through an internal IP address from its own range, so overlapping ranges do not matter."
+     ],
+     [
+      "VPC Network Peering",
+      "It fails when subnet ranges overlap, and it connects whole networks instead of one API."
+     ],
+     [
+      "HA VPN to KnightMotives",
+      "It connects networks, not one service, and overlapping ranges would clash."
+     ]
+    ]
+   },
+   "prod": {
+    "label": "In KnightMotives' VPC",
+    "options": [
+     [
+      "Service attachment",
+      "It publishes the service behind the internal load balancer so that Private Service Connect endpoints can connect to it."
+     ],
+     [
+      "Private Google Access",
+      "It gives VMs access to Google APIs. It does not publish your own service."
+     ],
+     [
+      "Private services access",
+      "It connects your VPC to services run by Google or a third party, such as Cloud SQL. It is not the way to publish an API to chosen projects."
+     ]
+    ]
+   },
+   "ok": {
+    "label": "How partners are approved",
+    "options": [
+     [
+      "Consumer accept list of partner projects",
+      "The service attachment accepts connections only from the projects you list."
+     ],
+     [
+      "Automatically accept all connections",
+      "Any project that knows the service attachment's name could connect, with no approval."
+     ],
+     [
+      "Firewall rule for each partner's IP range",
+      "The API sees translated addresses from KnightMotives' own NAT subnet, so partner ranges cannot tell partners apart."
+     ]
+    ]
+   }
+  },
+  "takeaway": "One service, many outside networks, overlapping IPs: Private Service Connect.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/private-service-connect",
+   "https://docs.cloud.google.com/vpc/docs/about-vpc-hosted-services",
+   "https://docs.cloud.google.com/vpc/docs/manage-private-service-connect-services"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "gke-private",
+  "title": "Private GKE nodes",
+  "kind": "missed",
+  "refs": [
+   "net-031"
+  ],
+  "case": "Altostrat Media",
+  "added": "The private-node rule, the public registry and the CI system are added. The case does say that Altostrat runs on GKE and wants to modernize CI/CD.",
+  "scenario": "Altostrat's GKE nodes may have only internal IP addresses. They pull some images from a public registry that is not run by Google. Administrators and a CI system whose IP address keeps changing must reach the control plane without a bastion host. Access must be decided by IAM.",
+  "lanes": [
+   [
+    "Admins and CI system",
+    {
+     "s": "cp"
+    },
+    "GKE control plane"
+   ],
+   [
+    "GKE nodes",
+    {
+     "s": "nodes"
+    },
+    {
+     "s": "out"
+    },
+    "Public image registry"
+   ]
+  ],
+  "slots": {
+   "cp": {
+    "label": "Way in to the control plane",
+    "options": [
+     [
+      "DNS-based endpoint",
+      "It is reachable from any network that can reach Google Cloud APIs, and IAM decides who gets in. No bastion host or IP list is needed."
+     ],
+     [
+      "External IP endpoint with authorized networks",
+      "You would have to list the CI system's IP address, which keeps changing."
+     ],
+     [
+      "Internal IP endpoint only",
+      "Admins and CI outside the VPC would need a bastion host, VPN or similar to reach it."
+     ]
+    ]
+   },
+   "nodes": {
+    "label": "Node type",
+    "options": [
+     [
+      "Private nodes",
+      "They have only internal IP addresses, as the rule demands."
+     ],
+     [
+      "Public nodes with strict firewall rules",
+      "The nodes would still have external IP addresses."
+     ]
+    ]
+   },
+   "out": {
+    "label": "Way out to the registry",
+    "options": [
+     [
+      "Cloud NAT",
+      "Private nodes need it to start connections to the internet, such as pulls from a registry outside Google."
+     ],
+     [
+      "Private Google Access",
+      "It covers Google services such as Artifact Registry, but not a registry outside Google."
+     ],
+     [
+      "DNS-based endpoint",
+      "It is a way in to the control plane. It does not give nodes internet access."
+     ],
+     [
+      "VPC Network Peering",
+      "It connects VPC networks. A public registry is on the internet."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Private nodes: Cloud NAT for the way out, DNS-based endpoint for the way in.",
+  "sources": [
+   "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation",
+   "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/private-clusters",
+   "https://docs.cloud.google.com/nat/docs/gke-example"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "edge",
+  "title": "Video and website at the edge",
+  "kind": "missed",
+  "refs": [
+   "net-027",
+   "net-026",
+   "net-033"
+  ],
+  "case": "Altostrat Media",
+  "added": "The country block, the TLS rule and the website bucket are added. The case does describe a large audio and video library in Cloud Storage.",
+  "scenario": "Altostrat streams very large video files to a worldwide audience from Cloud Storage. Separately, its website serves static images from a Cloud Storage backend bucket behind a global external Application Load Balancer with Cloud CDN. For the website, visitors from two countries must be blocked even when the image is already cached, and clients must use TLS 1.3 or later.",
+  "lanes": [
+   [
+    "Viewers",
+    {
+     "s": "video"
+    },
+    "Video files in Cloud Storage"
+   ],
+   [
+    "Website visitors",
+    {
+     "s": "tls"
+    },
+    {
+     "s": "armor"
+    },
+    "Cloud CDN cache",
+    "Backend bucket"
+   ]
+  ],
+  "slots": {
+   "video": {
+    "label": "Video delivery",
+    "options": [
+     [
+      "Media CDN",
+      "It is built for high-throughput delivery such as streaming video and large downloads."
+     ],
+     [
+      "Cloud CDN",
+      "It caches general web content behind an Application Load Balancer. Google's product for large-scale video streaming is Media CDN."
+     ],
+     [
+      "Cloud Run with minimum instances",
+      "It runs containers. It is not a content delivery network."
+     ],
+     [
+      "External passthrough Network Load Balancer",
+      "It forwards connections and does not cache anything near viewers."
+     ]
+    ]
+   },
+   "tls": {
+    "label": "TLS rule for clients",
+    "options": [
+     [
+      "SSL policy: RESTRICTED profile, minimum TLS 1.3",
+      "A minimum of TLS 1.3 can be set only together with the RESTRICTED profile."
+     ],
+     [
+      "SSL policy: MODERN profile",
+      "It supports TLS 1.3 but cannot make it the minimum, so older clients could still connect."
+     ],
+     [
+      "No SSL policy",
+      "The default accepts TLS versions older than 1.3."
+     ]
+    ]
+   },
+   "armor": {
+    "label": "Country block",
+    "options": [
+     [
+      "Cloud Armor edge security policy on the backend bucket",
+      "It is checked before the Cloud CDN cache, so blocked countries do not get cached images either."
+     ],
+     [
+      "Cloud Armor backend security policy",
+      "It cannot be attached to a backend bucket. On a backend service with Cloud CDN, it is checked only on cache misses, so cached images would still be served."
+     ],
+     [
+      "Cloud Armor network edge security policy",
+      "It is for passthrough Network Load Balancers, protocol forwarding and VMs with public IPs."
+     ],
+     [
+      "VPC firewall rule",
+      "It filters traffic to VMs. A backend bucket and the CDN cache are not VMs."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Large video: Media CDN. Block before the cache: edge security policy.",
+  "sources": [
+   "https://docs.cloud.google.com/media-cdn/docs/overview",
+   "https://docs.cloud.google.com/armor/docs/security-policy-overview",
+   "https://docs.cloud.google.com/load-balancing/docs/ssl-policies-concepts"
+  ],
+  "type": "path",
+  "group": "Load balancing"
+ },
+ {
+  "id": "detect-capture",
+  "title": "Detect threats or copy packets",
+  "kind": "missed",
+  "refs": [
+   "net-021",
+   "net-022"
+  ],
+  "case": "Cymbal Retail",
+  "added": "Both security needs are added.",
+  "scenario": "Cymbal has two needs. First, it wants alerts about malware and intrusions in traffic between its VMs, without running any detection appliances of its own and without blocking traffic. Second, its forensics team owns a third-party appliance on Compute Engine VMs in us-east1 and needs full copies of the packets, payloads included, from web VMs in the same region.",
+  "lanes": [
+   [
+    "Traffic between VMs",
+    {
+     "s": "detect"
+    },
+    "Threat alerts"
+   ],
+   [
+    "Web VMs in us-east1",
+    {
+     "s": "copy"
+    },
+    {
+     "s": "collect"
+    },
+    "Cymbal's own appliance"
+   ]
+  ],
+  "slots": {
+   "detect": {
+    "label": "Managed detection",
+    "options": [
+     [
+      "Cloud IDS",
+      "It is a managed service that inspects mirrored traffic and raises alerts for intrusions and malware. It detects but does not block."
+     ],
+     [
+      "Packet Mirroring alone",
+      "It only copies packets. Cymbal would have to run its own tool to find threats in them."
+     ],
+     [
+      "VPC Flow Logs",
+      "They hold sampled connection metadata, not payloads or threat signatures."
+     ],
+     [
+      "Cloud Armor",
+      "It filters requests that arrive through load balancers. It does not inspect traffic between VMs."
+     ]
+    ]
+   },
+   "copy": {
+    "label": "Full packet copies",
+    "options": [
+     [
+      "Packet Mirroring policy",
+      "It copies whole packets, headers and payloads, from the chosen VMs to a collector."
+     ],
+     [
+      "VPC Flow Logs with 100% sampling",
+      "Even at full sampling, flow logs hold metadata and no payloads."
+     ],
+     [
+      "Connectivity Tests",
+      "They check whether a path works. They do not capture traffic."
+     ]
+    ]
+   },
+   "collect": {
+    "label": "Collector in front of the appliance",
+    "options": [
+     [
+      "Internal passthrough Network Load Balancer in us-east1",
+      "Mirrored traffic goes to this kind of load balancer, in the same region as the mirrored VMs."
+     ],
+     [
+      "Global external Application Load Balancer",
+      "It takes HTTP(S) requests from clients. It cannot be a Packet Mirroring collector."
+     ],
+     [
+      "Pub/Sub topic",
+      "It carries messages that applications publish. It is not a destination for mirrored packets."
+     ]
+    ]
+   }
+  },
+  "takeaway": "No appliance of your own: Cloud IDS. Your own appliance: Packet Mirroring.",
+  "sources": [
+   "https://docs.cloud.google.com/intrusion-detection-system/docs/overview",
+   "https://docs.cloud.google.com/vpc/docs/packet-mirroring",
+   "https://docs.cloud.google.com/vpc/docs/flow-logs"
+  ],
+  "type": "path",
+  "group": "Network security"
+ },
+ {
+  "id": "ncc",
+  "title": "Plants talk over Google's network",
+  "kind": "missed",
+  "refs": [
+   "cs-km-005"
+  ],
+  "case": "KnightMotives Automotive",
+  "added": "The two plants' connection types are added. The case does ask for better connectivity between plants and headquarters.",
+  "scenario": "One KnightMotives plant connects to Google Cloud with HA VPN. Another plant uses a third-party SD-WAN, whose two router VMs run in the same KnightMotives VPC that the VPN connects to. The plants attach in different regions, and both regions support traffic between sites. KnightMotives wants the plants to exchange traffic over Google's network, managed from one place.",
+  "lanes": [
+   [
+    "Plant with HA VPN",
+    {
+     "s": "hub"
+    },
+    {
+     "s": "xfer"
+    },
+    {
+     "s": "sdwan"
+    },
+    "Plant with SD-WAN"
+   ]
+  ],
+  "slots": {
+   "hub": {
+    "label": "Central point",
+    "options": [
+     [
+      "Network Connectivity Center hub",
+      "It connects sites as spokes of one hub, and you manage them in one place."
+     ],
+     [
+      "VPC Network Peering",
+      "It connects VPC networks to each other. It cannot attach a plant."
+     ],
+     [
+      "VPN tunnels between every pair of plants",
+      "Each tunnel is managed separately, and traffic runs between the plants instead of over Google's network."
+     ],
+     [
+      "Shared VPC",
+      "It shares subnets with other projects in the organization. It does not link on-premises sites."
+     ]
+    ]
+   },
+   "xfer": {
+    "label": "Setting that lets the plants exchange traffic",
+    "options": [
+     [
+      "Site-to-site data transfer on both spokes",
+      "It lets Google's network carry traffic between the sites that are attached to the hub."
+     ],
+     [
+      "Private Google Access on the subnets",
+      "It gives VMs access to Google APIs, not sites access to each other."
+     ],
+     [
+      "Global dynamic routing alone",
+      "It is needed as well, because the plants attach in different regions. By itself it does not turn on transfer between sites. The setting on each spoke does."
+     ]
+    ]
+   },
+   "sdwan": {
+    "label": "How the SD-WAN plant attaches",
+    "options": [
+     [
+      "Router appliance spoke",
+      "A third-party router VM that exchanges routes with Cloud Router is attached as a router appliance spoke."
+     ],
+     [
+      "VPC spoke",
+      "It attaches a VPC network, not a site behind an SD-WAN router."
+     ],
+     [
+      "VLAN attachment spoke",
+      "It is for Cloud Interconnect. This plant has no Interconnect."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Many sites, one hub, Google's network in between: Network Connectivity Center.",
+  "sources": [
+   "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview",
+   "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/ra-overview",
+   "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/data-transfer"
+  ],
+  "type": "path",
+  "group": "Hybrid and multicloud"
+ },
+ {
+  "id": "ha-vpn",
+  "title": "HA VPN with the 99.99% SLA",
+  "kind": "missed",
+  "refs": [
+   "hyb-005",
+   "fu2-007"
+  ],
+  "case": "Altostrat Media",
+  "added": "The VPN, the regions and the SLA are added. The case does ask for secure hybrid connectivity.",
+  "scenario": "Altostrat connects its on-premises ingestion site to Google Cloud over the internet and needs the 99.99% availability SLA. The on-premises VPN device has two external interfaces and supports BGP. The gateway is in us-central1. VMs in us-central1 and in europe-west1, all in one VPC, must reach the site through this one gateway.",
+  "lanes": [
+   [
+    "Ingestion site",
+    {
+     "s": "gw"
+    },
+    {
+     "s": "tun"
+    },
+    {
+     "s": "bgp"
+    },
+    {
+     "s": "mode"
+    },
+    "VMs in both regions"
+   ]
+  ],
+  "slots": {
+   "gw": {
+    "label": "Gateway",
+    "options": [
+     [
+      "HA VPN gateway",
+      "It has two interfaces and offers a 99.99% SLA when both are used in a supported topology."
+     ],
+     [
+      "Classic VPN gateway",
+      "It does not offer a 99.99% SLA."
+     ]
+    ]
+   },
+   "tun": {
+    "label": "Tunnels",
+    "options": [
+     [
+      "One from each gateway interface, to separate device interfaces",
+      "The SLA needs a tunnel on both interfaces of the HA VPN gateway."
+     ],
+     [
+      "Two from interface 0",
+      "They all depend on one interface, so the setup does not qualify for the SLA."
+     ],
+     [
+      "One from interface 0",
+      "A single tunnel gives no redundancy, so there is no 99.99% SLA."
+     ]
+    ]
+   },
+   "bgp": {
+    "label": "Routing",
+    "options": [
+     [
+      "BGP sessions on a Cloud Router in us-central1",
+      "HA VPN needs dynamic routing, and the Cloud Router must be in the gateway's region."
+     ],
+     [
+      "Static routes to each tunnel",
+      "HA VPN tunnels cannot use static routing."
+     ],
+     [
+      "BGP sessions on a Cloud Router in europe-west1",
+      "The Cloud Router must be in the same region as the VPN gateway, us-central1."
+     ]
+    ]
+   },
+   "mode": {
+    "label": "VPC dynamic routing mode",
+    "options": [
+     [
+      "Global",
+      "The Cloud Router then shares routes for subnets in all regions, and VMs in all regions can use the routes it learns."
+     ],
+     [
+      "Regional",
+      "Only us-central1 would use the learned routes, so VMs in europe-west1 could not reach the site."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Two interfaces, BGP, and global routing mode when other regions share the gateway.",
+  "sources": [
+   "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies",
+   "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview",
+   "https://docs.cloud.google.com/vpc/docs/vpc"
+  ],
+  "type": "path",
+  "group": "Hybrid and multicloud"
+ },
+ {
+  "id": "gke-front",
+  "title": "Two-region web front end",
+  "kind": "missed",
+  "refs": [
+   "comp-003",
+   "net-035"
+  ],
+  "case": "EHR Healthcare",
+  "added": "GKE and the two regions are added. The case does ask for 99.9% availability, lower latency and container-based applications.",
+  "scenario": "EHR runs its customer web application on GKE in two regions. Customers in several countries need one IP address that sends them to a nearby healthy region. If a region fails, traffic must move to the other one. Inside each region, both the nodes and the control plane must survive the loss of a zone.",
+  "lanes": [
+   [
+    "Customers",
+    {
+     "s": "lb"
+    },
+    {
+     "s": "make"
+    },
+    {
+     "s": "cluster"
+    },
+    "Web application pods"
+   ]
+  ],
+  "slots": {
+   "lb": {
+    "label": "Way in",
+    "options": [
+     [
+      "Global external Application Load Balancer",
+      "One anycast IP address sends each customer to a nearby healthy region, and traffic moves if a region fails."
+     ],
+     [
+      "Regional external Application Load Balancer",
+      "It lives in one region. If that region fails, the front end fails with it."
+     ],
+     [
+      "Internal passthrough Network Load Balancer",
+      "It has a private IP address, so customers on the internet cannot reach it."
+     ]
+    ]
+   },
+   "make": {
+    "label": "How the clusters attach to it",
+    "options": [
+     [
+      "Multi-cluster Gateway on a GKE fleet",
+      "One Gateway sets up one load balancer with backends in both clusters."
+     ],
+     [
+      "A separate single-cluster Gateway in each cluster",
+      "Each would create its own load balancer with its own IP address, instead of one for both regions."
+     ],
+     [
+      "A Service of type LoadBalancer in each cluster",
+      "Each one creates a regional Layer 4 load balancer with its own IP address."
+     ]
+    ]
+   },
+   "cluster": {
+    "label": "Cluster type in each region",
+    "options": [
+     [
+      "Regional cluster",
+      "It runs copies of the control plane and the nodes in several zones."
+     ],
+     [
+      "Zonal cluster with node autoscaling",
+      "The control plane and nodes are in one zone. Autoscaling does not change that."
+     ],
+     [
+      "Multi-zonal cluster",
+      "Its nodes are in several zones, but it has a single control plane in one zone."
+     ]
+    ]
+   }
+  },
+  "takeaway": "One region down: global load balancer. One zone down: regional cluster or regional MIG.",
+  "sources": [
+   "https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer",
+   "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/multi-cluster-gateways",
+   "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/types-of-clusters"
+  ],
+  "type": "path",
+  "group": "Load balancing"
+ },
+ {
+  "id": "links",
+  "title": "Pick the link for each site",
+  "kind": "unseen",
+  "refs": [
+   "hyb-003",
+   "hyb-004",
+   "hyb-008"
+  ],
+  "case": "KnightMotives Automotive",
+  "added": "The bandwidth numbers, AWS and the site details are added. The case does mention other major cloud platforms.",
+  "scenario": "KnightMotives needs private links that do not cross the internet, from three places to its Google Cloud VPC. Headquarters needs 200 Gbps and has its own router in a colocation facility where Google is present. A rural plant needs 2 Gbps and cannot reach such a facility, but its telecom provider is a Google partner. A simulation platform on AWS needs 20 Gbps over a physical link that Google provisions between the two clouds.",
+  "lanes": [
+   [
+    "Headquarters, 200 Gbps",
+    {
+     "s": "hq"
+    },
+    "VPC"
+   ],
+   [
+    "Rural plant, 2 Gbps",
+    {
+     "s": "plant"
+    },
+    "VPC"
+   ],
+   [
+    "AWS, 20 Gbps",
+    {
+     "s": "aws"
+    },
+    "VPC"
+   ]
+  ],
+  "slots": {
+   "hq": {
+    "label": "Headquarters",
+    "options": [
+     [
+      "Dedicated Interconnect",
+      "KnightMotives' router connects directly to Google in the same facility, with 10, 100 or 400-Gbps circuits."
+     ],
+     [
+      "Partner Interconnect",
+      "It goes through a service provider, which headquarters does not need. One VLAN attachment also carries far less than 200 Gbps."
+     ],
+     [
+      "HA VPN",
+      "It crosses the internet, and each tunnel carries only a few Gbps."
+     ],
+     [
+      "Direct Peering",
+      "It reaches Google's public services. It does not give private access to a VPC."
+     ]
+    ]
+   },
+   "plant": {
+    "label": "Rural plant",
+    "options": [
+     [
+      "Partner Interconnect",
+      "A service provider brings the connection to the plant, in sizes that include 2 Gbps."
+     ],
+     [
+      "Dedicated Interconnect",
+      "You must meet Google in a colocation facility, and the smallest circuit is 10 Gbps."
+     ],
+     [
+      "Cross-Cloud Interconnect",
+      "It links Google Cloud to another cloud provider, not to a plant."
+     ],
+     [
+      "HA VPN",
+      "It could carry 2 Gbps, but it crosses the internet."
+     ]
+    ]
+   },
+   "aws": {
+    "label": "AWS",
+    "options": [
+     [
+      "Cross-Cloud Interconnect",
+      "Google provisions a dedicated physical connection between its network and the other cloud."
+     ],
+     [
+      "VPC Network Peering",
+      "It connects Google Cloud VPC networks only, not an AWS network."
+     ],
+     [
+      "Dedicated Interconnect",
+      "It links your own on-premises router to Google. You would have to build the AWS side yourself."
+     ],
+     [
+      "HA VPN",
+      "It crosses the internet, and 20 Gbps would need many tunnels."
+     ]
+    ]
+   }
+  },
+  "takeaway": "In the facility: Dedicated. Through a provider: Partner. Another cloud: Cross-Cloud.",
+  "sources": [
+   "https://docs.cloud.google.com/network-connectivity/docs/how-to/choose-product",
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/partner-overview",
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/cci-overview"
+  ],
+  "type": "path",
+  "group": "Hybrid and multicloud"
+ },
+ {
+  "id": "hybrid-nat",
+  "title": "Overlapping ranges after a merger",
+  "kind": "unseen",
+  "refs": [
+   "fu2-006"
+  ],
+  "case": "Cymbal Retail",
+  "added": "The acquisition, the data center, the stock system and the IP ranges are added. The case does describe integrations with on-premises systems.",
+  "scenario": "Cymbal buys a startup whose VPC uses 10.10.0.0/16. Cymbal's data center uses the same range for its offices. The startup's VMs must open connections to a stock system in the data center at 10.80.4.0/24, a range that exists only there. HA VPN connects the two networks. Renumbering would take six months.",
+  "lanes": [
+   [
+    "Startup VM (10.10.x.x)",
+    {
+     "s": "nat"
+    },
+    {
+     "s": "sub"
+    },
+    "HA VPN",
+    {
+     "s": "adv"
+    },
+    "Stock system (10.80.4.x)"
+   ]
+  ],
+  "slots": {
+   "nat": {
+    "label": "Address translation",
+    "options": [
+     [
+      "Hybrid NAT",
+      "This type of Private NAT translates VM addresses for traffic to a network connected by Cloud VPN or Cloud Interconnect."
+     ],
+     [
+      "Public NAT",
+      "It translates to external IP addresses for the internet, not for a private data center."
+     ],
+     [
+      "VPC Network Peering",
+      "It does not translate addresses, and it connects VPC networks, not a data center."
+     ]
+    ]
+   },
+   "sub": {
+    "label": "Where the new source addresses come from",
+    "options": [
+     [
+      "A subnet with purpose PRIVATE_NAT, in an unused range",
+      "Private NAT takes its addresses from this kind of subnet. The range must not overlap with either network, and Cloud Router must advertise it to the data center so that replies can return."
+     ],
+     [
+      "The VMs' existing 10.10.0.0/16 subnet",
+      "The data center would see addresses that also exist in its offices, so replies would go to the wrong place."
+     ],
+     [
+      "Two reserved external IP addresses",
+      "They are for Public NAT. Private NAT uses internal addresses."
+     ]
+    ]
+   },
+   "adv": {
+    "label": "Routes the data center advertises",
+    "options": [
+     [
+      "Only ranges that do not overlap, such as 10.80.4.0/24",
+      "The VPC then has a clear route to the stock system and no conflict with its own subnet."
+     ],
+     [
+      "All of its ranges, including 10.10.0.0/16",
+      "Google says not to advertise overlapping ranges. The VPC's own subnet route would be used for 10.10.0.0/16 anyway."
+     ],
+     [
+      "None, because NAT replaces routing",
+      "NAT changes the source address. The VPC still needs a route to 10.80.4.0/24."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Overlapping ranges and no time to renumber: Hybrid NAT, with the NAT range advertised back to the data center.",
+  "sources": [
+   "https://docs.cloud.google.com/nat/docs/about-hybrid-nat",
+   "https://docs.cloud.google.com/nat/docs/private-nat"
+  ],
+  "type": "path",
+  "group": "Hybrid and multicloud"
+ },
+ {
+  "id": "dns-in",
+  "title": "On-premises looks up a cloud name",
+  "kind": "unseen",
+  "refs": [
+   "net-016"
+  ],
+  "case": "Altostrat Media",
+  "added": "The domain name and the HA VPN are added. The case does describe on-premises systems for ingestion and archiving.",
+  "scenario": "Altostrat's on-premises ingestion servers must resolve media.gcp.example.com, a name in a Cloud DNS private zone. HA VPN already connects the site to the VPC.",
+  "lanes": [
+   [
+    "Ingestion server",
+    "On-premises DNS server",
+    {
+     "s": "fwd"
+    },
+    {
+     "s": "pol"
+    },
+    "Cloud DNS private zone"
+   ]
+  ],
+  "slots": {
+   "fwd": {
+    "label": "On-premises DNS forwards gcp.example.com to",
+    "options": [
+     [
+      "The inbound forwarder IP addresses in the VPC",
+      "Cloud DNS creates these internal addresses, and on-premises reaches them through HA VPN."
+     ],
+     [
+      "169.254.169.254",
+      "This is the metadata server address, which works only from inside a VM."
+     ],
+     [
+      "Google Public DNS (8.8.8.8)",
+      "It answers for public names only. It cannot see a private zone."
+     ]
+    ]
+   },
+   "pol": {
+    "label": "In the VPC",
+    "options": [
+     [
+      "Inbound server policy",
+      "It creates the entry points that let on-premises systems send queries to Cloud DNS."
+     ],
+     [
+      "Outbound forwarding zone",
+      "It works in the other direction: VMs ask on-premises DNS servers."
+     ],
+     [
+      "DNS peering zone",
+      "It lets one VPC network use the DNS of another. It does not accept queries from on-premises."
+     ],
+     [
+      "Private Google Access",
+      "It gives VMs a path to Google APIs. It does not answer DNS queries from on-premises."
+     ]
+    ]
+   }
+  },
+  "takeaway": "On-premises asks Google: inbound policy. Google asks on-premises: forwarding zone.",
+  "sources": [
+   "https://docs.cloud.google.com/dns/docs/policies",
+   "https://docs.cloud.google.com/dns/docs/server-policies-overview",
+   "https://docs.cloud.google.com/dns/docs/best-practices"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "sql-onprem",
+  "title": "On-premises to Cloud SQL, private IP",
+  "kind": "new",
+  "refs": [],
+  "case": "EHR Healthcare",
+  "added": "Cloud SQL, the HA VPN and the fault are added. The case does list MySQL and SQL Server databases.",
+  "scenario": "EHR moved a MySQL database to Cloud SQL with a private IP address, using private services access. VMs in the VPC can connect. On-premises applications, connected to the same VPC by HA VPN, cannot. Cloud Router uses its default advertisements. Fix the route in both directions.",
+  "lanes": [
+   [
+    "On-premises application",
+    {
+     "s": "adv"
+    },
+    "HA VPN and VPC",
+    {
+     "s": "peer"
+    },
+    "Cloud SQL (private IP)"
+   ]
+  ],
+  "slots": {
+   "adv": {
+    "label": "So on-premises can find Cloud SQL",
+    "options": [
+     [
+      "Cloud Router advertises the allocated range as a custom route",
+      "Cloud SQL's address is in the range allocated for private services access. It is not one of the VPC's subnets, so it is not advertised by default."
+     ],
+     [
+      "Nothing, the default advertisements cover it",
+      "The default covers the VPC's own subnets. Cloud SQL is in Google's network, reached through a peering connection."
+     ],
+     [
+      "Cloud NAT on the Cloud Router",
+      "It gives resources without external IPs a way out to the internet. It does not advertise routes to on-premises."
+     ]
+    ]
+   },
+   "peer": {
+    "label": "So Cloud SQL can find on-premises",
+    "options": [
+     [
+      "Your VPC exports custom routes over the private services access peering",
+      "Google's side of the peering then learns the on-premises routes, so replies can go back."
+     ],
+     [
+      "Your VPC imports custom routes over the private services access peering",
+      "It brings routes into your VPC. Cloud SQL's network needs your on-premises routes, which is an export."
+     ],
+     [
+      "Private Google Access on the VPC's subnets",
+      "It is for VMs that call Google APIs. It does not change the peering's routes."
+     ],
+     [
+      "Add on-premises ranges to authorized networks",
+      "Authorized networks do not create a route, so replies would still have no way back."
+     ]
+    ]
+   }
+  },
+  "takeaway": "On-premises to a peered Google service: advertise the allocated range, export custom routes. Newer Cloud SQL guidance prefers Private Service Connect, which avoids this peering.",
+  "sources": [
+   "https://docs.cloud.google.com/sql/docs/mysql/configure-private-ip",
+   "https://docs.cloud.google.com/sql/docs/mysql/private-ip",
+   "https://docs.cloud.google.com/vpc/docs/configure-private-services-access"
+  ],
+  "type": "path",
+  "group": "Private access and DNS"
+ },
+ {
+  "id": "internal-alb",
+  "title": "Internal web tier to API tier",
+  "kind": "new",
+  "refs": [],
+  "case": "Cymbal Retail",
+  "added": "The web and API VMs, the instance groups and the path rules are added.",
+  "scenario": "Cymbal's web VMs call its internal APIs over HTTP in one region. Requests to /catalog and /orders must go to different managed instance groups. The APIs must not be reachable from the internet. The VPC blocks all incoming traffic unless a firewall rule allows it.",
+  "lanes": [
+   [
+    "Web VMs",
+    {
+     "s": "lb"
+    },
+    {
+     "s": "sub"
+    },
+    {
+     "s": "fw"
+    },
+    "API instance groups"
+   ]
+  ],
+  "slots": {
+   "lb": {
+    "label": "Load balancer",
+    "options": [
+     [
+      "Regional internal Application Load Balancer",
+      "It has an internal IP address and works at Layer 7, so it can route by URL path."
+     ],
+     [
+      "Internal passthrough Network Load Balancer",
+      "It is internal, but it works at Layer 4 and cannot see the URL path."
+     ],
+     [
+      "Global external Application Load Balancer",
+      "It can route by path, but it is reachable from the internet."
+     ]
+    ]
+   },
+   "sub": {
+    "label": "What the VPC needs for it in that region",
+    "options": [
+     [
+      "A proxy-only subnet",
+      "This load balancer uses Envoy proxies that take their addresses from a proxy-only subnet in the region."
+     ],
+     [
+      "A subnet with purpose PRIVATE_NAT",
+      "It supplies addresses for Private NAT, not for load balancer proxies."
+     ],
+     [
+      "A Serverless VPC Access connector",
+      "It connects serverless services to a VPC. No serverless service is involved here."
+     ]
+    ]
+   },
+   "fw": {
+    "label": "Firewall on the API VMs allows",
+    "options": [
+     [
+      "Health-check ranges and the proxy-only subnet",
+      "The VMs receive health checks from Google's ranges and requests from the proxies. Both must be allowed."
+     ],
+     [
+      "Health-check ranges only",
+      "The VMs would look healthy, but the requests from the proxies would be blocked."
+     ],
+     [
+      "The web VMs' subnet only",
+      "The API VMs see the proxies' addresses, not the web VMs' addresses, and health checks would fail."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Internal and by URL path: internal Application Load Balancer, proxy-only subnet, two firewall sources.",
+  "sources": [
+   "https://docs.cloud.google.com/load-balancing/docs/l7-internal",
+   "https://docs.cloud.google.com/load-balancing/docs/proxy-only-subnets",
+   "https://docs.cloud.google.com/load-balancing/docs/l7-internal/setting-up-l7-internal"
+  ],
+  "type": "path",
+  "group": "Load balancing"
+ },
+ {
+  "id": "fw-trace",
+  "type": "sort",
+  "group": "Rules and routes",
+  "title": "Which packets get in?",
+  "case": null,
+  "added": "",
+  "scenario": "A VM named app has these firewall rules, with the default evaluation order. All rules apply to app. Decide what happens to each packet.",
+  "table": {
+   "cols": [
+    "Where",
+    "Priority",
+    "Rule"
+   ],
+   "rows": [
+    [
+     "Organization policy",
+     "50",
+     "Allow ingress tcp:22 from 35.235.240.0/20"
+    ],
+    [
+     "Organization policy",
+     "100",
+     "Deny ingress tcp:22 from 0.0.0.0/0"
+    ],
+    [
+     "Organization policy",
+     "200",
+     "Go to next: ingress tcp:443 from 0.0.0.0/0"
+    ],
+    [
+     "VPC firewall rule",
+     "900",
+     "Deny ingress tcp:8080 from 10.20.0.0/16"
+    ],
+    [
+     "VPC firewall rule",
+     "1000",
+     "Allow ingress tcp:8080 from 10.0.0.0/8"
+    ],
+    [
+     "VPC firewall rule",
+     "1000",
+     "Allow ingress tcp:22 from 10.0.0.0/8"
+    ]
+   ]
+  },
+  "buckets": [
+   "Allowed",
+   "Denied"
+  ],
+  "cards": [
+   [
+    "SSH to app from 35.235.240.10 (IAP)",
+    0,
+    "The organization policy is checked first, and its rule 50 comes before rule 100."
+   ],
+   [
+    "SSH to app from 10.1.2.3",
+    1,
+    "Rule 100 in the organization policy denies it. The VPC rule that allows it is never checked."
+   ],
+   [
+    "Port 8080 on app from 10.20.5.5",
+    1,
+    "Both VPC rules match. Priority 900 is a lower number than 1000, so the deny wins."
+   ],
+   [
+    "Port 8080 on app from 10.30.1.1",
+    0,
+    "Only the allow rule with priority 1000 matches this address."
+   ],
+   [
+    "Port 443 on app from 203.0.113.9",
+    1,
+    "Go to next only passes the decision on. No later rule allows it, so the implied ingress deny applies."
+   ],
+   [
+    "The return traffic when app opens a connection to 203.0.113.50 on port 443",
+    0,
+    "Egress is allowed by the implied rule, and firewall rules are stateful, so the reply is let back in."
+   ]
+  ],
+  "takeaway": "Organization, then folders, then VPC rules. Within a level, the lowest number wins.",
+  "sources": [
+   "https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order",
+   "https://docs.cloud.google.com/firewall/docs/firewalls"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "route-trace",
+  "type": "sort",
+  "group": "Rules and routes",
+  "title": "Which way does the packet go?",
+  "case": null,
+  "added": "",
+  "scenario": "A VM sends packets to these addresses. All routes below apply to the VM, and all next hops are healthy. There are no policy-based routes. Pick the next hop for each packet.",
+  "table": {
+   "cols": [
+    "Destination",
+    "Type",
+    "Priority",
+    "Next hop"
+   ],
+   "rows": [
+    [
+     "10.10.0.0/20",
+     "Subnet",
+     "n/a",
+     "VPC subnet"
+    ],
+    [
+     "10.50.7.0/24",
+     "Static",
+     "2000",
+     "Appliance VM"
+    ],
+    [
+     "10.50.0.0/16",
+     "Dynamic",
+     "100",
+     "Interconnect"
+    ],
+    [
+     "10.60.0.0/16",
+     "Dynamic",
+     "100",
+     "Interconnect"
+    ],
+    [
+     "10.60.0.0/16",
+     "Dynamic",
+     "200",
+     "VPN"
+    ],
+    [
+     "10.0.0.0/8",
+     "Dynamic",
+     "100",
+     "VPN"
+    ],
+    [
+     "0.0.0.0/0",
+     "Static",
+     "1000",
+     "Internet gateway"
+    ]
+   ]
+  },
+  "buckets": [
+   "VPC subnet",
+   "Appliance VM",
+   "Interconnect",
+   "VPN",
+   "Internet gateway"
+  ],
+  "cards": [
+   [
+    "10.10.3.4",
+    0,
+    "A matching subnet route is used before static and dynamic routes are considered."
+   ],
+   [
+    "10.50.7.9",
+    1,
+    "The /24 is more specific than the /16. That matters before priority does, so 2000 still wins."
+   ],
+   [
+    "10.50.8.1",
+    2,
+    "The /24 does not include this address. The most specific match is 10.50.0.0/16."
+   ],
+   [
+    "10.60.1.1",
+    2,
+    "Two routes have the same destination, so priority decides. 100 beats 200."
+   ],
+   [
+    "10.99.1.1",
+    3,
+    "Only 10.0.0.0/8 and the default route match, and the /8 is more specific."
+   ],
+   [
+    "8.8.8.8",
+    4,
+    "Only the default route matches."
+   ]
+  ],
+  "takeaway": "Most specific destination first. Priority only breaks ties between equal destinations.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/routes"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "reach",
+  "type": "sort",
+  "group": "Rules and routes",
+  "title": "Who can reach whom?",
+  "case": "EHR Healthcare",
+  "added": "The network layout is added.",
+  "scenario": "VPC A and VPC B are each peered with a hub VPC. The hub connects to EHR's data center with HA VPN. No IP ranges overlap. Peering and Cloud Router use their default settings unless a card says otherwise, and firewalls allow the traffic.",
+  "buckets": [
+   "Works",
+   "Does not work"
+  ],
+  "cards": [
+   [
+    "A VM in A connects to a VM in the hub",
+    0,
+    "Peered networks exchange their subnet routes automatically."
+   ],
+   [
+    "A VM in A connects to a VM in B, through the hub",
+    1,
+    "VPC Network Peering is not transitive. A and B are not peered with each other."
+   ],
+   [
+    "A VM in A connects to the data center",
+    1,
+    "By default the hub does not export its VPN routes over peering, and Cloud Router does not advertise A's ranges."
+   ],
+   [
+    "A VM in A connects to the data center, after the hub exports custom routes, A imports them, and Cloud Router advertises A's ranges",
+    0,
+    "Now A knows the way to the data center, and the data center knows the way back to A."
+   ],
+   [
+    "A VM in A connects to an internal passthrough load balancer in the hub, same region",
+    0,
+    "Clients in a peered network can reach internal passthrough load balancers."
+   ],
+   [
+    "A VM in A connects to a VM in B, after A and B join one Network Connectivity Center hub (mesh)",
+    0,
+    "VPC spokes in a mesh exchange subnet routes, so they can all reach each other."
+   ]
+  ],
+  "takeaway": "Peering joins two networks and stops there. For any-to-any, use Network Connectivity Center.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/vpc-peering",
+   "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "fw-order",
+  "type": "order",
+  "group": "Rules and routes",
+  "title": "Firewall evaluation order",
+  "case": null,
+  "added": "",
+  "scenario": "A packet arrives at a VM. The VPC uses the default evaluation order. No rule matches the packet until the last step. Put these six steps in the order Google Cloud checks them. Google's own system policies, which you cannot edit, are left out.",
+  "steps": [
+   [
+    "Hierarchical firewall policy on the organization",
+    "The hierarchy is checked from the top down, so the organization comes first."
+   ],
+   [
+    "Hierarchical firewall policy on the folder",
+    "Folders come after the organization."
+   ],
+   [
+    "VPC firewall rules",
+    "With the default order, VPC firewall rules are checked before network firewall policies."
+   ],
+   [
+    "Global network firewall policy",
+    "It comes after VPC firewall rules by default. The BEFORE_CLASSIC_FIREWALL setting swaps that."
+   ],
+   [
+    "Regional network firewall policy",
+    "It follows the global network firewall policy."
+   ],
+   [
+    "Implied rules",
+    "If nothing has matched, ingress is denied and egress is allowed."
+   ]
+  ],
+  "takeaway": "Hierarchy, VPC rules, global policy, regional policy, implied rules. Google's regional system policies run between the hierarchy and the VPC rules.",
+  "sources": [
+   "https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "scope",
+  "type": "sort",
+  "group": "VPC design",
+  "title": "Global, regional or zonal?",
+  "case": null,
+  "added": "",
+  "scenario": "Sort each resource by how far it reaches.",
+  "buckets": [
+   "Global",
+   "Regional",
+   "Zonal"
+  ],
+  "cards": [
+   [
+    "VPC network",
+    0,
+    "One VPC network spans all regions."
+   ],
+   [
+    "Subnet",
+    1,
+    "A subnet belongs to one region and covers all of its zones."
+   ],
+   [
+    "VPC firewall rule",
+    0,
+    "It is defined for the whole VPC network, not for a region."
+   ],
+   [
+    "Cloud Router",
+    1,
+    "Each Cloud Router is created in one region."
+   ],
+   [
+    "Cloud NAT gateway",
+    1,
+    "It serves subnets in its own region. Other regions need their own gateway."
+   ],
+   [
+    "HA VPN gateway",
+    1,
+    "The gateway is regional. Global dynamic routing lets other regions use it."
+   ],
+   [
+    "Compute Engine VM",
+    2,
+    "A VM runs in one zone."
+   ],
+   [
+    "Cloud IDS endpoint",
+    2,
+    "An IDS endpoint is a zonal resource."
+   ]
+  ],
+  "takeaway": "The VPC is global. Subnets, routers, NAT and VPN gateways are regional.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/vpc",
+   "https://docs.cloud.google.com/compute/docs/regions-zones/global-regional-zonal-resources",
+   "https://docs.cloud.google.com/intrusion-detection-system/docs/overview"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "vpc-connect",
+  "type": "sort",
+  "group": "VPC design",
+  "title": "How should these networks connect?",
+  "case": "Cymbal Retail",
+  "added": "All the situations are added.",
+  "scenario": "Pick the best fit for each situation at Cymbal.",
+  "buckets": [
+   "Shared VPC",
+   "VPC Network Peering",
+   "Network Connectivity Center",
+   "Private Service Connect"
+  ],
+  "cards": [
+   [
+    "One network team controls subnets and firewall rules. Twenty project teams in the organization run VMs in those subnets.",
+    0,
+    "The host project holds the network, and service projects use its subnets."
+   ],
+   [
+    "Two VPCs in different organizations need private access between all their VMs. Ranges do not overlap, and no other network is involved.",
+    1,
+    "Peering works across organizations and is the simplest way to join exactly two networks. A hub pays off when more networks join."
+   ],
+   [
+    "Sixty VPCs and several on-premises sites must all reach each other.",
+    2,
+    "A hub connects VPC spokes and hybrid spokes, any to any. Peering is not transitive."
+   ],
+   [
+    "Cymbal calls one API in a supplier's VPC. Both sides use 10.0.0.0/16.",
+    3,
+    "Only the service is exposed, through an internal IP on Cymbal's side, so overlapping ranges do not matter."
+   ],
+   [
+    "VMs reach Google APIs through an internal IP address that Cymbal chooses.",
+    3,
+    "A Private Service Connect endpoint for Google APIs does this."
+   ],
+   [
+    "A new project's team may use one existing subnet of the central network and nothing else there.",
+    0,
+    "In Shared VPC you can grant use of a single subnet."
+   ]
+  ],
+  "takeaway": "One network: Shared VPC. Two: peering. Many: Network Connectivity Center. One service: Private Service Connect.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/shared-vpc",
+   "https://docs.cloud.google.com/vpc/docs/vpc-peering",
+   "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview",
+   "https://docs.cloud.google.com/vpc/docs/private-service-connect"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "shared-roles",
+  "type": "sort",
+  "group": "VPC design",
+  "title": "Shared VPC: smallest role that works",
+  "case": "Cymbal Retail",
+  "added": "The teams and Shared VPC are added.",
+  "scenario": "Cymbal uses Shared VPC. Give each team the smallest network role that covers its job.",
+  "buckets": [
+   "Compute Network User on one subnet",
+   "Compute Network Admin",
+   "Compute Security Admin",
+   "Compute Shared VPC Admin",
+   "Compute Network Viewer"
+  ],
+  "cards": [
+   [
+    "The web team creates VMs in its own service project, in the shared web subnet. It already has the VM roles in that project.",
+    0,
+    "It only needs to use that subnet. Granting the role on the whole host project would open every subnet."
+   ],
+   [
+    "The network team creates subnets, routes and Cloud Routers in the host project.",
+    1,
+    "This role manages network resources, except firewall rules and SSL certificates."
+   ],
+   [
+    "The security team manages firewall rules and SSL certificates.",
+    2,
+    "Network Admin can only view firewall rules and certificates. This role can change them."
+   ],
+   [
+    "The platform team enables host projects and attaches service projects.",
+    3,
+    "Setting up Shared VPC needs this role on the organization or a folder."
+   ],
+   [
+    "Auditors look at network settings and change nothing.",
+    4,
+    "It gives read-only access to network resources."
+   ]
+  ],
+  "takeaway": "Network Admin does not manage firewall rules. Security Admin does.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/shared-vpc",
+   "https://docs.cloud.google.com/compute/docs/access/iam"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "private-access",
+  "type": "sort",
+  "group": "VPC design",
+  "title": "Private access: which feature?",
+  "case": null,
+  "added": "",
+  "scenario": "Everything here has only internal IP addresses. Match each need to the feature that is made for it.",
+  "buckets": [
+   "Private Google Access",
+   "Private services access",
+   "Private Service Connect",
+   "Cloud NAT",
+   "Direct VPC egress"
+  ],
+  "cards": [
+   [
+    "A VM reads objects from Cloud Storage, using one setting on its subnet.",
+    0,
+    "It is a subnet setting that lets VMs without external IPs reach Google APIs."
+   ],
+   [
+    "Cloud SQL gets a private IP from a range that you allocate, over a peering connection with Google's network.",
+    1,
+    "An allocated range plus a peering connection is how private services access works."
+   ],
+   [
+    "Your VPC gets one internal IP address that leads to a partner company's published service.",
+    2,
+    "An endpoint connects to the partner's service attachment."
+   ],
+   [
+    "A VM downloads updates from a public website that is not run by Google.",
+    3,
+    "It gives outbound internet access without an external IP on the VM."
+   ],
+   [
+    "A Cloud Run service calls a VM on its internal IP address, with no connector.",
+    4,
+    "It connects Cloud Run straight to a VPC subnet."
+   ]
+  ],
+  "takeaway": "Google APIs, managed databases, one published service, the internet, serverless: five needs, five features.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/private-access-options",
+   "https://docs.cloud.google.com/vpc/docs/private-services-access",
+   "https://docs.cloud.google.com/nat/docs/overview"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "gke-size",
+  "type": "path",
+  "group": "VPC design",
+  "title": "Size the Pod range",
+  "case": "Altostrat Media",
+  "added": "The node counts are added. The case does say that Altostrat runs on GKE.",
+  "scenario": "Altostrat plans a VPC-native GKE Standard cluster that will grow to 200 nodes. First work out the Pod range with the default limit of 110 Pods per node. Then work it out again with a limit of 32 Pods per node.",
+  "lanes": [
+   [
+    "110 Pods per node",
+    {
+     "s": "node"
+    },
+    {
+     "s": "range"
+    },
+    "200 nodes fit"
+   ],
+   [
+    "32 Pods per node",
+    {
+     "s": "small"
+    },
+    "200 nodes fit"
+   ],
+   [
+    "Range full later",
+    {
+     "s": "grow"
+    },
+    "More nodes"
+   ]
+  ],
+  "slots": {
+   "node": {
+    "label": "Addresses GKE reserves per node",
+    "options": [
+     [
+      "/24 (256 addresses)",
+      "With the default limit of 110 Pods, GKE gives each node a /24, about twice the number of Pods."
+     ],
+     [
+      "/25 (128 addresses)",
+      "It would fit 110 Pods, but GKE reserves about twice the limit so that addresses are not reused too quickly."
+     ],
+     [
+      "/26 (64 addresses)",
+      "This is the size for a limit of up to 32 Pods per node."
+     ]
+    ]
+   },
+   "range": {
+    "label": "Smallest Pod range for 200 nodes",
+    "options": [
+     [
+      "/16",
+      "It holds 256 blocks of size /24, so 200 nodes fit."
+     ],
+     [
+      "/17",
+      "It holds only 128 blocks of size /24."
+     ],
+     [
+      "/14",
+      "It holds 1,024 blocks. It works, but it uses far more addresses than needed."
+     ]
+    ]
+   },
+   "small": {
+    "label": "Smallest Pod range with 32 Pods per node",
+    "options": [
+     [
+      "/18",
+      "Each node now gets a /26. A /18 holds 256 of these."
+     ],
+     [
+      "/19",
+      "It holds only 128 blocks of size /26."
+     ],
+     [
+      "/16",
+      "It works, but it is four times larger than needed."
+     ]
+    ]
+   },
+   "grow": {
+    "label": "If the Pod range runs out later",
+    "options": [
+     [
+      "Add another Pod range to the cluster",
+      "GKE supports additional Pod ranges (discontiguous multi-Pod CIDR), which new node pools can use."
+     ],
+     [
+      "Expand the existing secondary range in place",
+      "A subnet's secondary range cannot be changed while the cluster uses it."
+     ],
+     [
+      "Add Cloud NAT",
+      "It translates addresses for outbound traffic. It does not give Pods more addresses."
+     ]
+    ]
+   }
+  },
+  "takeaway": "Fewer Pods per node means a smaller block per node, so more nodes fit in the same range.",
+  "sources": [
+   "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips",
+   "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/flexible-pod-cidr",
+   "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/multi-pod-cidr"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "lb-pick",
+  "type": "sort",
+  "group": "Load balancing",
+  "title": "Pick the load balancer",
+  "case": null,
+  "added": "",
+  "scenario": "Match each need to the load balancer that fits best.",
+  "buckets": [
+   "Global external Application",
+   "Regional external Application",
+   "Internal Application",
+   "Global external proxy Network",
+   "External passthrough Network",
+   "Internal passthrough Network"
+  ],
+  "cards": [
+   [
+    "A website for users worldwide, with one IP address and Cloud CDN",
+    0,
+    "HTTP(S), global anycast IP and Cloud CDN all point here."
+   ],
+   [
+    "A public HTTPS site whose TLS must end in one chosen region, by law",
+    1,
+    "A regional load balancer terminates TLS in its own region."
+   ],
+   [
+    "Private HTTP calls between services, routed by URL path",
+    2,
+    "Path routing needs Layer 7, and the clients are internal."
+   ],
+   [
+    "A public TCP service that is not HTTP, with TLS offload, for users worldwide",
+    3,
+    "A proxy Network Load Balancer handles TCP and can end TLS, with one global IP address."
+   ],
+   [
+    "Public game servers on UDP that must see each player's IP address",
+    4,
+    "UDP and an unchanged client address both need a passthrough load balancer."
+   ],
+   [
+    "A private TCP database service that must see each client's IP address",
+    5,
+    "It is internal, works at Layer 4 and keeps the client's source address."
+   ],
+   [
+    "A pair of firewall appliances used as the next hop of a static route",
+    5,
+    "An internal passthrough load balancer can be the next hop of a static route."
+   ]
+  ],
+  "takeaway": "HTTP: Application. Must keep the client IP, or UDP: passthrough. Global TCP with TLS: proxy.",
+  "sources": [
+   "https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer",
+   "https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "tiers",
+  "type": "sort",
+  "group": "Load balancing",
+  "title": "Premium or Standard Tier?",
+  "case": null,
+  "added": "",
+  "scenario": "Pick the Network Service Tier for each need. If both would work, pick the cheaper one.",
+  "buckets": [
+   "Premium Tier",
+   "Standard Tier"
+  ],
+  "cards": [
+   [
+    "One global anycast IP address for backends in three regions",
+    0,
+    "Global external IP addresses and global load balancing need Premium Tier."
+   ],
+   [
+    "A regional website with users near the region, where low cost matters more than speed",
+    1,
+    "Regional external load balancers support Standard Tier, which costs less."
+   ],
+   [
+    "Traffic to users abroad should stay on Google's network as long as possible",
+    0,
+    "With Premium Tier, traffic usually stays on Google's network until a point of presence close to the user."
+   ],
+   [
+    "A test VM with an external IP address, where nobody cares about latency",
+    1,
+    "Standard Tier uses the public internet for more of the way and costs less."
+   ],
+   [
+    "A global external Application Load Balancer (the current one, not classic)",
+    0,
+    "It is available only in Premium Tier. The classic one can also use Standard Tier, but only with backends in one region."
+   ]
+  ],
+  "takeaway": "Global means Premium. Regional and cheap means Standard.",
+  "sources": [
+   "https://docs.cloud.google.com/network-tiers/docs/overview"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "fault-health",
+  "type": "fault",
+  "group": "Find the fault",
+  "title": "All backends are unhealthy",
+  "case": "EHR Healthcare",
+  "added": "The setup and the fault are added.",
+  "scenario": "EHR put a web application behind a global external Application Load Balancer. Every backend shows as unhealthy and customers get errors. The security team allows only traffic sources that are needed. Open each part, then mark the one that is wrong.",
+  "nodes": [
+   [
+    "Load balancer",
+    "Listens on port 443. Its backend service sends HTTP to port 8080 on the instance group.",
+    "The front end and the backend port are set correctly."
+   ],
+   [
+    "Health check",
+    "HTTP on port 8080, path /healthz, every 10 seconds.",
+    "It uses the port and path that the application serves."
+   ],
+   [
+    "VPC firewall",
+    "Allow ingress tcp:8080 from 10.0.0.0/8. There are no other ingress rules.",
+    "Health checks and load balancer traffic come from Google's own ranges, not from 10.0.0.0/8. The implied deny blocks them."
+   ],
+   [
+    "Instance group",
+    "VMs have internal IPs only. The application answers /healthz on port 8080 with status 200.",
+    "Backends do not need external IP addresses, and the application responds as expected."
+   ]
+  ],
+  "broken": 2,
+  "fix": [
+   [
+    "Allow tcp:8080 from Google's health-check and front-end ranges",
+    "These are 35.191.0.0/16 and 130.211.0.0/22. Opening only these lets the probes and the traffic in."
+   ],
+   [
+    "Allow tcp:8080 from 0.0.0.0/0",
+    "It would work, but it opens the port to every source. Only Google's ranges are needed."
+   ],
+   [
+    "Give each VM an external IP address",
+    "The load balancer reaches VMs on internal addresses. The firewall would still block the probes."
+   ],
+   [
+    "Add Cloud NAT to the subnet",
+    "It is for connections that the VMs start. It does not let probes in."
+   ]
+  ],
+  "takeaway": "All backends unhealthy: check the firewall rule for Google's health-check ranges first.",
+  "sources": [
+   "https://docs.cloud.google.com/load-balancing/docs/health-check-concepts",
+   "https://docs.cloud.google.com/load-balancing/docs/https/setup-global-ext-https-compute"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "fault-spoke",
+  "type": "fault",
+  "group": "Find the fault",
+  "title": "The data center cannot reach a spoke",
+  "case": "Altostrat Media",
+  "added": "The network layout and the fault are added.",
+  "scenario": "Altostrat's ingestion site connects to a hub VPC with HA VPN. The hub is peered with a media VPC (10.40.0.0/16). The site reaches VMs in the hub, but not VMs in the media VPC. Open each part, then mark the one that is wrong.",
+  "nodes": [
+   [
+    "On-premises router",
+    "Accepts every route it learns over BGP. Its firewall allows traffic to 10.0.0.0/8.",
+    "It would use a route to the media VPC if it learned one."
+   ],
+   [
+    "HA VPN",
+    "Both tunnels are up, and both BGP sessions are established.",
+    "The site already reaches the hub over these tunnels."
+   ],
+   [
+    "Cloud Router",
+    "Advertises the default set: the subnets of the hub VPC.",
+    "Subnets of a peered VPC are not in the default set, so the site never learns a route to 10.40.0.0/16."
+   ],
+   [
+    "VPC Network Peering",
+    "Active. The hub exports custom routes, and the media VPC imports them.",
+    "The media VPC therefore knows the way back to the site."
+   ],
+   [
+    "Media VM",
+    "The firewall allows ingress from the site's range.",
+    "The VM would accept the traffic if it arrived."
+   ]
+  ],
+  "broken": 2,
+  "fix": [
+   [
+    "Advertise 10.40.0.0/16 as a custom route on the Cloud Router",
+    "The site then learns that 10.40.0.0/16 is reached through the VPN. Keep advertising the hub's subnets too."
+   ],
+   [
+    "Switch the hub to global dynamic routing",
+    "That changes which regions of the hub VPC share routes. It does not add a peered VPC's subnets."
+   ],
+   [
+    "Add a third VPN tunnel to the hub",
+    "The tunnels work. The route is what is missing."
+   ],
+   [
+    "Give the media VMs external IP addresses",
+    "It exposes the VMs to the internet and leaves the private path broken."
+   ]
+  ],
+  "takeaway": "Peered subnets are never advertised on their own. Add them on the Cloud Router.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/vpc-peering",
+   "https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "fault-global",
+  "type": "fault",
+  "group": "Find the fault",
+  "title": "An internal service fails from one region",
+  "case": "Cymbal Retail",
+  "added": "The setup and the fault are added.",
+  "scenario": "Cymbal's stock service sits behind an internal passthrough Network Load Balancer in us-central1. VMs in us-central1 can use it. VMs in europe-west1, in the same VPC, cannot. Open each part, then mark the one that is wrong.",
+  "nodes": [
+   [
+    "Client VM in europe-west1",
+    "Internal IP 10.132.0.5. It can ping other VMs in us-central1.",
+    "The VPC already carries traffic between the two regions."
+   ],
+   [
+    "Firewall",
+    "Allows the service's port from 10.132.0.0/20 (the europe-west1 subnet), from the us-central1 subnet and from the health-check ranges.",
+    "The client's address is inside the allowed range."
+   ],
+   [
+    "Forwarding rule",
+    "Internal IP in us-central1. Global access: off.",
+    "With global access off, only clients in the load balancer's region can use it."
+   ],
+   [
+    "Backends",
+    "All healthy in us-central1.",
+    "Clients in us-central1 use them without trouble."
+   ]
+  ],
+  "broken": 2,
+  "fix": [
+   [
+    "Turn on global access",
+    "Clients in any region of the VPC can then use the load balancer."
+   ],
+   [
+    "Set the VPC's dynamic routing mode to global",
+    "It affects routes that Cloud Router exchanges. It does not change who may use a forwarding rule."
+   ],
+   [
+    "Replace it with an external passthrough load balancer",
+    "It would put an internal service on the internet."
+   ],
+   [
+    "Peer the VPC with itself across regions",
+    "A VPC is already global. Peering connects two different networks."
+   ]
+  ],
+  "takeaway": "Internal load balancer works in one region only: check global access.",
+  "sources": [
+   "https://docs.cloud.google.com/load-balancing/docs/internal"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "fault-pga",
+  "type": "fault",
+  "group": "Find the fault",
+  "title": "A private VM cannot reach Cloud Storage",
+  "case": "KnightMotives Automotive",
+  "added": "The setup and the fault are added.",
+  "scenario": "A KnightMotives VM has no external IP address. It must read files from a Cloud Storage bucket, but every request times out. The company does not want the VM to have internet access. Open each part, then mark the one that is wrong.",
+  "nodes": [
+   [
+    "VM",
+    "Its service account has Storage Object Viewer on the bucket.",
+    "It has the permission it needs. A missing permission would give an error 403, not a timeout."
+   ],
+   [
+    "Subnet",
+    "Private Google Access: off.",
+    "Without it, a VM that has only an internal IP cannot reach Google APIs."
+   ],
+   [
+    "Routes",
+    "The default route to the internet gateway exists.",
+    "Private Google Access needs this route, or a narrower one to Google's API ranges."
+   ],
+   [
+    "Firewall",
+    "No egress rules.",
+    "The implied rule allows all egress."
+   ]
+  ],
+  "broken": 1,
+  "fix": [
+   [
+    "Turn on Private Google Access for the subnet",
+    "The VM then reaches Google APIs without an external IP address."
+   ],
+   [
+    "Give the VM an external IP address",
+    "It would work, but it gives the VM the internet access that the company does not want."
+   ],
+   [
+    "Add a Cloud NAT gateway",
+    "It would open outbound internet access, which the company does not want."
+   ],
+   [
+    "Grant Storage Admin on the bucket",
+    "The problem is the network path. A broader role changes nothing and grants too much."
+   ]
+  ],
+  "takeaway": "A timeout points to the network. A 403 points to permissions.",
+  "sources": [
+   "https://docs.cloud.google.com/vpc/docs/private-google-access",
+   "https://docs.cloud.google.com/vpc/docs/configure-private-google-access"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "sla",
+  "type": "sort",
+  "group": "Hybrid and multicloud",
+  "title": "Which SLA does this design get?",
+  "case": null,
+  "added": "",
+  "scenario": "Sort each design by the highest availability SLA it qualifies for. Anything not mentioned is set up as Google requires.",
+  "buckets": [
+   "99.99%",
+   "99.9%",
+   "No SLA"
+  ],
+  "cards": [
+   [
+    "Dedicated Interconnect: four connections, two in each of two metros, in different edge availability domains, with two regions and global routing",
+    0,
+    "This is Google's topology for critical production."
+   ],
+   [
+    "Dedicated Interconnect: two connections in one metro, in different edge availability domains",
+    1,
+    "Two connections in different edge availability domains is the topology for less critical production, which gets 99.9%."
+   ],
+   [
+    "Dedicated Interconnect: one connection",
+    2,
+    "A single connection has no redundancy and no SLA."
+   ],
+   [
+    "HA VPN to an on-premises device: a tunnel on each gateway interface, to two device interfaces",
+    0,
+    "Both interfaces of the gateway are used, which is what the SLA requires."
+   ],
+   [
+    "HA VPN between two Google Cloud VPCs, with both gateways in the same region and tunnels on both interfaces",
+    0,
+    "Between two HA VPN gateways in one region, the SLA is 99.99%."
+   ],
+   [
+    "HA VPN between two Google Cloud VPCs, with the gateways in different regions and tunnels on both interfaces",
+    1,
+    "When the two gateways are in different regions, the SLA is 99.9%."
+   ]
+  ],
+  "takeaway": "Interconnect 99.99%: four connections, classically in two metros. Google now also has a one-metro version with four connections, in supported metros. HA VPN 99.99%: both interfaces.",
+  "sources": [
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/tutorials/dedicated-creating-9999-availability",
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/tutorials/dedicated-creating-999-availability",
+   "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "ic-order",
+  "type": "order",
+  "group": "Hybrid and multicloud",
+  "title": "Set up Dedicated Interconnect",
+  "case": "KnightMotives Automotive",
+  "added": "The connection is added.",
+  "scenario": "KnightMotives sets up its first Dedicated Interconnect connection. Put the steps in the order of Google's provisioning process.",
+  "steps": [
+   [
+    "Order the connection from Google",
+    "You choose the location and the capacity. Google then reserves ports."
+   ],
+   [
+    "Receive the LOA-CFA from Google",
+    "This letter names the assigned ports and authorizes the facility to connect to them."
+   ],
+   [
+    "Have the facility install the cross-connect",
+    "The facility needs the LOA-CFA before it can cable your router to Google's ports."
+   ],
+   [
+    "Google tests the connection and confirms that it is ready",
+    "The tests need the physical cable to be in place."
+   ],
+   [
+    "Create a VLAN attachment on a Cloud Router",
+    "It links the working connection to a region of your VPC."
+   ],
+   [
+    "Set up BGP on the on-premises router",
+    "You need the VLAN ID and the peering addresses from the attachment."
+   ]
+  ],
+  "takeaway": "Order, letter, cable, test, attachment, BGP.",
+  "sources": [
+   "https://docs.cloud.google.com/network-connectivity/docs/interconnect/how-to/dedicated/provisioning-overview"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "patterns",
+  "type": "sort",
+  "group": "Hybrid and multicloud",
+  "title": "Name the hybrid pattern",
+  "case": null,
+  "added": "",
+  "scenario": "A Google architecture guide named these network patterns for hybrid and multicloud. Its pages now redirect to a general page, so treat the names as low priority and the situations as the useful part. Match each situation to its pattern. A sixth pattern, gated in both directions, is left out.",
+  "buckets": [
+   "Mirrored",
+   "Meshed",
+   "Gated egress",
+   "Gated ingress",
+   "Handover"
+  ],
+  "cards": [
+   [
+    "Production stays on-premises. Development and testing run in Google Cloud. Workloads on the two sides must not talk to each other.",
+    0,
+    "The cloud side copies the on-premises design, and the environments stay separate."
+   ],
+   [
+    "Every system in Google Cloud and on-premises may reach every other system.",
+    1,
+    "One flat network spans both sides. IP ranges must not overlap."
+   ],
+   [
+    "Cloud applications call a few selected on-premises APIs. On-premises starts no connections to the cloud.",
+    2,
+    "Traffic leaves the cloud towards chosen on-premises APIs only."
+   ],
+   [
+    "On-premises applications call a few selected APIs in Google Cloud. The cloud starts no connections to on-premises.",
+    3,
+    "Traffic comes into the cloud, and only to the chosen APIs."
+   ],
+   [
+    "On-premises uploads files to a Cloud Storage bucket, and analytics in the cloud picks them up. The two networks are not joined.",
+    4,
+    "Google-managed storage or messaging is the meeting point, so the networks do not have to be joined."
+   ]
+  ],
+  "takeaway": "In these cards, egress means calls leaving the cloud, and ingress means calls coming into it.",
+  "sources": [
+   "https://docs.cloud.google.com/architecture/hybrid-multicloud-patterns"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "gcve",
+  "type": "path",
+  "group": "Hybrid and multicloud",
+  "title": "Move VMware VMs without converting them",
+  "case": "KnightMotives Automotive",
+  "added": "The VMware estate is added. The case says only that much of the IT is on-premises.",
+  "scenario": "KnightMotives moves VMware VMs to Google Cloud VMware Engine without converting them, over a production link with high throughput. After the move, the VMs must also talk to services in a KnightMotives VPC over private addresses. The project uses a Standard VMware Engine network.",
+  "lanes": [
+   [
+    "On-premises vSphere",
+    {
+     "s": "link"
+    },
+    {
+     "s": "tool"
+    },
+    "VMware Engine"
+   ],
+   [
+    "VMware Engine",
+    {
+     "s": "vpc"
+    },
+    "KnightMotives VPC"
+   ]
+  ],
+  "slots": {
+   "link": {
+    "label": "Link for production",
+    "options": [
+     [
+      "Cloud Interconnect",
+      "Google recommends it for production traffic between on-premises and VMware Engine."
+     ],
+     [
+      "Cloud VPN",
+      "It fits a proof of concept or low throughput. This is a production link with high throughput."
+     ],
+     [
+      "Direct Peering",
+      "It reaches Google's public services, not private addresses in VMware Engine."
+     ]
+    ]
+   },
+   "tool": {
+    "label": "Migration tool",
+    "options": [
+     [
+      "VMware HCX",
+      "It comes with VMware Engine and moves VMs between vSphere environments without converting them."
+     ],
+     [
+      "Migrate to Virtual Machines",
+      "It turns VMs into Compute Engine instances, which is a conversion."
+     ],
+     [
+      "Storage Transfer Service",
+      "It copies files and objects. It does not move running VMs."
+     ]
+    ]
+   },
+   "vpc": {
+    "label": "VMware Engine to the VPC",
+    "options": [
+     [
+      "VPC Network Peering",
+      "A Standard VMware Engine network connects to a VPC with VPC Network Peering."
+     ],
+     [
+      "Shared VPC",
+      "It shares subnets with service projects. A VMware Engine network is a separate network."
+     ],
+     [
+      "Cloud NAT",
+      "It is for outbound connections to the internet, not for linking two networks."
+     ]
+    ]
+   }
+  },
+  "takeaway": "VMware without conversion: VMware Engine, HCX, Interconnect, and peering to the VPC.",
+  "sources": [
+   "https://docs.cloud.google.com/vmware-engine/docs/networking/vmware-engine-network",
+   "https://docs.cloud.google.com/vmware-engine/docs/workloads/howto-migrate-vms-using-hcx",
+   "https://docs.cloud.google.com/architecture/blueprints/vmware-engine-blueprint"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "sec-pick",
+  "type": "sort",
+  "group": "Network security",
+  "title": "Which control stops this?",
+  "case": "Cymbal Retail",
+  "added": "All the situations are added. The case does stress data security.",
+  "scenario": "Pick the control that is made for each problem.",
+  "buckets": [
+   "Cloud Armor",
+   "Cloud NGFW Enterprise",
+   "Cloud IDS",
+   "Hierarchical firewall policy",
+   "VPC Service Controls"
+  ],
+  "cards": [
+   [
+    "SQL injection attempts against the public website, behind a global external Application Load Balancer",
+    0,
+    "Its web application firewall rules inspect HTTP requests at the load balancer."
+   ],
+   [
+    "One client sends thousands of login requests per minute to the public website",
+    0,
+    "Cloud Armor can throttle or ban clients that exceed a rate."
+   ],
+   [
+    "Known exploits in traffic between VMs must be blocked as they pass",
+    1,
+    "Its intrusion prevention service inspects packet contents and blocks threats inline."
+   ],
+   [
+    "The team wants alerts about intrusions between VMs, from mirrored traffic, and no blocking",
+    2,
+    "It inspects a copy of the traffic. It detects and never blocks."
+   ],
+   [
+    "No project in the organization may accept RDP from the internet, whatever its own admins configure",
+    3,
+    "A rule at organization level is checked before each project's own rules, and they cannot override it."
+   ],
+   [
+    "An employee with valid access copies a BigQuery table to a project outside the company",
+    4,
+    "IAM would allow it. A service perimeter blocks data from leaving through Google APIs."
+   ]
+  ],
+  "takeaway": "Web attacks: Armor. Block between VMs: NGFW Enterprise. Data copied out through APIs: VPC Service Controls.",
+  "sources": [
+   "https://docs.cloud.google.com/armor/docs/cloud-armor-overview",
+   "https://docs.cloud.google.com/firewall/docs/about-intrusion-prevention",
+   "https://docs.cloud.google.com/firewall/docs/firewall-policies",
+   "https://docs.cloud.google.com/vpc-service-controls/docs/overview"
+  ],
+  "kind": "new",
+  "refs": []
+ },
+ {
+  "id": "nic",
+  "type": "sort",
+  "group": "Network security",
+  "title": "Which tool answers the question?",
+  "case": null,
+  "added": "",
+  "scenario": "Something is wrong, or someone has a question about the network. Pick the tool made for it.",
+  "buckets": [
+   "Connectivity Tests",
+   "Performance Dashboard",
+   "Firewall Insights",
+   "Network Topology",
+   "Network Analyzer",
+   "VPC Flow Logs"
+  ],
+  "cards": [
+   [
+    "Which route or firewall rule stops VM A from reaching VM B?",
+    0,
+    "It simulates the path through your configuration and shows where it stops."
+   ],
+   [
+    "Is it our application or Google's network that is slow today?",
+    1,
+    "It shows packet loss and latency for Google's network and for your project."
+   ],
+   [
+    "Which firewall rules are never used or hidden by other rules?",
+    2,
+    "It finds shadowed rules from configuration, and unused or overly permissive rules from firewall logs, so logging must be on."
+   ],
+   [
+    "Can I see a map of how traffic moves between our regions and services?",
+    3,
+    "It draws your network as a graph, with traffic data on it."
+   ],
+   [
+    "Can something watch our setup all the time and warn us about misconfigurations?",
+    4,
+    "It checks configurations continuously and reports problems and likely causes."
+   ],
+   [
+    "Which IP addresses sent the most traffic to this subnet last week?",
+    5,
+    "It records sampled connections with addresses, ports and bytes. It must have been turned on beforehand."
+   ]
+  ],
+  "takeaway": "One path: Connectivity Tests. Always watching: Network Analyzer. Who talked to whom: Flow Logs.",
+  "sources": [
+   "https://docs.cloud.google.com/network-intelligence-center/docs/overview",
+   "https://docs.cloud.google.com/vpc/docs/flow-logs"
+  ],
+  "kind": "new",
+  "refs": []
+ }
+]

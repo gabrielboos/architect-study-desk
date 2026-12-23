@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Question bank{% endblock %}
+{% block body %}
+<h1>Question bank ({{ qs|length }})</h1>
+{% if problems %}<div class="alert"><b>Question file problems:</b> {{ problems|join('; ') }}</div>{% endif %}
+<form class="row fields">
+  <label>Topic <select name="topic"><option value="">All topics</option>
+    {% for t in topics %}<option value="{{ t }}" {{ 'selected' if t==topic }}>{{ topic_name(t) }}</option>{% endfor %}
+    {% for k, v in CASE_STUDIES.items() %}<option value="{{ k }}" {{ 'selected' if k==topic }}>Case study: {{ v }}</option>{% endfor %}
+  </select></label>
+  <label>Show <select name="filter">{% for f, label in [('all','All questions'),('missed','Missed last time'),('unseen','Never seen')] %}<option value="{{ f }}" {{ 'selected' if f==filt }}>{{ label }}</option>{% endfor %}</select></label>
+  <button>Filter</button>
+</form>
+<p class="small muted">Browsing shows the answers. <a href="{{ url_for('practice') }}">Start a session</a> to test yourself first.
+  {% if hidden %}{{ hidden }} questions you haven't seen are kept back for mock exams and are not listed here.{% endif %}</p>
+{% for q in qs %}
+{% set s = stats.get(q.id) %}
+<details class="q-result">
+  <summary><span class="small muted">{{ q.id }} · {{ topic_name(q.file) }} · {{ section_label(q.section) }}</span>
+    {% if s %}<span class="pill {{ 'ok' if s.last else 'bad' }}">right {{ s.ok }} of {{ s.n }}</span>{% endif %}
+    {{ q.question[:130] }}{{ '…' if q.question|length > 130 }}</summary>
+  <p class="qtext">{{ q.question }}</p>
+  {% for o in q.options %}<div class="opt {{ 'correct' if loop.index0 in q.answer }}"><span>{{ 'ABCDEF'[loop.index0] }}. {{ o }}{% if loop.index0 in q.answer %} <b class="ok">Correct answer</b>{% endif %}</span></div>{% endfor %}
+  <div class="explain">{{ q.explanation }}</div>
+  <p class="small">{% for src in q.sources %}<a href="{{ src }}" target="_blank" rel="noopener" aria-label="Source {{ loop.index }}">[{{ loop.index }}]</a> {% endfor %}</p>
+</details>
+{% else %}<p class="muted">No questions match this filter.</p>
+{% endfor %}
+{% endblock %}

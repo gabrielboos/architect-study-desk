@@ -1,0 +1,24 @@
+{# The colour of a percentage: ready, nearly, not yet. #}
+{% macro tone(p) %}{{ 'ok' if p>=80 else 'warn' if p>=65 else 'bad' }}{% endmacro %}
+
+{# One rating control for the syllabus and the study guides. The two ratings are stored separately.
+   static/app.js saves a click, and a second click on the chosen rating clears it. #}
+{% macro rating(url, value, label_id, key=None) %}
+<span class="rating" role="group" aria-labelledby="{{ label_id }}" data-url="{{ url }}"{% if key %} data-key="{{ key }}"{% endif %}>
+  {%- for name in RATINGS %}<button type="button" data-v="{{ loop.index0 }}" aria-pressed="{{ 'true' if value == loop.index0 else 'false' }}">{{ name|capitalize }}</button>{% endfor -%}
+</span>
+{% endmacro %}
+
+{% macro delete_button(url, label, question, fields={}) %}
+<form method="post" action="{{ url }}" class="inline" data-confirm="{{ question }}">
+  {% for k, v in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <button class="compact" aria-label="{{ label }}">Delete</button>
+</form>
+{% endmacro %}
+
+{% macro drill_button(mode, value, text, n=15, cls='', label=None) %}
+<form method="post" action="{{ url_for('start_exam') }}" class="inline">
+  <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="{{ mode }}" value="{{ value }}"><input type="hidden" name="n" value="{{ n }}">
+  <button class="{{ cls }}"{% if label %} aria-label="{{ label }}"{% endif %}>{{ text }}</button>
+</form>
+{% endmacro %}

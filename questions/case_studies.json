@@ -1,0 +1,1541 @@
+[
+  {
+    "id": "cs-alto-001",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. The media library in Cloud Storage has unpredictable access patterns: a documentary can go years untouched and then spike when it trends. Which bucket configuration best meets the company's storage requirements?",
+    "options": [
+      "Keep the library in Standard and put Cloud CDN in front of the bucket",
+      "Enable Autoclass on the bucket",
+      "Store the library in a dual-region Standard bucket to maximize availability",
+      "Add a lifecycle rule that moves objects to Archive 30 days after creation"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case asks to optimize storage cost while keeping high availability and scalability, and Altostrat's top priorities are reliability and cost management. Autoclass moves each object between storage classes based on its access pattern and returns objects to Standard when they are read; per the Autoclass documentation retrieval and early-deletion fees are not charged (apart from enablement charges), so unexpected reads do not add retrieval fees and no per-object rules must be maintained. Keeping everything in Standard with a CDN can speed delivery but leaves at-rest cost unoptimized. A dual-region Standard bucket raises availability but also cost. A fixed Archive rule after 30 days would put objects that suddenly trend into a cold class and does not adapt to access.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/autoclass"
+    ]
+  },
+  {
+    "id": "cs-alto-002",
+    "section": "2.2",
+    "topic": "storage",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Altostrat Media case study. The media bucket holds multi-GB master video files and about 40 million generated thumbnails and JSON metadata files of roughly 20-60 KB each. Autoclass is enabled on the single bucket to meet the storage-cost requirement, and the team expects the thumbnails to become cheaper as well. With the least operational effort, what is the most accurate assessment?",
+    "options": [
+      "Autoclass moves the thumbnails to Nearline after 30 days without access, so they will become cheaper too",
+      "Set Archive as the terminal storage class so that the small objects also reach Archive after 365 days",
+      "Add an Object Lifecycle Management SetStorageClass rule on the bucket to move the thumbnails to Coldline",
+      "Keep the single Autoclass bucket: the masters benefit, and the small objects stay in Standard at no extra fee"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Per the Autoclass documentation, objects smaller than 128 KiB do not transition to colder classes and are permanently stored in Standard, and the pricing page states they are not managed by Autoclass and are not counted for the Autoclass management fee (a per-1,000-object charge). So leaving the thumbnails in the Autoclass bucket costs the same as putting them in a separate Standard bucket, and splitting buckets only adds a second bucket and application changes without a cost benefit. The thumbnails will not reach Nearline, and changing the terminal class to Archive does not change that for objects below 128 KiB. Autoclass also cannot be combined with lifecycle rules that use the SetStorageClass action: requests that would create that combination fail. The real saving comes from the large masters.",
+    "sources": [
+      "https://docs.cloud.google.com/storage/docs/autoclass",
+      "https://cloud.google.com/storage/pricing"
+    ]
+  },
+  {
+    "id": "cs-alto-003",
+    "section": "2.1",
+    "topic": "hybrid networking",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. Media is ingested from the on-premises content-ingestion systems into Cloud Storage, and compliance reviewers require that the traffic is encrypted in transit. Which connectivity design best satisfies this?",
+    "options": [
+      "Redundant Dedicated Interconnect connections plus MACsec, or HA VPN over Interconnect",
+      "Direct access to the public Cloud Storage endpoint over TLS from each on-premises server",
+      "Redundant Dedicated Interconnect connections that rely on the built-in encryption in transit",
+      "A single HA VPN tunnel over the public internet to the Cloud Storage endpoint"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Interconnect provides private, high-bandwidth connectivity, but Google's documentation states it does not encrypt traffic by default; MACsec or HA VPN running over Interconnect adds encryption. A single HA VPN tunnel is neither redundant nor high performance, and Interconnect with 'default encryption' is a false premise. Public-endpoint TLS is encrypted but is not the high-performance private hybrid connectivity requested.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"
+    ]
+  },
+  {
+    "id": "cs-alto-004",
+    "section": "2.1",
+    "topic": "hybrid networking",
+    "case_study": "altostrat_media",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the Altostrat Media case study. Which TWO actions should the architect include when designing the hybrid link between the on-premises ingestion systems and Google Cloud? Choose two.",
+    "options": [
+      "Encrypt in-transit traffic with MACsec or by running HA VPN over the Interconnect",
+      "Provision one Dedicated Interconnect connection with a single VLAN attachment in one metro",
+      "Provision redundant Interconnect connections following the topology required for the 99.99% critical-production SLA",
+      "Choose an Interconnect configuration that offers no availability SLA to reduce port costs",
+      "Use HA VPN over the internet as the primary ingestion path and keep Interconnect as an idle standby"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Google documents a 99.99% SLA for critical production workloads (it requires the redundant topology) and a 99.9% tier for non-critical use; with reliability as Altostrat's top priority, the redundant topology is the fit. Interconnect is not encrypted by default, so MACsec or HA VPN over Interconnect is needed for secure transport. A single connection with one VLAN attachment is a single point of failure. A configuration with no SLA contradicts the reliability priority, and using a VPN over the internet as the primary path with an idle standby gives up the private high-performance connectivity the case asks for and leaves the standby path unexercised.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"
+    ]
+  },
+  {
+    "id": "cs-alto-005",
+    "section": "1.3",
+    "topic": "containers",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. The architect must provide scalable, performant Kubernetes environments both on-premises and in Google Cloud, managed centrally. What should be recommended?",
+    "options": [
+      "Run a separate Kubernetes distribution on-premises with its own tooling and use GKE Standard in the cloud",
+      "Migrate the workloads to Cloud Run in the first phase and decommission the on-premises Kubernetes clusters",
+      "Replace the clusters with Compute Engine managed instance groups that run the containers directly",
+      "Register the on-premises and GKE clusters in one fleet with Config Sync and Policy Controller"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Fleets logically group clusters that run in Google Cloud, on other clouds or on-premises, and Config Sync and Policy Controller deliver GitOps configuration and guardrails across them, which matches the requirement for Kubernetes both on-premises and in the cloud with central management. A separate distribution with its own tooling gives two management planes and invites configuration drift. Cloud Run is not a Kubernetes environment on-premises, and forcing a first-phase migration conflicts with the staged modernization of the on-premises systems. Managed instance groups drop Kubernetes entirely. Naming: the exam and older material call this GKE Enterprise (earlier Anthos); Google's documentation now says those features are part of standard GKE, which is a single offering without editions, so treat 'GKE Enterprise fleet', 'Anthos' and 'GKE fleet' as the same answer. On-premises clusters join the fleet as Google Distributed Cloud software-only clusters (formerly Anthos clusters on VMware/bare metal) or as GKE attached clusters.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/fleet-concepts",
+      "https://docs.cloud.google.com/kubernetes-engine/enterprise/config-sync/docs/overview",
+      "https://docs.cloud.google.com/kubernetes-engine/enterprise/docs/release-notes",
+      "https://docs.cloud.google.com/kubernetes-engine/distributed-cloud/vmware/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-alto-006",
+    "section": "4.1",
+    "topic": "CI/CD",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. Altostrat wants a centralized CI/CD platform that promotes the same release through test and production, across GKE clusters in Google Cloud and clusters running on-premises. Which approach is best?",
+    "options": [
+      "A self-managed Jenkins server on Compute Engine running kubectl against each cluster, with scripts per environment",
+      "A self-managed Spinnaker installation on GKE with a separate pipeline stage for each cluster",
+      "Cloud Build triggers on each branch that run kubectl apply against the test and production clusters",
+      "Cloud Build and Artifact Registry feeding Cloud Deploy pipelines with GKE and attached-cluster targets"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Cloud Deploy is a managed service that moves a release through an ordered series of targets; targets can be GKE clusters, Cloud Run or GKE attached clusters (cloud and on-premises), with approval gates and rollbacks. That delivers centralized promotion with low operational overhead. Self-managed Jenkins and Spinnaker add infrastructure the team must run and patch, which works against the case's requirement to simplify infrastructure management, and kubectl apply from branch triggers gives no ordered promotion, approvals or rollback. Cloud Deploy's documentation states that GKE attached clusters support enables deployment to AWS, Azure and on-premises clusters, reached through Connect gateway.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/overview",
+      "https://docs.cloud.google.com/deploy/docs/anthos-targets"
+    ]
+  },
+  {
+    "id": "cs-alto-007",
+    "section": "2.5",
+    "topic": "AI APIs",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. Newly uploaded video files in Cloud Storage must be checked for inappropriate content before publishing, using a managed pre-trained capability with minimal ML effort. Which service fits best?",
+    "options": [
+      "Sensitive Data Protection inspection jobs scheduled on the upload bucket to flag restricted content",
+      "A Model Armor template with the sexually explicit and dangerous content filters on each uploaded video",
+      "A Gemini multimodal model prompted with the content policy to classify each upload and return a verdict",
+      "Speech-to-Text transcription of each video with keyword matching against a banned-word list"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Gemini's multimodal video understanding reads video with its audio from Cloud Storage, so a prompt that contains Altostrat's content policy can classify each upload and return a structured verdict with no model training, which fits the 'minimal ML effort' and 'detect and filter inappropriate content' requirements. The Video Intelligence API (e.g. explicit content detection) is a pre-trained option and still appears under 'Video' in exam guide 2.5, but Google's documentation now announces that the whole API is deprecated from September 14, 2026, with shutdown on September 14, 2027 and a recommendation to migrate to Gemini models, so it is not offered among these options. Model Armor screens LLM prompts and responses and, per its documentation, does not support audio or video input. Sensitive Data Protection finds sensitive data types such as PII and credentials, not inappropriate imagery. Transcript keyword matching misses visual content entirely. Exam tip: the exam questions were written before this deprecation, so if an option offers Video Intelligence API explicit content detection and no Gemini option exists, that is the intended pre-trained answer; Model Armor, Sensitive Data Protection and transcript keyword matching stay wrong either way.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/video-understanding",
+      "https://docs.cloud.google.com/model-armor/overview",
+      "https://docs.cloud.google.com/video-intelligence/docs/deprecations",
+      "https://docs.cloud.google.com/video-intelligence/docs/release-notes"
+    ]
+  },
+  {
+    "id": "cs-alto-008",
+    "section": "3.1",
+    "topic": "securing AI",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. A 24/7 customer-facing conversational agent is powered by a Gemini model. Security wants to block prompt-injection and jailbreak attempts, filter hate, harassment and dangerous content in responses, and keep the agent from echoing sensitive data such as card numbers. Which control should be added in front of and behind the model?",
+    "options": [
+      "Cloud Armor rate limiting and WAF rules on the load balancer in front of the chat endpoint",
+      "Vision API SafeSearch detection run on each message that users send to the agent",
+      "Model Armor with responsible-AI, prompt-injection and Sensitive Data Protection filters",
+      "Identity-Aware Proxy on the chat endpoint, restricting access to signed-in users"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Model Armor screens prompts going into an LLM and the responses coming out: responsible-AI categories, prompt-injection and jailbreak detection, and Sensitive Data Protection (card numbers, SSNs, credentials). Detections can be logged to Cloud Logging. Cloud Armor and IAP protect traffic and identity but do not inspect LLM prompt or response semantics; Vision SafeSearch classifies images, not chat text.",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/overview"
+    ]
+  },
+  {
+    "id": "cs-alto-009",
+    "section": "2.5",
+    "topic": "generative AI",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Altostrat Media case study. Altostrat needs concise summaries for documentaries and podcasts (video with audio) already stored in Cloud Storage, and has no in-house ML-training team. What is the best approach?",
+    "options": [
+      "Train a custom sequence-to-sequence model on Compute Engine GPUs using Altostrat's existing transcripts",
+      "Detect object labels in sampled frames with the Vision API and join the labels into a summary for each title",
+      "Send each file by gs:// URI to a Gemini multimodal model with a summarization prompt, run from Cloud Run functions",
+      "Transcribe with Speech-to-Text and have editorial staff write each summary by hand from the transcript"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Gemini accepts video with audio (including files in Cloud Storage) and can summarize it with a prompt, so a prompt plus event-driven orchestration meets the requirement without training or labeled data, and Altostrat already uses Cloud Run functions for event-driven tasks. Custom training needs ML expertise and cost the case does not call for. Frame labels yield tags, not a coherent summary of dialogue and narrative. Manual summarization defeats the automation and cost goals.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/video-understanding"
+    ]
+  },
+  {
+    "id": "cs-alto-010",
+    "section": "2.5",
+    "topic": "AI APIs",
+    "case_study": "altostrat_media",
+    "type": "multi",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. Altostrat wants to extract the rich metadata described in the case from its video library with as little custom model building as possible. Which TWO components should the architect combine? Choose two.",
+    "options": [
+      "A Dataflow job that computes checksums of each video file and stores them as metadata records",
+      "Gemini multimodal analysis of each video for labels, scenes, on-screen text and speech",
+      "A custom image model trained from scratch on Dataproc using Altostrat's labeled frames",
+      "Memorystore for Redis holding the extracted tags permanently as the system of record",
+      "Cloud Natural Language API entity and category analysis of the transcripts, loaded into BigQuery"
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "Gemini's multimodal video understanding supplies the computer-vision side (labels, scenes, on-screen text) and the speech transcript with no custom model building, and the Natural Language API (entities, content categories) turns the transcript text into structured NLP metadata that can be stored in BigQuery, the existing warehouse. The Video Intelligence API (label detection, shot changes, text detection, speech transcription) is the older pre-trained option and still appears under 'Video' in exam guide 2.5, but Google's documentation now announces that the whole API is deprecated from September 14, 2026, with shutdown on September 14, 2027 and a recommendation to migrate to Gemini models, so it is not offered among these options. Checksums identify duplicate files but extract no metadata about content, training an image model from scratch adds avoidable effort, and Redis is a cache, not a durable metadata store. Exam tip: if the exam offers Video Intelligence API plus the Natural Language API (the 'NLP and computer vision' wording of the case) and no Gemini option, choose that pair.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/video-understanding",
+      "https://docs.cloud.google.com/natural-language/docs/basics",
+      "https://docs.cloud.google.com/video-intelligence/docs/deprecations",
+      "https://docs.cloud.google.com/video-intelligence/docs/release-notes"
+    ]
+  },
+  {
+    "id": "cs-alto-011",
+    "section": "3.1",
+    "topic": "AI auditability",
+    "case_study": "altostrat_media",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the Altostrat Media case study. Which TWO actions best support auditability of the chatbot and moderation pipeline? Choose two.",
+    "options": [
+      "Log only application errors for the AI services and sample 1% of requests to limit storage cost",
+      "Send Model Armor screening results to Cloud Logging so blocked and flagged interactions are recorded",
+      "Set a 7-day retention on the log bucket that receives the AI service logs to limit retention of user prompts",
+      "Ask the LLM to explain its own decisions and store that text as the authoritative audit trail",
+      "Enable Data Access audit logs for the AI services and route them to a retention-controlled sink"
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "Auditability needs durable, reviewable records: Data Access audit logs routed through a log sink to a destination with controlled retention, and Model Armor findings written to Cloud Logging (its inspect modes log detections there when logging is enabled). Logging only errors on a sample leaves most interactions unrecorded, and a 7-day retention removes the evidence before a typical review. A model's self-explanation is generated text, not a reliable audit record.",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/overview",
+      "https://docs.cloud.google.com/logging/docs/routing/overview"
+    ]
+  },
+  {
+    "id": "cs-alto-013",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. The team wants to improve how quickly it responds to incidents on the reliability-critical platform, which uses Cloud Monitoring and Prometheus. What should the architect do?",
+    "options": [
+      "Raise the alert thresholds and review the Cloud Monitoring dashboards in a weekly operations meeting",
+      "Add more recipients to the existing email distribution list and ask them to acknowledge each alert",
+      "Replace Cloud Monitoring with a self-hosted Alertmanager deployment on a GKE cluster run by the platform team",
+      "Create Cloud Monitoring alerting policies with channels that page on-call staff via PagerDuty or Slack"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The case notes that alerts are primarily delivered by email. Cloud Monitoring alerting policies can notify channels such as PagerDuty, Slack and Pub/Sub (as well as email), enabling paging and automated remediation, which addresses late detection while keeping a managed service. Adding email recipients keeps the weakness the case describes, self-hosting Alertmanager adds operational burden against the 'simplify infrastructure management' requirement, and raising thresholds with weekly reviews makes detection slower, not faster.",
+    "sources": [
+      "https://docs.cloud.google.com/monitoring/alerts/using-channels-api"
+    ]
+  },
+  {
+    "id": "cs-alto-014",
+    "section": "5.1",
+    "topic": "migration",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. The legacy on-premises archive (large POSIX file systems) will be migrated to Cloud Storage over the new hybrid link while content ingestion keeps running. The team wants a managed, schedulable transfer with minimal custom code. Which option is best?",
+    "options": [
+      "A weekly gcloud storage rsync run by an administrator from a workstation at each site",
+      "Mount the archive over NFS directly from Cloud Run functions and copy the files object by object",
+      "Hand-written cron scripts that copy the files over SSH to a Compute Engine VM",
+      "Storage Transfer Service with agent-based transfers from the on-premises file system"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Storage Transfer Service agent-based transfers move data from file systems to Cloud Storage with agents installed near the source, which suits scheduled, large-scale archive moves over the hybrid link. A manually run rsync and hand-written cron scripts are unmanaged and fragile for a continuing migration, and Cloud Run functions are not a bulk migration mechanism.",
+    "sources": [
+      "https://docs.cloud.google.com/storage-transfer/docs/create-transfers/agent-based/file-system-to-cloud-storage"
+    ]
+  },
+  {
+    "id": "cs-alto-015",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. Altostrat plans to run new containerized services on GKE. Which cluster mode should the architect recommend?",
+    "options": [
+      "GKE Standard with custom-sized node pools managed by the platform team",
+      "GKE Autopilot clusters",
+      "GKE Standard with node auto-provisioning enabled so that node pools are created automatically",
+      "Compute Engine managed instance groups running Docker with a startup script for each service"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case asks to simplify infrastructure management for rapid application deployment. Autopilot has Google manage nodes, scaling and upgrades, applies a hardened configuration and bills general-purpose Pods by their resource requests, so the team does not operate node infrastructure. GKE Standard, even with node auto-provisioning, leaves node pool configuration, upgrades and sizing decisions with the team, and instance groups running Docker give up Kubernetes scheduling and rollout features.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview"
+    ]
+  },
+  {
+    "id": "cs-cym-001",
+    "section": "2.5",
+    "topic": "retail AI",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal wants customers to find products with natural-language queries instead of the current name and category lookups. Which service should the architect choose for product discovery?",
+    "options": [
+      "A generic Agent Search website data store built over Cymbal's marketing pages and FAQ articles",
+      "AI Commerce Search (Discovery AI, formerly Vertex AI Search for commerce) fed with catalog and user events",
+      "Cloud SQL full-text indexes added to the existing product name and category tables, with synonym lists",
+      "A self-managed Elasticsearch cluster on GKE with hand-maintained synonym lists and boosting rules"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "AI Commerce Search (formerly Vertex AI Search for commerce, the Discovery AI / Retail API family) is the retail-specific product built on catalog and user-event data for search and recommendations, which the case points to by naming Discovery AI. Self-managed Elasticsearch adds operations work and has no retail ranking models, Cloud SQL full-text indexes repeat the current limitation of querying names and categories, and a generic Agent Search website data store is not built for product catalogs.",
+    "sources": [
+      "https://docs.cloud.google.com/retail/docs/overview",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes"
+    ]
+  },
+  {
+    "id": "cs-cym-002",
+    "section": "2.5",
+    "topic": "retail AI",
+    "case_study": "cymbal_retail",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. Which TWO statements describe how to implement the Conversational Commerce agent correctly? Choose two.",
+    "options": [
+      "Train a custom ranking model on Compute Engine and call it from the agent for product retrieval",
+      "Replace the web search box but route queries to the legacy SQL name and category lookup, with the agent re-ranking the results",
+      "Export the catalog to Cloud Storage as CSV files and let the agent read the files at query time",
+      "Call the Conversational API for the dialogue, sending the stored conversation_id on later turns, and the Search API for the products",
+      "Import the product catalog and ingest user events, which both search and recommendations use"
+    ],
+    "answer": [
+      3,
+      4
+    ],
+    "explanation": "The AI Commerce Search documentation says search and recommendations share the same ingested catalog and user-event data, which is the primary driver of result quality. The Conversational Commerce agent is used through the Conversational API (the conversationalSearch method), which returns a text response, the classified query type, refined search queries and follow-up questions; the first request leaves conversation_id empty and every later request must send the conversation_id returned by the previous response so context is kept. The Conversational API does not return products: the developer guide says the core Search API must be called in parallel to fetch the product results. No custom ranking model is required, reading CSV files at query time bypasses the product-discovery service, and re-ranking the results of the SQL name and category lookup keeps the retrieval limitation the case describes.",
+    "sources": [
+      "https://docs.cloud.google.com/retail/docs/overview",
+      "https://cloud.google.com/blog/products/ai-machine-learning/introducing-conversational-commerce-agent-on-vertex-ai",
+      "https://docs.cloud.google.com/retail/conversational_search_backup/conversational-commerce-dev-guide",
+      "https://docs.cloud.google.com/retail/docs/conversational-filtering-dev-guide"
+    ]
+  },
+  {
+    "id": "cs-cym-003",
+    "section": "2.5",
+    "topic": "generative AI",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal receives supplier data (titles, free-text descriptions and photos) and must derive product attributes such as colour, material and fit. What is the best design?",
+    "options": [
+      "Train a separate custom image classifier for each of the sub-verticals before starting to extract any attributes",
+      "Use regular expressions over supplier titles and descriptions in a Dataflow pipeline to pull out each attribute",
+      "Prompt a multimodal Gemini model with supplier text, images and the category's attribute schema; review in a UI",
+      "Run Vision API label detection on the photos and map the returned labels to catalog attributes"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A multimodal model can read both text and images and, when given the target taxonomy or schema and constrained to it, produces attributes aligned with the existing catalog structure without training data. Generic Vision labels describe objects in the photo but are not catalog attributes for the product category, per-vertical custom classifiers are slow and costly, and regex rules are the error-prone manual approach the case is trying to leave.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/image-understanding",
+      "https://docs.cloud.google.com/bigquery/docs/generative-ai-overview"
+    ]
+  },
+  {
+    "id": "cs-cym-004",
+    "section": "2.5",
+    "topic": "generative AI",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Which capability should Cymbal use to meet its image generation and enhancement requirement (color variations, background changes and text overlays from a base product photo)?",
+    "options": [
+      "Gemini image or Imagen models on Agent Platform to generate and edit images",
+      "A custom image-generation model trained from scratch on GPU VMs with Cymbal's product photos",
+      "Vision API label and object detection run on each base product photo",
+      "A Cloud Run job that applies fixed image-editor templates to each base product photo"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Imagen and Gemini image models on Agent Platform (formerly Vertex AI) generate images from prompts and edit an uploaded image (mask-based editing, upscaling, element changes by instruction), which covers color variations, background changes and text overlays with no model training; the documentation lists several older Imagen endpoints as discontinued and names gemini-2.5-flash-image as the replacement, so check the current model name before building. Training an image-generation model from scratch adds cost and ML effort the case does not call for. The Vision API analyzes images (labels, objects) and does not generate or edit them. Fixed templates can paste text on a photo but cannot produce new color variations or backgrounds, and they keep the manual, per-product work the case wants to remove. Text-overlay quality should be validated in a pilot.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/image/overview"
+    ]
+  },
+  {
+    "id": "cs-cym-005",
+    "section": "3.1",
+    "topic": "human in the loop",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Which design satisfies the human-in-the-loop requirement for generated product content and also gives an audit trail?",
+    "options": [
+      "Skip review for items whose model confidence is high and publish those items to the catalog automatically after a spot check",
+      "Email CSV exports of the generated content to associates each week, then import their edited replies into the catalog as a batch",
+      "Stage outputs; associates approve or edit in a Cloud Run app behind IAP; only approved records go live; audit logs track actions",
+      "Write generated content to the production catalog flagged as unreviewed and let associates approve or revert items in a Cloud Run UI afterwards"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The case demands a UI with approve/reject/modify before the catalog changes, so generated content must be staged, reviewed, then committed; IAP restricts access by identity and audit logs provide a trail. Publishing high-confidence items automatically or writing unreviewed content to the live catalog first both update the catalog before human approval, and the weekly email loop is slow and error-prone.",
+    "sources": [
+      "https://docs.cloud.google.com/iap/docs/concepts-overview",
+      "https://docs.cloud.google.com/iap/docs/enabling-cloud-run"
+    ]
+  },
+  {
+    "id": "cs-cym-006",
+    "section": "2.5",
+    "topic": "contact center",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. To reduce call-center staffing cost, callers should be able to complete simple orders by speaking naturally, with agents handling only the remainder. Which service should replace the IVR menu tree?",
+    "options": [
+      "Conversational Agents (Flows, formerly Dialogflow CX) voice agent with telephony and an order API tool",
+      "Speech-to-Text transcription of recorded calls, with staff reading the transcripts to enter orders",
+      "A Cloud Run service that plays recorded prompts and collects touch-tone key presses from callers",
+      "Keep the IVR menu tree and shorten it with revised call-routing rules and a callback queue"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Conversational Agents (Flows were formerly Dialogflow CX) in Gemini Enterprise for Customer Experience support voice conversations with telephony integration and can call tools such as an order API, so callers can finish simple orders while agents only handle the remainder, cutting staffing cost. Transcribing recordings still leaves humans entering orders, recorded prompts and key presses are not natural-language conversation, and a shorter IVR with better routing still sends the same order volume to agents. Naming per Google's service summary: Gemini Enterprise for Customer Experience was formerly Customer Engagement Suite and Contact Center AI; older material simply says Dialogflow CX.",
+    "sources": [
+      "https://docs.cloud.google.com/dialogflow/cx/docs",
+      "https://cloud.google.com/terms/services"
+    ]
+  },
+  {
+    "id": "cs-cym-007",
+    "section": "5.1",
+    "topic": "database migration",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. The production MySQL and Microsoft SQL Server databases must move from on-premises to a managed Google Cloud service. The online store must stay available, so cutover downtime must be minimal. Which approach fits?",
+    "options": [
+      "Export a full dump of each database and import it into Cloud SQL during a scheduled maintenance window",
+      "Rebuild the data in Spanner and port the application queries to GoogleSQL",
+      "Datastream replication into BigQuery, then point the online application at BigQuery tables",
+      "Database Migration Service continuous migration to Cloud SQL, cutting over once in sync"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Database Migration Service supports MySQL to Cloud SQL for MySQL and SQL Server to Cloud SQL for SQL Server, takes an initial snapshot and then continuously replicates changes while the source stays operational, so you cut over when the databases are in sync with minimal downtime. Dump-and-import forces downtime for the length of the copy, Datastream into BigQuery is an analytics path and not an OLTP target for the storefront, and moving to Spanner means redesigning schemas and queries.",
+    "sources": [
+      "https://docs.cloud.google.com/database-migration/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-cym-008",
+    "section": "2.2",
+    "topic": "caching",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal's Redis instances cache catalog lookups. The team wants a managed Google Cloud replacement that scales by sharding, spreads shards across zones with automatic failover, and removes day-to-day administration. What should they choose?",
+    "options": [
+      "Memorystore for Memcached",
+      "Bigtable",
+      "Memorystore for Redis Cluster",
+      "Redis installed on Compute Engine VMs managed by the team"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Memorystore for Redis Cluster is a fully managed Redis service made of shards that each hold a subset of the keyspace, with each shard's nodes distributed across zones when replicas are added, which provides the sharded scale and zone-level availability the team wants without running Redis themselves. Self-managed Redis keeps the administration burden, Memcached is a different protocol and engine so the application's caching code would change, and Bigtable is a wide-column database rather than a drop-in Redis cache.",
+    "sources": [
+      "https://docs.cloud.google.com/memorystore/docs/cluster/overview"
+    ]
+  },
+  {
+    "id": "cs-cym-009",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. The MongoDB-based services must move off the data center quickly with minimal application rewriting, onto a Google-managed, serverless database. Which option best fits?",
+    "options": [
+      "Bigtable with the HBase API, remapping each MongoDB collection to wide-column row keys",
+      "Firestore with MongoDB compatibility (Enterprise edition), using standard MongoDB drivers and MQL",
+      "Rewrite the data model and queries for Cloud SQL for MySQL, then migrate the data",
+      "BigQuery with streaming inserts, rewriting the application's queries as standard SQL"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Firestore offers MongoDB compatibility as part of the Enterprise edition (generally available since 2025), letting existing applications use standard MongoDB drivers and MQL against a serverless, Google-managed document database, which minimizes rewrite effort. Moving to MySQL or Bigtable needs redesign of data model and queries, and BigQuery is an analytics warehouse, not an application database.",
+    "sources": [
+      "https://docs.cloud.google.com/firestore/mongodb-compatibility/docs/overview",
+      "https://cloud.google.com/blog/products/databases/firestore-with-mongodb-compatibility-is-now-ga/"
+    ]
+  },
+  {
+    "id": "cs-cym-010",
+    "section": "3.1",
+    "topic": "securing AI",
+    "case_study": "cymbal_retail",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. The virtual agents will handle customer conversations that may contain card numbers and personal data. Which TWO controls should be applied? Choose two.",
+    "options": [
+      "A VPC Service Controls perimeter around the services that store the data, plus CMEK where required",
+      "Give the agency building the UI the project-level Editor role so it can deploy without delays",
+      "Keep Cloud Audit Logs on but exclude Data Access logs from the log sink to reduce cost",
+      "Model Armor with Sensitive Data Protection filters on prompts and responses",
+      "Store transcripts unredacted in a regional bucket readable by the analytics team to help model improvement"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "The case requires secure, compliant handling of customer data and agent interactions. Model Armor screens prompts and responses including card numbers and credentials via Sensitive Data Protection; VPC Service Controls mitigates data exfiltration and CMEK adds key control, together giving defence in depth for customer data. Broad Editor access for an agency, excluding Data Access logs (which removes the record of who read the data) and keeping raw transcripts readable by a team all weaken the compliance posture.",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/overview",
+      "https://docs.cloud.google.com/vpc-service-controls/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-cym-011",
+    "section": "1.3",
+    "topic": "data integration",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal wants near-real-time, low-maintenance replication of SQL Server data into the analytics warehouse for a unified customer view, replacing manual SFTP file drops and nightly ETL. Which option fits?",
+    "options": [
+      "Keep SFTP and add more nightly ETL jobs on a Compute Engine VM",
+      "Dataflow batch jobs launched every hour by Cloud Scheduler from SQL Server exports",
+      "Datastream change data capture from SQL Server into BigQuery",
+      "Storage Transfer Service from the database to BigQuery"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Datastream supports SQL Server as a CDC source (also MySQL and MongoDB) with BigQuery as a destination for near-real-time analytics, replacing manual file drops and reducing error handling. Hourly batch jobs are not near-real-time and still need pipeline maintenance, more nightly ETL perpetuates the issues, and Storage Transfer Service is for object/file movement, not CDC from databases.",
+    "sources": [
+      "https://docs.cloud.google.com/datastream/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-cym-012",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal wants proactive monitoring as part of its modernized technical stack. What is the best recommendation for the operations team?",
+    "options": [
+      "Keep the three monitoring tools as they are and add a shared on-call runbook wiki",
+      "Add a fourth open-source dashboard tool that aggregates the Grafana, Nagios and Elastic views",
+      "Standardize on Grafana and Elastic, retire Nagios, and run both on GKE with shared dashboards",
+      "Use Cloud Monitoring and Cloud Logging for metrics, logs and alerts, with notification channels"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A single managed observability platform gives consistent logging, monitoring and alerting across the hybrid estate and removes the tool sprawl; notification channels (Slack, PagerDuty, Pub/Sub, etc.) support proactive response. Keeping the three tools, aggregating them with a fourth, or consolidating on two self-hosted tools all leave the team operating monitoring infrastructure and keep the silos or add to them.",
+    "sources": [
+      "https://docs.cloud.google.com/monitoring/alerts/using-channels-api"
+    ]
+  },
+  {
+    "id": "cs-cym-013",
+    "section": "2.3",
+    "topic": "compute",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal wants to reduce data-center hosting costs for its existing Kubernetes workloads with the least refactoring and little cluster administration. What is the best target?",
+    "options": [
+      "GKE (Autopilot where possible)",
+      "Keep the clusters on-premises and move only backups and static assets to Google Cloud",
+      "Convert the containers back to VM images on Compute Engine",
+      "Rewrite the services as Cloud Run functions before migrating"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Existing Kubernetes workloads map directly to GKE, and Autopilot removes node management, which meets cost reduction with minimal refactoring. A rewrite to functions delays savings, VMs reverse the containerisation, and leaving the clusters on-prem keeps the data-centre cost.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview"
+    ]
+  },
+  {
+    "id": "cs-cym-014",
+    "section": "3.1",
+    "topic": "securing AI",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. A generated product description could contain inappropriate wording. Which approach best addresses the brand risk?",
+    "options": [
+      "Publish automatically if the generated text passes a keyword blocklist, with no human review",
+      "Keep the default safety settings and publish descriptions automatically, relying on customer reports",
+      "Use the model's configurable safety filters and keep human approval before the catalog update",
+      "Apply Model Armor to the customer-facing virtual agents and leave the enrichment pipeline on the model's default output"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's responsible-AI guidance describes configurable safety filters and recommends human supervision in high-impact contexts; the case explicitly needs associates to approve content before it reaches the catalog. Publishing on default settings or a blocklist alone removes that review, and protecting only the customer-facing agents leaves the batch enrichment pipeline that writes catalog text unguarded.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/responsible-ai"
+    ]
+  },
+  {
+    "id": "cs-cym-015",
+    "section": "1.2",
+    "topic": "scalability",
+    "case_study": "cymbal_retail",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal will run bulk enrichment of new supplier products as the catalog grows. Which TWO design choices meet the scalability and performance requirement? Choose two.",
+    "options": [
+      "Provision one large fixed-size VM sized for the peak enrichment load",
+      "Process each supplier file synchronously in the web request",
+      "Decouple ingestion from enrichment with Pub/Sub and process items with autoscaling workers (for example Cloud Run or GKE)",
+      "Run enrichment inside the storefront's production database server using stored procedures",
+      "Run the enrichment workers in a separate cluster or node pool from storefront serving, with their own autoscaling limits"
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "Pub/Sub decouples producers from consumers and lets autoscaling workers absorb bursts; isolating bulk work from storefront serving protects customer experience while the catalog grows. Running ML work in the production database, synchronous processing in the web request and a single fixed VM cannot scale and risk the user experience the case requires.",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-ehr-001",
+    "section": "1.2",
+    "topic": "high availability",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. A customer-facing application uses Microsoft SQL Server and must survive a zonal outage with minimal manual action after migration to Google Cloud. Which configuration best meets this?",
+    "options": [
+      "Cloud SQL for SQL Server with the regional high availability configuration",
+      "A single Cloud SQL instance with daily backups and point-in-time recovery enabled",
+      "SQL Server on one Compute Engine VM with a persistent disk snapshot schedule",
+      "A Cloud SQL read replica placed in the same zone as the primary instance"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A Cloud SQL HA instance has a primary and a standby in different zones of the region with synchronous replication, and fails over automatically (about 60 seconds of unavailability) with the same connection string; full SLA coverage applies to HA configurations that use regional persistent disks and at least one dedicated CPU. A standalone instance needs manual recovery after a zonal outage, a same-zone replica adds no zonal resilience, and a single VM with snapshots has a long recovery time.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/sqlserver/high-availability"
+    ]
+  },
+  {
+    "id": "cs-ehr-002",
+    "section": "1.4",
+    "topic": "migration strategy",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the EHR Healthcare case study. The lease on one of the colocation data centers is about to expire. What is the best migration plan?",
+    "options": [
+      "Renew the colocation lease for several years and start migrating once the insurer systems are replaced",
+      "Move the containerized apps and their data first; keep insurer integrations on-premises over a private link",
+      "Rewrite the legacy insurer integrations as cloud-native services before moving any other workload to Google Cloud",
+      "Lift and shift the insurer integrations to Compute Engine VMs together with the containerized apps"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case time-boxes the expiring colocation facility but says the legacy insurer integrations will not be upgraded or moved at this time, and one technical requirement is to maintain legacy interfaces with connectivity to both on-premises systems and cloud providers. Google's migration guidance has the Plan phase set up the foundation (identity, resource hierarchy, networking) and a prioritized migration strategy before workloads move, so the sensible plan is to migrate what must move now (containerized apps and data) and connect the rest over a private, high-performance link such as Cloud Interconnect. Rewriting or moving the integrations contradicts the stated plan, and renewing the lease for years ignores the lease deadline and the decision to leave colocation.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started",
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"
+    ]
+  },
+  {
+    "id": "cs-ehr-003",
+    "section": "2.1",
+    "topic": "identity",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. Windows- and AD-integrated workloads on Google Cloud must authenticate against the existing user identities with the least administration. Which option fits best?",
+    "options": [
+      "Synchronize users to Cloud Identity with Google Cloud Directory Sync and point the Windows servers at Cloud Identity",
+      "Self-managed domain controllers on Compute Engine VMs in two zones with a trust to the on-premises AD",
+      "Managed Service for Microsoft Active Directory with a forest trust to the on-premises AD",
+      "Join the cloud servers to the on-premises domain over a VPN so every logon uses the on-premises domain controllers"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Managed Microsoft AD runs real, Google-maintained domain controllers (multi-region capable) and connects to existing on-premises AD through a forest-level trust, reachable over VPN or Interconnect, so AD-based workloads keep working with low administration. Self-managed domain controllers also work but the team must patch, back up and monitor them. Cloud Identity holds user identities but is not a domain controller that domain-joined Windows servers authenticate against. Authenticating every logon against on-premises controllers makes the cloud workloads depend on the VPN link and on-premises availability. Do not confuse this with the other Active Directory question the case can produce: for giving the existing AD users access to Google Cloud itself (console, IAM), Google's guidance is to provision users to Cloud Identity with Google Cloud Directory Sync and federate single sign-on with AD FS, so Active Directory stays the source of truth.",
+    "sources": [
+      "https://docs.cloud.google.com/managed-microsoft-ad/docs/overview",
+      "https://docs.cloud.google.com/architecture/identity/federating-gcp-with-active-directory-introduction"
+    ]
+  },
+  {
+    "id": "cs-ehr-004",
+    "section": "3.2",
+    "topic": "HIPAA compliance",
+    "case_study": "ehr_healthcare",
+    "type": "multi",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. Which TWO actions are consistent with Google's HIPAA guidance for hosting health data on Google Cloud? Choose two.",
+    "options": [
+      "Export audit logs to long-term storage, restrict access to them and review them regularly",
+      "Rely on Google's compliance attestations for the infrastructure and leave customer workload configuration to Google",
+      "Use patient record numbers as resource labels and metric labels so costs can be traced to each patient",
+      "Use a pre-GA AI service for PHI analytics after testing it in a non-production project",
+      "Accept Google's Business Associate Agreement and use only products covered by it for PHI"
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "Google states that HIPAA compliance is a shared responsibility and that HHS has no HIPAA certification program: sign the BAA, use covered services, avoid pre-GA offerings with PHI, keep PHI out of metadata such as labels, and export and review audit logs. Leaving workload configuration to Google ignores the customer's side of the shared responsibility, and identifiers in labels and pre-GA services for PHI are both called out as things not to do.",
+    "sources": [
+      "https://docs.cloud.google.com/security/compliance/hipaa"
+    ]
+  },
+  {
+    "id": "cs-ehr-005",
+    "section": "2.3",
+    "topic": "containers",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR needs a consistent way to manage its multiple container-based environments (such as dev, staging, production and per-region clusters). Which approach fits best?",
+    "options": [
+      "A fleet of the GKE clusters with Config Sync and Policy Controller applying one configuration",
+      "Manage each cluster through the Google Cloud console, applying the same settings as engineers notice drift",
+      "Consolidate all environments into one large regional cluster separated by namespaces and RBAC",
+      "Let each team own a Terraform module for its clusters, with settings reviewed within the team"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The case asks for a consistent way to manage container environments and blames past outages on misconfigured systems. Fleets group clusters for consistent management, Config Sync keeps clusters matched to a central source of truth (preventing drift), and Policy Controller enforces guardrails. Console edits and per-team modules still let each cluster's configuration diverge, and one shared cluster removes the isolation between environments such as dev and production. Naming: the exam and older material call this GKE Enterprise (earlier Anthos); Google's documentation now says those features are part of standard GKE, which is a single offering without editions, so treat 'GKE Enterprise fleet', 'Anthos' and 'GKE fleet' as the same answer.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/fleet-concepts",
+      "https://docs.cloud.google.com/kubernetes-engine/enterprise/config-sync/docs/overview",
+      "https://docs.cloud.google.com/kubernetes-engine/enterprise/docs/release-notes"
+    ]
+  },
+  {
+    "id": "cs-ehr-006",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR needs centralized visibility and proactive action on performance and usage across its environments. Which solution best fits?",
+    "options": [
+      "Have an engineer review the logs and dashboards manually each morning and escalate by phone",
+      "Build a custom alert-routing system on Compute Engine VMs that parses the open-source tools' emails",
+      "Keep the open-source tools and forward the alert emails to a larger distribution list",
+      "Cloud Monitoring alerting policies tied to SLOs and routed to on-call channels such as PagerDuty"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Centralized Cloud Monitoring with alerting policies and notification channels such as PagerDuty, Slack and Pub/Sub turns alerts into actionable pages and automation across environments. More email recipients repeats the failure mode, a custom routing system adds administration cost, and manual review is not proactive.",
+    "sources": [
+      "https://docs.cloud.google.com/monitoring/alerts/using-channels-api"
+    ]
+  },
+  {
+    "id": "cs-ehr-007",
+    "section": "6.2",
+    "topic": "logging",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the EHR Healthcare case study. Auditors require consistent logging and log retention across dozens of projects. An architect proposes organization-level aggregation. Which design is correct?",
+    "options": [
+      "Ask each team to configure its own log sinks and retention settings for its projects, following a shared wiki page",
+      "Create a user-defined log bucket at the organization level and set a long retention period on it for its child projects",
+      "An organization-level aggregated sink routing all projects' logs to a retention-configured log bucket in a central project",
+      "Keep the default sinks in each project and raise each project's _Default bucket retention to the audit period"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Aggregated sinks route entries from a folder or organization and its children to a destination such as a log bucket, BigQuery dataset or Cloud Storage bucket. Google's documentation says you cannot create user-defined log buckets in folders or organizations, so the destination bucket lives in a project. Per-team configuration and per-project retention changes are repeated by hand in every project and drift apart, which does not give the consistency the case requires.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/routing/overview"
+    ]
+  },
+  {
+    "id": "cs-ehr-008",
+    "section": "2.1",
+    "topic": "hybrid networking",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. PHI must be encrypted in transit between the on-premises systems (including insurer interfaces) and Google Cloud. Which connectivity design is best?",
+    "options": [
+      "Redundant Dedicated Interconnect connections without additional encryption, as traffic stays off the public internet",
+      "A site-to-site IPsec VPN to a third-party virtual appliance on Compute Engine in the Google Cloud region",
+      "An HA VPN tunnel pair over the public internet to the Google Cloud region",
+      "Redundant Interconnect connections with MACsec, or with HA VPN running over the Interconnect"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The case requires a secure, high-performance connection. Cloud Interconnect provides private, high-bandwidth links but does not encrypt traffic by default; MACsec (on supported circuits) or HA VPN over Interconnect adds encryption, and redundancy supports the 99.9% availability goal. Interconnect without added encryption leaves PHI unencrypted on the link. VPN tunnels over the internet, whether HA VPN or a third-party appliance, encrypt traffic but do not give the high-performance private connectivity the case asks for, and the appliance adds a VM to operate.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"
+    ]
+  },
+  {
+    "id": "cs-ehr-009",
+    "section": "5.1",
+    "topic": "integration",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the EHR Healthcare case study. Each new insurance provider has different technical capabilities. EHR wants consistent security, quota control and usage analytics at the integration boundary without changing backend systems for each partner. What should be introduced?",
+    "options": [
+      "Apigee API proxies with reusable security, quota and analytics policies in front of the backends",
+      "Direct point-to-point connections between each insurer and the backend databases, configured per partner",
+      "A Cloud Storage bucket per insurer with signed URLs and a Cloud Run function for each partner's format",
+      "A new custom gateway application built and deployed separately for each insurer that onboards"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The case's first business requirement is to on-board new insurance providers as quickly as possible. Apigee adds a proxy layer so backends can change without disrupting consumers, with policies for security, rate limiting/quotas and analytics, which gives a repeatable onboarding pattern. Direct database connections expose the backends per partner, a bucket and function per insurer is another one-off integration to build and maintain each time, and per-insurer custom gateways repeat the work and have no shared policy layer.",
+    "sources": [
+      "https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee"
+    ]
+  },
+  {
+    "id": "cs-ehr-010",
+    "section": "3.2",
+    "topic": "data analytics",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR will analyze provider data in BigQuery to find healthcare trends. Privacy rules require that the analytics environment does not hold direct patient identifiers. Which design is best?",
+    "options": [
+      "Export extracts with the name column removed from the OLTP database to a shared bucket that analysts query from",
+      "Run analytical queries directly on read replicas of the production OLTP database during business hours",
+      "Replicate the production tables to BigQuery unchanged and give analysts curated views that omit identifier columns",
+      "De-identify with Cloud Healthcare API or Sensitive Data Protection before BigQuery; limit access with IAM and VPC-SC"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The Cloud Healthcare API can de-identify at dataset, FHIR store and DICOM store level and export to BigQuery, and Sensitive Data Protection can de-identify other data; combined with least-privilege IAM and VPC Service Controls (which blocks exfiltration even with stolen credentials) this keeps identifiers out of the analytics environment. Unchanged replication with filtered views still stores direct identifiers in BigQuery, manually edited extracts are error-prone and leave other identifying fields, and querying the production database replicas risks the availability the case demands.",
+    "sources": [
+      "https://docs.cloud.google.com/healthcare-api/docs/introduction",
+      "https://docs.cloud.google.com/vpc-service-controls/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-ehr-011",
+    "section": "1.2",
+    "topic": "performance and latency",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. Customers are multi-national hospitals and insurers. Which front-end design best meets the latency and availability requirements for customers in many countries?",
+    "options": [
+      "DNS round-robin across the public IP addresses of individual VMs in several regions",
+      "A global external Application Load Balancer with backends in several regions close to customers",
+      "Cloud VPN tunnels from each customer network to a single Google Cloud region",
+      "A regional managed instance group behind a regional external load balancer in the region closest to most customers"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A global external Application Load Balancer gives one anycast IP address, receives traffic at the Google Front End closest to the client, and supports backends in multiple regions with health checks, which improves latency for globally dispersed customers and supports the 99.9% availability target when backends are deployed across zones and regions. A single region cannot reduce latency worldwide, DNS round-robin has no health-aware routing, and per-customer VPN tunnels to one region add latency.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/https"
+    ]
+  },
+  {
+    "id": "cs-ehr-012",
+    "section": "2.3",
+    "topic": "provisioning",
+    "case_study": "ehr_healthcare",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the EHR Healthcare case study. Which TWO practices should the architect recommend to meet the requirement to dynamically scale and provision new container environments? Choose two.",
+    "options": [
+      "Provision a fixed, oversized cluster for peak load year-round",
+      "Define environments with infrastructure as code (for example Terraform) and bootstrap clusters from Config Sync repositories",
+      "Copy VM disk snapshots between data centres",
+      "Use GKE autoscaling (or Autopilot) so capacity follows traffic",
+      "Clone each new environment from a golden cluster by following a runbook of gcloud commands"
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "IaC plus GitOps makes new environments repeatable and consistent, and autoscaling addresses spikes that caused earlier outages while controlling cost. A runbook of manual commands invites the misconfiguration the case blames for outages, fixed peak capacity wastes money, and snapshots are not a provisioning mechanism for containers.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/enterprise/config-sync/docs/overview",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview"
+    ]
+  },
+  {
+    "id": "cs-ehr-013",
+    "section": "1.4",
+    "topic": "migration strategy",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. The customer-facing web applications are already containerized and the colocation lease expires soon. Which migration target gives the fastest low-risk path while reducing infrastructure administration?",
+    "options": [
+      "Rewrite the applications as Cloud Run functions first",
+      "GKE (preferably Autopilot) for the existing containers",
+      "Move the applications to a different colocation provider",
+      "Rehost each container into custom VM images on Compute Engine"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Containerised workloads on Kubernetes map directly to GKE with little change; Autopilot reduces node administration further. A rewrite takes longer than the lease allows, VMs undo the containerisation, and another colocation provider does not meet the decision to use Google Cloud.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview"
+    ]
+  },
+  {
+    "id": "cs-ehr-014",
+    "section": "2.2",
+    "topic": "healthcare data",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR must create interfaces to ingest and process data from new insurance providers, who will send clinical messages in HL7v2 and FHIR formats. Which service is purpose-built for this?",
+    "options": [
+      "Cloud Storage buckets receiving files from each insurer's SFTP server running on a Compute Engine VM",
+      "Cloud Healthcare API using HL7v2 stores and FHIR stores for inbound messages",
+      "Pub/Sub topics with a Dataflow pipeline that parses each message format with custom code",
+      "Cloud Storage buckets with BigQuery load jobs for each insurer's files"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Healthcare API stores, integrates and analyses healthcare data through standards-based APIs and supports FHIR (DSTU2, STU3, R4), HL7v2 and DICOM, with de-identification and BigQuery export. File drops, a custom Pub/Sub and Dataflow parser, or load jobs can move bytes but leave EHR to build and maintain the HL7v2 and FHIR handling itself.",
+    "sources": [
+      "https://docs.cloud.google.com/healthcare-api/docs/introduction"
+    ]
+  },
+  {
+    "id": "cs-ehr-015",
+    "section": "3.1",
+    "topic": "security design",
+    "case_study": "ehr_healthcare",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR will host PHI for multiple hospital customers. Which TWO measures best support regulatory compliance and prevent data exfiltration? Choose two.",
+    "options": [
+      "Store service account keys in Secret Manager and give developers access for testing",
+      "Use customer-managed encryption keys (Cloud KMS) for the PHI data stores",
+      "Run all customers' workloads in a single shared project and separate access with IAM conditions",
+      "Place PHI-handling projects in a dedicated folder protected by a VPC Service Controls perimeter",
+      "Grant each project team the Organization Policy Administrator role so it can relax constraints that block deployments"
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "VPC Service Controls creates a perimeter that blocks data exfiltration even with stolen credentials or IAM mistakes, and CMEK gives key control for sensitive data; both support separation and compliance. Service account keys handed to developers are long-lived credentials that can be leaked, a single shared project weakens separation between customers, and letting project teams relax organization policies removes guardrails.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc-service-controls/docs/overview",
+      "https://docs.cloud.google.com/security/compliance/hipaa"
+    ]
+  },
+  {
+    "id": "cs-km-001",
+    "section": "1.1",
+    "topic": "dealer tooling",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. How should the architect deliver modern dealer tools for sales, service and inventory?",
+    "options": [
+      "Install a managed on-premises server at each dealership to host the sales and service tools",
+      "Browser-based dealer applications on Cloud Run behind IAP, used from dealers' existing devices",
+      "Require each dealer to buy tablets and install a native app for sales, service and inventory",
+      "Co-fund showroom kiosks, with KnightMotives paying half of the hardware cost and the dealers the rest"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case states that dealers have no budget for new equipment. Hosting the tools centrally in the cloud and reaching them through a browser needs no dealer capital expenditure; Identity-Aware Proxy controls access by identity at the application layer without a VPN and can protect apps on Cloud Run. The other options still require equipment at the dealership, whether servers, tablets or kiosks, even if the cost is shared.",
+    "sources": [
+      "https://docs.cloud.google.com/iap/docs/concepts-overview"
+    ]
+  },
+  {
+    "id": "cs-km-002",
+    "section": "1.4",
+    "topic": "legacy modernisation",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. The mainframe and ERP must keep running while they are modernized. What is the best first step to gain agility for promotions and dealer discounts?",
+    "options": [
+      "Point the dealer applications directly at the mainframe database for faster promotion lookups",
+      "Put an Apigee API facade in front of the mainframe and ERP, then modernize the back ends incrementally",
+      "Rewrite the mainframe application and cut over during a single weekend maintenance window",
+      "Leave both systems untouched and build a new promotions system fed by nightly batch exports from the ERP"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "An API proxy layer lets backends change without disrupting consumers and adds security, quotas and analytics; it supports a gradual replacement within the five-year horizon with low risk. A big-bang rewrite risks the business-critical supply chain, direct database access couples consumers to legacy internals, and a separate promotions system on nightly exports leaves the ERP's slow promotion handling in place and works from stale data.",
+    "sources": [
+      "https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee"
+    ]
+  },
+  {
+    "id": "cs-km-003",
+    "section": "3.2",
+    "topic": "data sovereignty",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. Which design gives the strongest policy-enforced control over data location and Google personnel access to meet the regulatory requirement?",
+    "options": [
+      "Create the projects in EU regions and rely on contractual data-processing terms with the cloud provider",
+      "Document an EU-regions standard in the engineering handbook and audit new projects each quarter",
+      "Use Cloud VPN tunnels between the EU offices and the data centers to keep traffic in the EU",
+      "Assured Workloads for the EU in a dedicated folder plus a resource-locations org policy for EU"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Assured Workloads lets you choose an EU data boundary (EU Data Boundary, EU Data Boundary and Support, or EU Data Boundary with Access Justifications; formerly called control packages) that restricts where resources are stored, limits support-staff access, and applies organization-policy guardrails to every project in the folder, while a resource-locations organization policy blocks creation of resources outside EU locations. Choosing EU regions and relying on contracts, or auditing a handbook standard quarterly, is not technically enforced and does not address personnel access, and VPN does not control data location.",
+    "sources": [
+      "https://docs.cloud.google.com/assured-workloads/docs/overview",
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/defining-locations",
+      "https://docs.cloud.google.com/assured-workloads/docs/control-packages"
+    ]
+  },
+  {
+    "id": "cs-km-004",
+    "section": "3.2",
+    "topic": "data sovereignty",
+    "case_study": "knightmotives_automotive",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. An architect is designing EU-only handling of vehicle telemetry. Which TWO statements about enforcing data location are correct? Choose two.",
+    "options": [
+      "An Assured Workloads folder applies location restrictions and other guardrails to the projects it contains",
+      "The resource-location constraint also automatically moves existing non-EU resources into the EU",
+      "Selecting an EU region in the console makes a US-created dataset EU-resident",
+      "The resource-location constraint restricts global resources and services that have no location",
+      "The gcp.resourceLocations organization policy with an in:eu-locations value group blocks creation of new resources outside EU locations"
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "The constraint limits where new resources can be created and supports curated value groups such as in:eu-locations; it does not move or fix existing resources, does not apply to global resources/services that lack a location, and is not by itself a data-residency commitment. Assured Workloads folders apply guardrails across the contained projects.",
+    "sources": [
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/defining-locations",
+      "https://docs.cloud.google.com/assured-workloads/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-km-005",
+    "section": "2.1",
+    "topic": "network design",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. The plants use a mix of Interconnect, HA VPN and an SD-WAN appliance. KnightMotives wants Google's backbone to carry plant-to-plant traffic with centralized management. Which service fits?",
+    "options": [
+      "VPC Network Peering between each plant's on-premises network and a VPC in Google Cloud",
+      "Cloud DNS private zones with forwarding to each plant's on-premises DNS servers",
+      "Network Connectivity Center hub with hybrid spokes and site-to-site data transfer",
+      "A mesh of HA VPN tunnels between each pair of plants"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Network Connectivity Center hybrid spokes connect on-premises or other networks through HA VPN tunnels, Cloud Interconnect VLAN attachments or router appliance VMs, and site-to-site data transfer re-advertises routes so Google's network acts as a WAN between the sites. VPC Network Peering connects VPC networks rather than on-premises networks, DNS private zones are unrelated to routing, and a hand-built mesh of tunnels between plants is managed per tunnel instead of through a central hub and does not use Google's backbone between sites.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview"
+    ]
+  },
+  {
+    "id": "cs-km-006",
+    "section": "1.1",
+    "topic": "data monetisation",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. KnightMotives wants to monetize corporate data. Partners must be able to query curated datasets without receiving copies, and exports must be blockable. Which solution fits?",
+    "options": [
+      "BigQuery sharing (Analytics Hub) listings with export restrictions, optionally sold via Cloud Marketplace",
+      "Give partners signed URLs to monthly CSV exports in Cloud Storage after a manual review by the data team",
+      "Grant partner engineers the BigQuery Data Viewer role on the production dataset in KnightMotives' project",
+      "Copy the curated tables into a separate BigQuery project for each partner every night"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "BigQuery sharing lets publishers share datasets without copying: subscribers get read-only linked datasets, publishers can restrict copying/exporting, and public exchanges can offer commercial listings through Cloud Marketplace. Signed-URL CSV files and nightly copies hand partners their own copies of the data, and granting access to the production dataset exposes more than the curated data and gives no control over exports.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/analytics-hub-introduction"
+    ]
+  },
+  {
+    "id": "cs-km-007",
+    "section": "1.3",
+    "topic": "data ingestion",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. Vehicles in rural areas have intermittent connectivity. Which ingestion design reliably collects telemetry for analytics?",
+    "options": [
+      "Write telemetry from each vehicle directly to Bigtable through the client library over a long-lived gRPC connection",
+      "Buffer data on the vehicle and publish to Pub/Sub when connected, then process with Dataflow into BigQuery",
+      "Publish telemetry to Pub/Sub only while a connection exists and skip readings taken during coverage gaps",
+      "Have each vehicle open a long-lived gRPC stream to a regional Cloud Run service that writes synchronously to Cloud SQL"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case flags vehicle connectivity in rural areas as a challenge. Pub/Sub decouples publishers and subscribers and is commonly used with Dataflow to load events into BigQuery, Bigtable or Cloud Storage; buffering on the vehicle and publishing when coverage returns means no readings are lost during gaps. Long-lived connections and synchronous writes fail when the connection drops, and publishing only while connected discards the data collected in coverage gaps.",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-km-008",
+    "section": "3.1",
+    "topic": "security",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. After past data breaches, KnightMotives wants to ensure that even with stolen credentials or misconfigured IAM policies, data in BigQuery cannot be copied to projects outside the organization's control. Which control should be added?",
+    "options": [
+      "A VPC Service Controls perimeter around the sensitive projects and services",
+      "Mandatory 2-Step Verification and shorter session lengths for all users in the organization",
+      "Hierarchical firewall policies that deny internet egress from the data-processing subnets",
+      "Private Google Access on the subnets that query BigQuery"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "VPC Service Controls defines a perimeter around Google-managed services that blocks copying data to unauthorised resources and denies requests from unauthorised networks even when credentials are stolen or IAM is misconfigured; it complements IAM. Stronger sign-in controls reduce credential theft but do not stop API-level copying by an authenticated identity, firewall egress rules do not govern calls to Google APIs, and Private Google Access only provides a network path to the APIs without restricting where data can go.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc-service-controls/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-km-009",
+    "section": "2.4",
+    "topic": "AI infrastructure",
+    "case_study": "knightmotives_automotive",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. KnightMotives needs a simulation and ML training environment for autonomous driving, replacing its obsolete AI infrastructure, while managing cost. Which TWO choices are appropriate? Choose two.",
+    "options": [
+      "Run fault-tolerant simulation batches on Spot VMs",
+      "Run simulation on a fixed pool of always-on on-demand VMs sized for peak load",
+      "Use AI Hypercomputer resources (GPUs/TPUs) with the agent platform for large-scale model training",
+      "Keep training datasets only in the Cloud Storage Archive class and read them directly during training",
+      "Extend the on-premises training cluster with refurbished GPUs"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "The exam guide ties ML workflows to AI Hypercomputer, GPUs/TPUs and consumption models, and Spot VMs suit interruptible, restartable batch work at lower cost. A fixed always-on pool pays for idle peak capacity, Archive is a cold storage class not meant for data read repeatedly during training, and extending obsolete on-premises hardware keeps the problem the case describes.",
+    "sources": [
+      "https://services.google.com/fh/files/misc/v6.1_pca_professional_cloud_architect_exam_guide_english.pdf",
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/consumption-models"
+    ]
+  },
+  {
+    "id": "cs-km-010",
+    "section": "1.1",
+    "topic": "build vs buy",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. KnightMotives needs a comprehensive CRM to track interactions and personalize experiences for drivers and dealers. Leadership wants quick value and wants engineering focused on AI features. What disposition should the architect recommend?",
+    "options": [
+      "Extend the outdated ERP so it also acts as the CRM for drivers and dealers",
+      "Delay the CRM until the mainframe has been replaced by a modern platform",
+      "Buy a SaaS CRM and integrate it through managed APIs such as Apigee",
+      "Build a custom CRM from scratch on GKE with an in-house engineering team"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The exam guide lists workload disposition (build, buy, modify, deprecate) as a design trade-off. A commodity capability like CRM is typically bought, freeing engineers for differentiating AI, and integrated through APIs. Building takes time away from priorities, the ERP is outdated, and delaying fails the five-year timeline.",
+    "sources": [
+      "https://services.google.com/fh/files/misc/v6.1_pca_professional_cloud_architect_exam_guide_english.pdf"
+    ]
+  },
+  {
+    "id": "cs-km-011",
+    "section": "1.2",
+    "topic": "reliability",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. The online build-to-order system is unreliable, and order volume spikes during promotions. Which re-platforming approach best improves reliability?",
+    "options": [
+      "Keep the system on-premises and add a second server behind a hardware load balancer",
+      "Run the application on a managed instance group in one zone with a self-managed MySQL on a persistent disk",
+      "Query the mainframe synchronously on each web request so dealers see live data",
+      "Cloud Run or GKE front end with Cloud SQL HA or Spanner and Pub/Sub for order events"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Autoscaling managed compute with an HA managed database and event-driven order propagation removes the single points of failure and handles promotional spikes; Pub/Sub decouples producers and consumers. Two on-premises servers still cannot absorb spikes beyond their capacity, a single-zone group with a self-managed database keeps zone and database single points of failure, and synchronous mainframe calls tie dealer-facing availability to a legacy system.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/sqlserver/high-availability",
+      "https://docs.cloud.google.com/spanner/docs/instance-configurations"
+    ]
+  },
+  {
+    "id": "cs-km-012",
+    "section": "1.5",
+    "topic": "roadmap",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. Which sequencing of the modernization program is most sensible over the five-year horizon?",
+    "options": [
+      "Migrate the workloads in one large first-year wave so the on-premises data centers can close early",
+      "Replace the mainframe and ERP in year one and build the cloud foundation afterwards",
+      "Security baseline, landing zone and connectivity first; quick wins next; then data and AI; legacy replacement last",
+      "Start with autonomous-driving workloads in regions with favorable regulation and add security controls as volumes grow"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's landing-zone guidance describes the foundation (identity, resource hierarchy, network, security controls such as VPC Service Controls) as a prerequisite for enterprise workloads, and its migration guidance puts foundation planning and a prioritized migration strategy before moving workloads, which fits a case with past breaches, EU compliance and a five-year horizon. Quick wins such as the online ordering, API facade and dealer tools then prove the strategy before the data platform, AI features and risky mainframe/ERP replacement or autonomous expansion. The other sequences take the largest risks first or defer security.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/landing-zones",
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+    ]
+  },
+  {
+    "id": "cs-km-013",
+    "section": "1.3",
+    "topic": "application design",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. Which architecture best delivers a consistent AI-powered experience across BEV, hybrid and ICE models without rewriting every vehicle code base first?",
+    "options": [
+      "Embed the same open-source model runtime in each vehicle code base and update it with each model line's release train",
+      "Rewrite the firmware onto a single code base first, and ship AI features once the consolidation completes",
+      "Create a separate cloud back end and chatbot for each model line, each with its own UX rules",
+      "Centralize AI in cloud services behind Apigee-managed versioned APIs, with thin clients in each vehicle"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A shared service layer with stable, versioned APIs gives one behaviour and UX for all models while allowing gradual client updates. Embedding the same runtime in several code bases and updating it on separate release trains keeps the fragmentation, per-model back ends preserve it, and waiting for a full firmware rewrite delays value. Because the case also flags rural connectivity, the common client layer should cache and degrade gracefully when the link drops; that does not change which option is best.",
+    "sources": [
+      "https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee"
+    ]
+  },
+  {
+    "id": "cs-km-014",
+    "section": "4.2",
+    "topic": "change management",
+    "case_study": "knightmotives_automotive",
+    "type": "multi",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. Which TWO actions best support the objectives of employee upskilling and better communication between business and technical teams? Choose two.",
+    "options": [
+      "Form cross-functional product teams with shared business and technical KPIs",
+      "Hold quarterly business reviews where the technical teams present status reports only",
+      "Hire external consultants to run the platform and rotate them every year",
+      "Outsource AI work to a systems integrator under a fixed-price contract with no knowledge-transfer requirement",
+      "Assess skills and run role-based training aligned to the cloud and AI platform being adopted"
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "Guide section 4.2 covers team assessment/skills readiness, change management and stakeholder facilitation. Role-based training and cross-functional teams with shared KPIs address both objectives. Status-report-only reviews give one-way communication, and rotating consultants or outsourcing without knowledge transfer leave the internal skills gap in place.",
+    "sources": [
+      "https://services.google.com/fh/files/misc/v6.1_pca_professional_cloud_architect_exam_guide_english.pdf"
+    ]
+  },
+  {
+    "id": "cs-km-015",
+    "section": "3.2",
+    "topic": "privacy",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. KnightMotives wants to offer driving-behaviour datasets to partners while protecting driver privacy under the EU rules. Which approach best fits?",
+    "options": [
+      "Share the raw datasets with partners and rely on the partner contracts to restrict how they use the data",
+      "De-identify with Sensitive Data Protection, then share through BigQuery sharing with export limits in the EU",
+      "Publish the raw data to an EU-region Cloud Storage bucket and grant the partners Storage Object Viewer",
+      "Encrypt the dataset with a customer-managed key and grant each partner's account decrypt access"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "De-identification reduces personal-data exposure before monetisation, and BigQuery sharing lets subscribers query without copying while the publisher can restrict export; EU boundary controls keep data location compliant. Raw sharing, whether under contract alone or through a bucket, exposes personal data to the partners, and granting partners decrypt access to a CMEK-protected dataset still hands them identifiable data.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/analytics-hub-introduction",
+      "https://docs.cloud.google.com/assured-workloads/docs/overview"
+    ]
+  },
+  {
+    "id": "cs-alto-016",
+    "section": "4.2",
+    "topic": "business_cost",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. Finance wants early warning when forecasted spend on the generative AI projects will exceed the monthly plan, and the platform team wants to automate follow-up actions such as notifying the on-call chat channel. What should the architect set up?",
+    "options": [
+      "Order a manual review of the Cloud Billing reports at the end of each month, escalating to finance",
+      "A Cloud Billing budget on those projects with forecast thresholds publishing to a Pub/Sub topic that triggers a function",
+      "A Cloud Monitoring alert on the request count of the Gemini endpoints that notifies the on-call channel",
+      "A daily scheduled query on the BigQuery billing export that emails a cost summary to finance"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A Cloud Billing budget can be scoped to specific projects and its threshold rules can trigger on actual or forecasted cost; besides emails, a budget can publish programmatic notifications to Pub/Sub, which a Cloud Run function can use to forward messages to chat (for example Slack) or automate other cost-management tasks. This directly serves the case's cost-management priority. A monthly manual review is too late, a request-count alert is only a proxy for spend, and a scheduled query on the billing export reports past cost on a daily cadence with custom code to maintain and no forecast.",
+    "sources": [
+      "https://docs.cloud.google.com/billing/docs/how-to/budgets",
+      "https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications"
+    ]
+  },
+  {
+    "id": "cs-alto-017",
+    "section": "5.2",
+    "topic": "implementation",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. A Cloud Run service that summarizes media must call a Gemini model and read objects from Cloud Storage using the Google Cloud client libraries. Which authentication approach follows Google-recommended practice?",
+    "options": [
+      "Create a service account key, store the JSON file in Secret Manager and set GOOGLE_APPLICATION_CREDENTIALS in the container",
+      "Rely on the Compute Engine default service account that Cloud Run assigns when no service account is specified",
+      "Deploy the service with a user-managed service account that has only the required roles, and let the client libraries use ADC",
+      "Run gcloud auth application-default login with a team lead's account and bake the credential file into the image"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud Run documents a user-managed service account with the minimum set of permissions as the recommended service identity, and client libraries find its credentials automatically through Application Default Credentials from the metadata server, so the same code runs in development and production without key files. Service account keys are a security risk and Google advises choosing a more secure alternative where possible. The Compute Engine default service account is what Cloud Run uses when none is specified, and Google says to avoid it (it may hold the broad Editor role). A team lead's user credentials baked into an image tie production access to a person and leak a long-lived credential.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/securing/service-identity",
+      "https://docs.cloud.google.com/docs/authentication/application-default-credentials",
+      "https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+    ]
+  },
+  {
+    "id": "cs-cym-016",
+    "section": "5.2",
+    "topic": "implementation",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Developers are building the Pub/Sub-based catalog enrichment pipeline and want to run integration tests for the workers on laptops and in CI without creating any Google Cloud resources. Which approach fits?",
+    "options": [
+      "Create a shared Pub/Sub topic in the production project with a test prefix and purge it after each run",
+      "Mock the Pub/Sub client library in unit tests and verify the message flow only after deploying to production",
+      "Run the Pub/Sub emulator from the Google Cloud CLI and point the client libraries at it via environment variables",
+      "Create a development project for each developer with the same topics defined in Terraform and tear it down nightly"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The Pub/Sub emulator provides local emulation of the production service, runs through the Google Cloud CLI (or as a container image from the CLI Docker image), and the application must be pointed at it with environment variables instead of production Pub/Sub; this matches the exam guide's coverage of Cloud emulators. Using production topics, even with a prefix, mixes test traffic into the live project; mocking only covers unit tests and defers integration testing to production; per-developer projects work but create real cloud resources that must be provisioned and torn down.",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/emulator"
+    ]
+  },
+  {
+    "id": "cs-cym-017",
+    "section": "4.2",
+    "topic": "business_cost",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Cymbal Retail case study. Cymbal is moving product search to the Discovery AI product named in the case. Its merchandising team has tuned search with hand-written business rules for years and is skeptical of results driven by user behavior. Which approach best manages this change?",
+    "options": [
+      "Keep merchandisers informed, explain behavior-based ranking, allow rules only for data-backed reasons, and A/B test new rules",
+      "Re-create the existing hand-written rules in the new service before launch so results match the current site, then retire them gradually",
+      "Run a pilot with the data science team alone and share the results with merchandisers after the full launch",
+      "Let merchandisers override the ranking for any query and review the overrides in a weekly meeting"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Google's AI Commerce Search implementation guidance (the product formerly called Vertex AI Search for commerce) tells teams to manage merchandiser expectations: proactively communicate what is changing and why, explain that ranking is based on user behavior and intent so results will look different, restrict business rules to specific data-backed reasons so the AI can do its job, and validate any new rule with an A/B test. Re-creating every legacy rule up front undermines the behavior-based ranking, a pilot kept from merchandisers until after launch skips the communication step, and unrestricted overrides replace data with opinion and are not validated by an A/B test.",
+    "sources": [
+      "https://docs.cloud.google.com/retail/docs/overview",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes"
+    ]
+  },
+  {
+    "id": "cs-ehr-016",
+    "section": "4.1",
+    "topic": "operations",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR is adapting its disaster recovery plan for Google Cloud. The patient-facing portal must keep serving with no immediate impact on users when a region fails, while an archive of historical compliance reports that is rarely read can tolerate several days of recovery. Which DR patterns fit each tier?",
+    "options": [
+      "Cold for the portal, restored from backups in a second region, and cold for the archive as well",
+      "Hot for both the portal and the archive, with active deployments in two regions for each",
+      "Warm for the portal, with a scaled-down standby in a second region, and hot for the archive",
+      "Hot for the portal with active deployments in two regions; cold for the archive restored from backups"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google's DR planning guide describes cold, warm and hot patterns by how readily the system recovers, and says to design from each workload's RTO and RPO: an online service that must recover as fast as possible suits a hot pattern, while historical compliance-oriented data with a large RTO suits cold. Smaller RTO and RPO values generally cost more, so applying one pattern to every tier is wrong. A cold portal would stop serving until restored, hot for the rarely read archive pays for capacity it does not need, and a warm portal needs recovery steps that cause an immediate impact.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide"
+    ]
+  },
+  {
+    "id": "cs-ehr-017",
+    "section": "5.1",
+    "topic": "implementation",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR wants to update its containerized customer-facing applications at a fast pace while protecting the 99.9% availability target. A faulty release should reach only a small share of users first, with automated verification before a full rollout. Which deployment approach fits?",
+    "options": [
+      "Deploy to all production clusters at once in an off-peak window and keep a manual rollback runbook ready",
+      "A Cloud Deploy pipeline with a canary strategy on the GKE targets and a verify job in each phase",
+      "Maintain two complete production environments and switch all traffic to the new one at cutover",
+      "Soak the release in a staging cluster for a week, then replace all production pods in one rolling update"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case asks for continuous deployment to update software at a fast pace. A canary deployment is a progressive rollout that splits traffic between the deployed version and the new one and exposes a subset of users first; Cloud Deploy supports canary on GKE and Cloud Run targets and lets each phase include a verify job, which limits the blast radius of a faulty release. Deploying everywhere at once, switching all traffic in a single cutover, or replacing all pods in one update after a staging soak each expose every user to a faulty release at the same moment.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/deployment-strategies/canary"
+    ]
+  },
+  {
+    "id": "cs-km-016",
+    "section": "4.2",
+    "topic": "business_cost",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. The case says the AI investment requires a shift in financial priorities. KnightMotives will run autonomous-driving simulation on Google Cloud: a steady baseline of simulation workers runs around the clock for years, plus large fault-tolerant batches a few times a year. Finance wants to avoid upfront hardware purchases and minimize cost. Which purchasing approach fits?",
+    "options": [
+      "Buy on-premises GPU-capable servers sized for the peak batch and run all simulation on them",
+      "Commit for three years to Compute Engine capacity sized for the peak batch and run all simulation on it",
+      "Run all simulation on on-demand VMs and use budget alerts to watch the spend each month",
+      "Committed use discounts sized to the steady baseline, with the burst batches run on Spot VMs"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Compute Engine committed use discounts give deeply discounted prices for 1-year or 3-year commitments and resource-based commitments are described as ideal for predictable, steady-state usage, so the always-on baseline suits them; Spot VMs offer up to 91% discounts for fault-tolerant workloads that can withstand preemption, which fits the occasional large batches, and cloud consumption turns the capital expense of hardware into operating expense. Buying hardware for peak is the CapEx the finance team wants to avoid, a commitment sized for peak pays for idle capacity most of the year, and all on-demand leaves the available discounts unused.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/committed-use-discounts-overview",
+      "https://docs.cloud.google.com/compute/docs/instances/spot"
+    ]
+  },
+  {
+    "id": "cs-km-017",
+    "section": "5.1",
+    "topic": "implementation",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the KnightMotives Automotive case study. Dealer applications call mainframe-backed APIs through an Apigee API facade. During promotions, bursts of requests risk overloading the mainframe. Which Apigee policy should be attached to protect the backend from sudden traffic spikes?",
+    "options": [
+      "SpikeArrest policy that throttles request rate to the backend",
+      "Quota policy with a monthly allowance for each dealer app on the mainframe proxy",
+      "ResponseCache policy keyed on the request URI so repeated calls skip the backend",
+      "VerifyAPIKey policy that checks the API key on each call to the proxy"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The SpikeArrest policy throttles the number of requests processed by an API proxy and sent to a backend, protecting against traffic surges, performance lags and downtime. Google's documentation says to use Quota to enforce business contracts or SLAs with developers and partners rather than for operational traffic management, so a monthly per-app allowance does not smooth short bursts. A response cache helps only repeated identical requests and does not cap a burst of distinct ones, and VerifyAPIKey authenticates callers without limiting their rate.",
+    "sources": [
+      "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy",
+      "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/quota-policy"
+    ]
+  }
+]

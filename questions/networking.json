@@ -1,0 +1,835 @@
+[
+  {
+    "id": "net-001",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A global gaming company serves a web storefront and APIs over HTTPS to users on four continents. Backends run in managed instance groups in three regions. The team wants a single public IP address, automatic routing of each user to the nearest healthy region, and Cloud CDN for static assets. Which load balancer should the architect choose?",
+    "options": [
+      "Cross-region internal Application Load Balancer with a backend service in each region",
+      "External passthrough Network Load Balancer with one backend service per region",
+      "Global external Application Load Balancer with backends in the three regions",
+      "Regional external Application Load Balancer in the region with the most users"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The global external Application Load Balancer provides one anycast IP, routes HTTP(S) to the closest healthy backend across regions, and supports Cloud CDN. A regional external Application LB (D) keeps backends in one region only, so it cannot steer users across three regions. A passthrough Network LB (B) is regional, works at L4 and has no URL routing or CDN integration. A cross-region internal Application LB (A) is internal and serves only clients inside the VPC or connected networks, not internet users.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer"
+    ]
+  },
+  {
+    "id": "net-002",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A multiplayer game backend uses UDP on a custom port range and must see the real client source IP address to apply per-player anti-cheat rules. All backends are in one region and the service is reachable from the internet. Which load balancer meets the requirements?",
+    "options": [
+      "Global external proxy Network Load Balancer with backends in the single region",
+      "Regional external passthrough Network Load Balancer with a UDP forwarding rule",
+      "Regional internal Application Load Balancer with a proxy-only subnet",
+      "Global external Application Load Balancer with a Cloud Armor policy"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Passthrough Network Load Balancers forward packets unchanged, preserve client source IPs, and support UDP (and ESP, GRE, ICMP). The regional external passthrough variant fits an internet-facing single-region service. Application LBs (C, D) handle HTTP(S) only and are proxies. The proxy Network LB (A) is TCP-only and terminates the client connection, so it neither supports UDP nor preserves the source IP by default; the internal Application LB is also not internet-facing.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer"
+    ]
+  },
+  {
+    "id": "net-003",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A small company runs a regional HTTPS web app. All users and backends are in europe-west1, and data-residency policy requires TLS termination to stay in that region. Management wants the lowest possible network egress cost and accepts slightly higher latency. Which design fits best?",
+    "options": [
+      "Global external Application Load Balancer using Premium Network Service Tier",
+      "Regional external Application Load Balancer in Standard Network Tier",
+      "Classic Application Load Balancer using Premium Network Service Tier",
+      "Internal passthrough Network Load Balancer with a public forwarding rule"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A regional external Application LB can run in Standard Tier, which is cost-optimized and keeps termination in the region. The global external Application LB (A) and classic Premium LB (C) use the global anycast model, terminate TLS at worldwide edge locations, and cost more. Internal passthrough Network LBs (D) are internal-only, always Premium, and cannot hold a public IP for internet clients.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer",
+      "https://docs.cloud.google.com/network-tiers/docs/overview"
+    ]
+  },
+  {
+    "id": "net-004",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A bank hosts an internal HTTP/2 microservices platform in us-central1. Clients are on-premises applications connected through Cloud Interconnect. The team needs host/path-based routing and traffic splitting, and the traffic must never be exposed to the internet. Which load balancer should be used?",
+    "options": [
+      "Regional external proxy Network Load Balancer with a TCP forwarding rule",
+      "Internal passthrough Network Load Balancer with global access enabled",
+      "Regional internal Application Load Balancer in us-central1",
+      "Global external Application Load Balancer with Identity-Aware Proxy"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The regional internal Application LB serves private HTTP(S) clients including those over Interconnect/VPN and supports URL-map routing and traffic splitting; it requires a proxy-only subnet. The internal passthrough Network LB (B) works at L4 and has no host/path routing. The global external Application LB (D) and the regional external proxy Network LB (A) expose a public frontend, violating the no-internet requirement (and A is also TCP-only).",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer",
+      "https://docs.cloud.google.com/load-balancing/docs/proxy-only-subnets"
+    ]
+  },
+  {
+    "id": "net-005",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team runs an API on Cloud Run in us-central1 and europe-west1. They want one global public IP, Cloud Armor protection, and path-based routing to the closest region. Which backend configuration should they use behind the load balancer?",
+    "options": [
+      "Serverless NEGs, one per region, attached to a global external Application Load Balancer",
+      "Hybrid connectivity NEGs pointing at the Cloud Run service URLs, behind a global external Application LB",
+      "Zonal NEGs containing the IP addresses of the Cloud Run revisions, behind a global external Application LB",
+      "Internet NEGs containing the run.app hostnames, behind a regional internal Application Load Balancer"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Serverless NEGs are the supported way to put Cloud Run (and App Engine, Cloud Run functions) behind an external Application LB; one regional serverless NEG per region lets the global LB route to the closest one, and Cloud Armor attaches to the backend service. Zonal NEGs (C) hold VM or Pod endpoints, not Cloud Run. Hybrid NEGs (B) are for on-premises or other-cloud private IP endpoints. An internal Application LB (D) cannot provide a global public IP, and internet NEGs are for external public endpoints.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/negs"
+    ]
+  },
+  {
+    "id": "net-006",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer is migrating gradually. The product catalog service still runs on-premises, reachable from the VPC over Cloud Interconnect, while new services run on Google Cloud. They want a single global external Application Load Balancer to route /catalog to the on-premises service and everything else to Google Cloud backends. What should they configure for the on-premises backend?",
+    "options": [
+      "A serverless NEG pointing to the data center's private IP address and port",
+      "A hybrid connectivity NEG with the on-premises private IP and port",
+      "A Private Service Connect endpoint created in the on-premises network",
+      "An internet NEG with the on-premises public DNS name and port"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Hybrid connectivity NEGs (NON_GCP_PRIVATE_IP_PORT) let Google load balancers reach private endpoints on-premises or in other clouds over Interconnect, VPN, or router appliances. An internet NEG (D) targets a public endpoint over the internet, defeating the private path. Serverless NEGs (A) target Google serverless products only. PSC endpoints (C) are created in a Google Cloud consumer VPC, not in an on-premises network, and do not act as an LB backend by themselves.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/negs"
+    ]
+  },
+  {
+    "id": "net-007",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A central network team owns the company's VPC. Twelve product teams each have their own project and must create Compute Engine VMs and GKE clusters in the shared network, but each team must only be able to use its own subnets and must not modify firewall rules. Which approach follows Google-recommended practice?",
+    "options": [
+      "Create a separate VPC network per team and connect each of them to the central VPC with HA VPN tunnels",
+      "Give each team the Compute Network Admin role on the host project and let them manage their own subnets",
+      "Enable Shared VPC with the central project as host and grant each team compute.networkUser on its own subnets alone",
+      "Use VPC Network Peering between each team project's VPC network and the central VPC network, with per-team firewall rules"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Shared VPC lets a host project own the network while service projects deploy resources into shared subnets; granting compute.networkUser per subnet enforces subnet-level least privilege, and firewall management stays with the Security Admin in the host. Peering (D) gives separate administrative domains, does not share subnets, and is non-transitive. Network Admin (B) would let teams alter network resources and exceeds least privilege. VPN between per-team VPCs (A) adds cost and complexity and loses centralized control.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/shared-vpc"
+    ]
+  },
+  {
+    "id": "net-008",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which TWO statements about Shared VPC are correct? Choose two.",
+    "options": [
+      "Existing VMs in a service project are automatically moved onto the shared subnets after attachment.",
+      "Host and service projects must belong to the same organization (except during an organization migration).",
+      "A project can serve as a host project and as a service project at the same time.",
+      "The Compute Network Admin role manages firewall rules and SSL certificates in the host project.",
+      "Each service project can be attached to one host project at a time."
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "Each service project attaches to a single host, and host and service projects must belong to the same organization. A project cannot be both host and service (C). Firewall rules and SSL certificates are managed by the Security Admin, not the Network Admin (D). Existing resources are not migrated automatically; they must be recreated to use shared subnets (A).",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/shared-vpc"
+    ]
+  },
+  {
+    "id": "net-009",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company has 15 VPC networks across several projects and needs any-to-any private connectivity among them, plus a path to on-premises over HA VPN. Engineers tried VPC Network Peering in a chain but traffic between VPC A and VPC C (both peered to B) fails. What is the best way to achieve the requirement at scale?",
+    "options": [
+      "Create a Network Connectivity Center hub with VPC spokes for the VPCs and a hybrid spoke for the HA VPN",
+      "Add a VPC Network Peering between each pair of VPCs and export custom routes on each peering",
+      "Use Private Services Access to link the VPCs through a shared producer network and Cloud Router",
+      "Connect each VPC to the on-premises network with its own HA VPN gateway and let the on-premises router transit traffic between VPCs"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "VPC Network Peering is not transitive. NCC with VPC spokes and hybrid spokes provides transitive any-to-any connectivity through a managed hub. A full mesh of peerings (B) needs 105 connections to create and maintain, which does not scale and is not what the stem asks for. Hairpinning VPC-to-VPC traffic through on-premises (D) adds VPN tunnels per VPC, latency and cost. Private Services Access (C) connects a VPC to a service producer's network, not VPCs to each other.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview",
+      "https://docs.cloud.google.com/vpc/docs/vpc-peering"
+    ]
+  },
+  {
+    "id": "net-010",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A SaaS provider hosts an API in its own VPC and wants customers (in other organizations, some with overlapping RFC 1918 ranges) to consume it privately. Customers should only reach the API's single IP, and the provider wants to approve which customer projects can connect. What should the provider do?",
+    "options": [
+      "Peer the provider VPC with each customer VPC and export custom routes to each of them",
+      "Make the API public behind an external Application Load Balancer and rely on API keys",
+      "Give each customer a Cloud VPN tunnel into the provider VPC with BGP-advertised routes",
+      "Publish it with Private Service Connect using a service attachment and a consumer accept list"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "PSC service attachments expose a service to consumers who create endpoints with their own internal IPs; NAT between networks removes the IP coordination problem, access is unidirectional to the service IP, and the accept list controls which projects connect. VPC peering (A) fails with overlapping ranges and exposes whole networks. VPN tunnels (C) require non-overlapping addresses and expose the network, not a service. A public API (B) does not meet the private connectivity requirement.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/private-service-connect"
+    ]
+  },
+  {
+    "id": "net-011",
+    "section": "1.3",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "An application in a VPC connects to a Cloud SQL for PostgreSQL instance using only its private IP address. Which networking feature provides this connectivity?",
+    "options": [
+      "Private services access using a reserved range and private connection",
+      "Cloud NAT with a NAT gateway configured for the Cloud SQL private IP range",
+      "Serverless VPC Access with the public IP address of the Cloud SQL instance",
+      "Private Google Access enabled on the subnet that hosts the application VMs"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Private services access reserves an IP range in your VPC and creates a private connection (VPC peering) to the Google-managed producer network that hosts Cloud SQL, so VMs reach the instance by internal IP. Private Google Access (D) is for reaching Google APIs from VMs without external IPs. Cloud NAT (B) provides outbound internet access. Using a public IP (C) contradicts the private-IP requirement.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/private-services-access"
+    ]
+  },
+  {
+    "id": "net-012",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "Compute Engine VMs in a subnet have no external IP addresses and must read objects from Cloud Storage without traversing the public internet and without Cloud NAT. What should be enabled?",
+    "options": [
+      "Shared VPC host project configuration for the subnet",
+      "Private Google Access enabled on the VM subnet",
+      "Cloud VPN with static routes to Cloud Storage",
+      "A Packet Mirroring policy for the subnet"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Private Google Access is a per-subnet setting that lets VMs with only internal IPs reach Google APIs and services (including Cloud Storage) over Google's network. Cloud VPN (C) connects to external networks, Packet Mirroring (D) copies traffic for inspection, and Shared VPC (A) is an administrative model; none provide Google API reachability for no-external-IP VMs.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/configure-private-google-access"
+    ]
+  },
+  {
+    "id": "net-013",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "On-premises servers connected through Cloud Interconnect must call Google Cloud APIs privately. Security requires that only APIs supported by VPC Service Controls can be reached, to reduce data-exfiltration risk. What should the architect configure?",
+    "options": [
+      "Use the default public googleapis.com addresses over the Interconnect, with firewall rules for Google API ranges",
+      "Resolve *.googleapis.com to private.googleapis.com (199.36.153.8/30) and advertise that range from Cloud Router",
+      "Create a Private Service Connect endpoint for the all-apis bundle and resolve *.googleapis.com to its IP address",
+      "Resolve *.googleapis.com to restricted.googleapis.com (199.36.153.4/30); advertise it from Cloud Router"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "restricted.googleapis.com exposes only APIs supported by VPC Service Controls; Google does not publish routes for the VIPs, so a custom advertised route on Cloud Router and appropriate DNS mapping are needed. private.googleapis.com (B) also reaches APIs that VPC Service Controls does not support. A Private Service Connect endpoint for the all-apis bundle (C) works privately but still reaches every supported API, including those VPC Service Controls does not support; the vpc-sc bundle would be the restricted variant. Default public addresses (A) are not served through the private path and offer no restriction.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/private-google-access-hybrid",
+      "https://docs.cloud.google.com/vpc/docs/configure-private-google-access",
+      "https://docs.cloud.google.com/vpc/docs/configure-private-service-connect-apis"
+    ]
+  },
+  {
+    "id": "net-014",
+    "section": "2.3",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team deploys a Cloud Run service that must call a Memorystore instance on a private IP. They want the least operational overhead, per-service firewall control with network tags, and no VM charges for connector instances. What should they use?",
+    "options": [
+      "A Serverless VPC Access connector shared by the services",
+      "A Private Service Connect backend with a serverless NEG",
+      "Cloud NAT on a Cloud Router in the same region",
+      "Direct VPC egress with a subnet in the VPC network"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google recommends Direct VPC egress: no connector to manage, lower latency and higher throughput, per-service network tags and firewall rules, and charges only for network egress. Connectors (A) require maintenance, incur VM charges and share tags/rules across all services using them. Cloud NAT (C) is for outbound internet access, not private VPC resources. A PSC backend (B) is a load balancer construct, not an egress path from Cloud Run.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/configuring/connecting-vpc"
+    ]
+  },
+  {
+    "id": "net-015",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Backend VMs in a private subnet must download patches from the internet and call a partner API. The partner only accepts traffic from a fixed list of two source IP addresses. The VMs must not be reachable from the internet. What should be implemented?",
+    "options": [
+      "An external passthrough Network Load Balancer in front of the VMs with a reserved static IP address",
+      "Assign ephemeral external IP addresses to each VM and restrict ingress with firewall rules",
+      "Cloud NAT on a Cloud Router with two manually reserved external IP addresses",
+      "Private Google Access on the subnet combined with a Cloud Router custom route to the partner"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud NAT provides outbound-only internet access for VMs without external IPs, and manually assigned NAT IP addresses give the partner a stable allow-list. Ephemeral external IPs (B) make VMs addressable from the internet and are not stable. Private Google Access (D) only reaches Google APIs. An external passthrough NLB (A) handles inbound traffic and does not provide a fixed egress source for the VMs.",
+    "sources": [
+      "https://docs.cloud.google.com/nat/docs/overview"
+    ]
+  },
+  {
+    "id": "net-016",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A company must let on-premises users resolve Cloud DNS private zone names (for example gcp.example.com) and let VMs in Google Cloud resolve on-premises names (for example corp.example.com) over an existing HA VPN. Which TWO configurations are required? Choose two.",
+    "options": [
+      "An outbound forwarding zone for corp.example.com targeting the on-premises DNS servers",
+      "A DNS peering zone for corp.example.com targeting the on-premises DNS servers",
+      "A Cloud DNS response policy for corp.example.com that maps each on-premises host name to its IP address",
+      "A public Cloud DNS zone for corp.example.com with records for the on-premises hosts",
+      "An inbound server policy on the hub VPC network so on-premises resolvers can forward to Cloud DNS"
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "An inbound server policy exposes inbound forwarder IPs so on-premises DNS can resolve Cloud DNS private zones, and an outbound forwarding zone sends queries for corp.example.com to on-premises DNS servers. A public zone (D) would publish records on the internet and does not forward. Peering zones (B) point at another VPC network, not on-premises servers. A response policy (C) copies on-premises records by hand, goes stale, and does not forward queries or let on-premises users resolve Cloud DNS zones.",
+    "sources": [
+      "https://docs.cloud.google.com/dns/docs/best-practices",
+      "https://docs.cloud.google.com/dns/docs/zones/zones-overview"
+    ]
+  },
+  {
+    "id": "net-017",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company uses a hub-and-spoke design with eight spoke VPC networks. Only the hub VPC has hybrid connectivity to on-premises and an outbound forwarding zone for corp.example.com. VMs in the spoke VPCs must also resolve corp.example.com. What is the recommended approach?",
+    "options": [
+      "Create a DNS peering zone in each spoke VPC for corp.example.com that targets the hub VPC network",
+      "Create outbound forwarding zones in each spoke VPC targeting on-premises DNS",
+      "Add on-premises records into each spoke's private zone manually",
+      "Enable VPC Network Peering between each spoke and the hub; forwarding zones are shared automatically"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud DNS best practice is a single outbound VPC; other VPCs use a DNS peering zone targeting it. Forwarding zones in each spoke (B) would need hybrid reachability and return paths from each spoke, and outbound forwarding cannot traverse VPC Network Peering. VPC Network Peering (D) does not share DNS configuration or name resolution. Copying records (C) is not scalable and goes stale.",
+    "sources": [
+      "https://docs.cloud.google.com/dns/docs/best-practices"
+    ]
+  },
+  {
+    "id": "net-018",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security team requires that no VM in any project in the organization accepts SSH (tcp:22) from the internet, even if a project owner creates an allow rule in their VPC. Which control meets the requirement?",
+    "options": [
+      "Network tags on the VMs, with a deny rule targeting that tag in each project",
+      "A priority-0 VPC firewall rule denying tcp:22, created in each project of the organization by a script",
+      "A hierarchical firewall policy on the organization with a deny rule for tcp:22 from 0.0.0.0/0",
+      "A Cloud Armor security policy denying tcp:22 on each project's external load balancer"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Hierarchical firewall policies are evaluated before VPC firewall rules and network policies, so an org-level deny cannot be overridden by project-level allow rules. Per-project VPC rules (B) can be modified by project owners. Network tags (A) only select targets and can be changed by anyone with instance edit rights. Cloud Armor (D) protects external load-balanced apps, not VM SSH traffic.",
+    "sources": [
+      "https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order"
+    ]
+  },
+  {
+    "id": "net-019",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security architect wants firewall rules for a three-tier app so that only web-tier VMs can reach app-tier VMs. Tier membership must be controlled by IAM (not editable by anyone with permission to edit an instance) and should avoid IP ranges. Which targeting method is best?",
+    "options": [
+      "Instance name prefixes matched by a wildcard in the firewall rule target",
+      "Network tags on instances, applied by each application team",
+      "Source IP ranges of each tier's subnet, with one subnet per tier",
+      "Secure tags bound to the VMs, referenced in a network firewall policy"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Secure tags are IAM-governed resources used for identity-based micro-segmentation in network firewall policies. Network tags (B) are arbitrary strings that anyone who can edit the instance can change. Subnet IP ranges (C) work but are not identity-based and break when tiers share subnets. Wildcard instance names (A) are not a firewall matching criterion.",
+    "sources": [
+      "https://docs.cloud.google.com/firewall/docs/about-firewalls",
+      "https://docs.cloud.google.com/firewall/docs/firewalls"
+    ]
+  },
+  {
+    "id": "net-020",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A healthcare analytics company needs to detect and automatically block malware and command-and-control traffic leaving its VPC, including inside TLS-encrypted sessions, with rules managed through firewall policies. Which solution is appropriate?",
+    "options": [
+      "Cloud NGFW Standard with FQDN and threat intelligence objects in a network firewall policy",
+      "Cloud NGFW Enterprise with firewall endpoints, a threat prevention profile group and TLS inspection",
+      "Packet Mirroring to a third-party collector behind an internal passthrough Network LB",
+      "Cloud IDS with an IDS endpoint in each zone and a Packet Mirroring policy for the VPC"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud NGFW Enterprise provides Layer 7 intrusion prevention (Palo Alto Networks signatures), TLS inspection, and applies actions through firewall policy rules using security profile groups and zonal firewall endpoints. Cloud IDS (D) and Packet Mirroring (C) detect/analyze mirrored copies but do not block. Cloud NGFW Standard (A) filters on L3/L4 attributes such as IP ranges, FQDNs, geolocation and threat-intelligence lists; it cannot inspect payloads or decrypt TLS sessions to find malware or command-and-control traffic.",
+    "sources": [
+      "https://docs.cloud.google.com/firewall/docs/about-intrusion-prevention",
+      "https://docs.cloud.google.com/firewall/docs/about-firewalls"
+    ]
+  },
+  {
+    "id": "net-021",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security team wants visibility into lateral-movement threats (intrusions and malware) between VMs in a VPC with minimal operational effort. They do not want inline blocking at this stage and do not want to deploy and tune their own IDS appliances. Which service should they use?",
+    "options": [
+      "Cloud NGFW Essentials rules with logging enabled on the rules",
+      "Cloud Armor Adaptive Protection enabled on the security policies",
+      "VPC Flow Logs exported to BigQuery, with scheduled queries for threat hunting",
+      "Cloud IDS with an IDS endpoint and a mirroring policy for the VMs' subnet"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Cloud IDS is a managed, detection-only service (Palo Alto Networks technology) that inspects mirrored north-south and east-west traffic and raises alerts. Adaptive Protection (B) addresses L7 DDoS on external load-balanced apps. Flow logs (C) give metadata about sampled flows, not threat signatures. Essentials rules (A) match only IP/port/protocol and cannot detect malware or intrusions.",
+    "sources": [
+      "https://docs.cloud.google.com/intrusion-detection-system/docs/overview"
+    ]
+  },
+  {
+    "id": "net-022",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "The security team already owns a third-party network forensics appliance and needs complete copies of packets (headers and payloads) from web-tier VMs in us-east1 delivered to it for analysis. What should be configured?",
+    "options": [
+      "VPC Flow Logs on the web subnet with full sampling and a log sink that streams to the appliance",
+      "Connectivity Tests with live data-plane analysis between the web tier and the appliance VM",
+      "A Packet Mirroring policy with the appliance behind an internal passthrough Network LB in us-east1",
+      "A Cloud Armor edge security policy that forwards copies of the request traffic to the appliance"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Packet Mirroring copies full packets from selected sources (by subnet, tag or instance) to a collector behind an internal passthrough NLB in the same region. Flow logs (A) are sampled metadata, not packet payloads. Cloud Armor edge policy (D) filters requests at the CDN edge. Connectivity Tests (B) diagnose reachability with probes and are not for traffic capture.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/packet-mirroring"
+    ]
+  },
+  {
+    "id": "net-023",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An e-commerce site behind a global external Application Load Balancer is receiving SQL injection and cross-site scripting attempts. The team wants to mitigate OWASP Top 10 attacks but is worried about false positives blocking legitimate customers. What is the recommended rollout?",
+    "options": [
+      "Add VPC firewall rules that block HTTP requests containing SQL keywords and script tags",
+      "Attach a Cloud Armor backend policy with preconfigured WAF rules in preview mode, then enforce",
+      "Enable Cloud IDS on the subnet and tune its threat severity to block critical alerts",
+      "Move the site to Standard Network Tier and enable Cloud CDN to absorb the attack traffic"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Armor preconfigured WAF rules are based on the OWASP ModSecurity Core Rule Set, and preview mode logs what a rule would do without enforcing it, letting the team tune before blocking. Cloud IDS (C) is detection-only on mirrored traffic. VPC firewall rules (A) operate on L3/L4 and cannot inspect HTTP payloads. Network tier (D) has no bearing on application attacks.",
+    "sources": [
+      "https://docs.cloud.google.com/armor/docs/security-policy-overview",
+      "https://docs.cloud.google.com/armor/docs/cloud-armor-overview"
+    ]
+  },
+  {
+    "id": "net-024",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A login API behind a global external Application Load Balancer is subject to credential-stuffing from many IP addresses, each sending a modest number of requests. The team wants to temporarily block any client that exceeds 100 requests per minute without hurting other users. Which Cloud Armor capability fits?",
+    "options": [
+      "A rate-based ban rule in a Cloud Armor backend security policy",
+      "An edge security policy with a rate-limiting rule",
+      "A geo-based deny rule covering the countries that send the most requests",
+      "Packet Mirroring to a rate-limiting appliance"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Armor rate-based ban (and throttle) in a backend security policy limits per-client request rates and bans offenders for a set duration. Geo rules (C) do not address a worldwide attack distributed by rate. Rate limiting is not available on edge policies (B). Packet Mirroring (D) only copies traffic.",
+    "sources": [
+      "https://docs.cloud.google.com/armor/docs/security-policy-overview"
+    ]
+  },
+  {
+    "id": "net-025",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A media site suffers occasional HTTP flood attacks that vary in pattern. The security team wants machine-learning-based detection that learns normal traffic per backend service, raises alerts, and suggests (or auto-deploys) mitigation rules for the load balancer. Which feature and prerequisite apply?",
+    "options": [
+      "Cloud IDS with an IDS endpoint, which requires a Packet Mirroring policy for the backends",
+      "Cloud Armor Adaptive Protection; signatures and suggested rules need Cloud Armor Enterprise",
+      "Cloud NGFW Enterprise, which requires TLS inspection on the firewall endpoints",
+      "VPC Flow Logs exported to BigQuery, which requires a log sink and scheduled queries"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Adaptive Protection is enabled per Cloud Armor security policy, learns a traffic baseline, detects L7 anomalies, and generates attack signatures with suggested rules (full details require Cloud Armor Enterprise). Cloud IDS (A), NGFW Enterprise (C), and Flow Logs (D) do not provide per-backend-service L7 DDoS learning for load balancers.",
+    "sources": [
+      "https://docs.cloud.google.com/armor/docs/adaptive-protection-overview"
+    ]
+  },
+  {
+    "id": "net-026",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company serves static assets from a Cloud Storage backend bucket through a global external Application Load Balancer with Cloud CDN enabled. They want to block requests from specific countries before the request can be served from cache, to avoid cache hits for blocked clients. Which Cloud Armor option do they need?",
+    "options": [
+      "A network edge security policy on the load balancer's forwarding rule",
+      "A Cloud NGFW Standard geo-location rule in a global network firewall policy",
+      "An edge security policy (CLOUD_ARMOR_EDGE) attached to the backend bucket",
+      "A backend security policy with a geo-based deny rule on the backend service behind the CDN"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Edge security policies filter requests before the Cloud CDN cache and attach to CDN-enabled backend services and backend buckets. A backend policy (D) applies only to cache misses when combined with CDN. Network edge policies (A) are for regional external passthrough NLBs, protocol forwarding and VMs with external IPs. NGFW (B) applies to VM/GKE traffic, not to CDN edge delivery.",
+    "sources": [
+      "https://docs.cloud.google.com/armor/docs/security-policy-overview"
+    ]
+  },
+  {
+    "id": "net-027",
+    "section": "1.3",
+    "topic": "networking",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A streaming company must deliver multi-gigabyte live and on-demand video to a global audience, with origins in Cloud Storage and a legacy on-premises packager reachable at a public HTTPS endpoint. They want edge caching optimized for high-throughput egress with HTTP/2 and QUIC. Which product should they choose?",
+    "options": [
+      "Cloud Run with min instances",
+      "Media CDN",
+      "Regional external passthrough Network Load Balancer",
+      "Cloud CDN with a classic Application Load Balancer"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Media CDN is Google's media delivery solution optimized for high-throughput streaming video and large downloads, fetching from Cloud Storage, other clouds or on-premises HTTP origins, with HTTP/2 and QUIC. Cloud CDN (D) is the general web acceleration option tied to the external Application LB. A passthrough NLB (C) has no caching. Cloud Run (A) is a compute platform, not a CDN.",
+    "sources": [
+      "https://docs.cloud.google.com/media-cdn/docs/overview",
+      "https://docs.cloud.google.com/cdn/docs/overview"
+    ]
+  },
+  {
+    "id": "net-028",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A VM cannot reach a database in another subnet and the team cannot determine whether the cause is a firewall rule, a missing route, or a VPN issue. They want to analyze the expected path without generating production traffic. Which tool should they use?",
+    "options": [
+      "Packet Mirroring on the VM's subnet, analyzing the captured traffic in a collector",
+      "VPC Flow Logs exported to BigQuery and queried for the VM's blocked connections",
+      "Network Intelligence Center Connectivity Tests using configuration analysis",
+      "Cloud Armor preview mode on a backend security policy for the database"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Connectivity Tests simulate the expected packet path through VPC routes, firewall rules, VPN tunnels and VLAN attachments from configuration, with optional live data-plane probes, and identify the blocking step. Flow Logs (B) show sampled past traffic and ingress denied by firewall is not sampled. Packet Mirroring (A) copies live traffic. Preview mode (D) applies to Cloud Armor rules for load balancers.",
+    "sources": [
+      "https://docs.cloud.google.com/network-intelligence-center/docs/connectivity-tests/concepts/overview",
+      "https://docs.cloud.google.com/vpc/docs/flow-logs"
+    ]
+  },
+  {
+    "id": "net-029",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "The network team enabled VPC Flow Logs on a busy subnet and costs are rising. They still need logs for capacity planning and forensics. Which TWO changes reduce log volume while retaining useful data? Choose two.",
+    "options": [
+      "Increase the aggregation interval, for example from 5 seconds to 5 minutes",
+      "Shorten the retention period of the log bucket that stores the flow logs",
+      "Lower the secondary sampling rate of the flow logs configuration",
+      "Include full metadata annotations in the log entries for richer context",
+      "Send logs to a second project for duplicate storage and analysis"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Longer aggregation intervals and lower secondary sampling rates reduce the number of log entries; filters and metadata limits also help. Shorter retention (B) lowers stored data over time but not the volume of logs generated, adding metadata annotations (D) increases entry size, and duplicate storage (E) increases cost.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/flow-logs"
+    ]
+  },
+  {
+    "id": "net-030",
+    "section": "2.3",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A GKE cluster's Pods must be directly reachable from on-premises applications over Cloud Interconnect without custom static routes, and the platform team wants Pod IPs reserved in the VPC before Pods exist. Which cluster mode should be used?",
+    "options": [
+      "VPC-native cluster using alias IP ranges",
+      "A private cluster with no secondary ranges",
+      "Routes-based cluster",
+      "Any cluster mode, with each workload exposed through an internal passthrough Network Load Balancer Service"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "VPC-native clusters allocate Pod IPs from subnet secondary ranges (alias IPs), which are reserved in the VPC, routable via subnet routes, and reachable from on-premises through Cloud Router advertisements. Routes-based clusters (C) use custom static routes and consume route quota. 'Private' (B) describes node/control plane exposure, not IP allocation, and still relies on VPC-native ranges. Fronting workloads with internal load balancers (D) works for Services but does not give direct, pre-reserved Pod IP reachability.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips"
+    ]
+  },
+  {
+    "id": "net-031",
+    "section": "2.3",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A regulated company deploys a GKE cluster whose nodes must have only internal IP addresses. Nodes must pull public container images from the internet, and administrators on the corporate network (and a CI system with dynamic IPs) must reach the control plane without a bastion host. What is the best combination?",
+    "options": [
+      "Private nodes with Cloud NAT, and the DNS-based control plane endpoint secured with IAM",
+      "Private nodes with Private Google Access enabled and an authorized network for the corporate ranges",
+      "Public nodes with authorized networks listing the corporate ranges and the CI system's IP",
+      "Private nodes, an internal control plane endpoint, and a bastion host in the VPC"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Private nodes lose internet egress unless Cloud NAT is used, and the DNS-based endpoint (Google's recommended access method) is reachable from any network that can reach Google APIs, controlled by IAM, avoiding bastion hosts and dynamic-IP allow-lists. Public nodes (C) violate the internal-IP requirement. An internal-only endpoint with bastion (D) works but contradicts the no-bastion goal. Private Google Access (B) does not provide access to arbitrary internet registries, and an authorized network cannot list the CI system's dynamic IPs.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/private-cluster-concept"
+    ]
+  },
+  {
+    "id": "net-032",
+    "section": "2.3",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A platform team runs GKE and currently uses Ingress resources. Developers need header-based routing, traffic weighting and CORS without custom annotations, and the platform team wants to separate who creates load balancers from who defines routes. What does Google recommend?",
+    "options": [
+      "Expose each service through an internal passthrough Network Load Balancer Service",
+      "Replace GKE load balancing with a self-managed NGINX Deployment in each cluster",
+      "Continue with Ingress resources and add annotations for headers, weights and CORS",
+      "Adopt GKE Gateway API: Gateway for operators, HTTPRoute for developers"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Gateway API provides role separation (Gateway vs routes) and built-in features such as header matching, traffic weighting and CORS; Google recommends moving to Gateway and Route resources. Ingress (C) supports those features only through annotations and has no role split. Self-managed NGINX (B) adds operational burden. An L4 passthrough Service (A) cannot do HTTP header routing.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api"
+    ]
+  },
+  {
+    "id": "net-033",
+    "section": "3.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Compliance requires that clients connecting to an external HTTPS load balancer use TLS 1.3 only. What must be configured?",
+    "options": [
+      "Configure backend TLS settings on the instance group to require TLS 1.3 from the load balancer",
+      "Do nothing; the default load balancer behavior already enforces a TLS 1.3 minimum",
+      "Attach an SSL policy with the MODERN profile, which restricts clients to the newest TLS version",
+      "Attach an SSL policy using the RESTRICTED profile with minimum TLS version set to 1.3"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Setting the minimum TLS version to 1.3 requires the RESTRICTED profile in an SSL policy. The MODERN profile (C) supports TLS 1.3 but does not let you select 1.3 as the minimum, so older TLS versions are still accepted. With no SSL policy (B), the LB behaves as COMPATIBLE with minimum TLS 1.0. SSL policies affect only client-to-LB connections and do not govern LB-to-backend connections (A).",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/ssl-policies-concepts"
+    ]
+  },
+  {
+    "id": "net-034",
+    "section": "2.1",
+    "topic": "networking",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After creating a regional internal Application Load Balancer, all backend VMs in the managed instance group show as unhealthy, although the application works when tested directly. The VPC uses a custom mode network with default implied firewall behavior. What is the most likely fix?",
+    "options": [
+      "Add the load balancer's forwarding rule IP address as an allowed source in the backend firewall rule",
+      "Enable Private Google Access on the backend subnet so probes can reach the instances",
+      "Attach a Cloud Armor policy that allows the Google health-check probe ranges",
+      "Allow ingress from the health-check ranges and the proxy-only subnet on the backend port"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The implied deny-ingress rule blocks probers and the load balancer's Envoy proxies (source: proxy-only subnet), so backends need ingress allow rules for health-check ranges and the proxy-only subnet. The forwarding rule address (A) is not the source of proxy or health-check traffic, which comes from the proxy-only subnet and the health-check ranges. PGA (B) concerns reaching Google APIs. Cloud Armor (C) filters requests and would not fix health checks.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/health-check-concepts",
+      "https://docs.cloud.google.com/load-balancing/docs/proxy-only-subnets"
+    ]
+  },
+  {
+    "id": "net-035",
+    "section": "1.2",
+    "topic": "networking",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "EHR Healthcare must provide at least 99.9% availability for customer-facing, container-based applications and reduce latency to customers in several countries. The web tier will run on GKE clusters in two regions. Which front end best fits?",
+    "options": [
+      "A regional external Application Load Balancer in the primary region, using Standard Network Tier",
+      "A global external Application Load Balancer created by GKE Gateway, with backends in both regions",
+      "DNS round robin across the public IP addresses of the GKE nodes in both regions",
+      "An internal passthrough Network Load Balancer with global access enabled in each region"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "A global external Application LB provides a single anycast IP, routes users to the nearest healthy region on Google's backbone, and survives a regional outage; GKE Gateway can create it with the global external managed GatewayClass. A single-region LB (A) fails if the region fails and increases latency for distant users. Internal passthrough LBs (D) are not internet-facing. DNS round robin (C) lacks health-aware, latency-based steering and exposes node IPs.",
+    "sources": [
+      "https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api"
+    ]
+  },
+  {
+    "id": "net-036",
+    "section": "1.2",
+    "topic": "load balancing",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company serves its public REST API (v1) from a managed instance group behind a global external Application Load Balancer at api.example.com. It is releasing v2 as a separate set of containers that must be deployed and scaled independently of v1. Existing clients must keep working unchanged, and the team wants to keep the current TLS certificate, IP address and DNS records. What should the architect do?",
+    "options": [
+      "Create a second external Application Load Balancer for v2 with its own IP address and certificate, and add a Cloud DNS record api-v2.example.com that points to it.",
+      "Deploy the v2 containers onto the existing v1 instance group so both versions sit behind the same backend service, and route by path inside the application.",
+      "Add a backend service for v2 and a path rule for /v2/* in the existing URL map, leaving the v1 backend service as the default for all other paths.",
+      "Create a Cloud DNS weighted round-robin routing policy that splits api.example.com between the current load balancer IP and a new IP that serves v2."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A URL map's path matcher sends requests for /v2/* to a different backend service while everything else goes to the default (v1) service, all on the same forwarding rule, IP and certificate. v1 and v2 can then be deployed and scaled separately. A second load balancer and a new hostname change the DNS records and make clients use a new endpoint. Putting v2 on the v1 instance group couples the two deployments and their scaling. A weighted DNS policy splits clients by DNS resolution, not by API path, so v1 clients would randomly reach v2, and it still needs a second IP and certificate.",
+    "sources": [
+      "https://cloud.google.com/load-balancing/docs/url-map-concepts"
+    ]
+  },
+  {
+    "id": "net-037",
+    "section": "2.1",
+    "topic": "load balancing",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "After adding a path rule for /v2/* to the URL map of an external Application Load Balancer, testers report that https://api.example.com/v2/orders reaches the new v2 backend service, but a request to https://api.example.com/v2 returns a response from the v1 service, which is the URL map's default. What is the most likely cause?",
+    "options": [
+      "Cloud CDN is enabled on the v1 backend service and is serving a cached v1 response for that URL to the testers.",
+      "The path rule /v2/* does not match the path /v2 itself, so that request falls through to the default backend service.",
+      "The v2 backend service is failing its health checks, so the load balancer sends that request to the default backend service.",
+      "The host rule for api.example.com has no path matcher for v2, so only requests for paths below /v2/ are inspected."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Per the URL map documentation, a path rule of /video/* matches /video/test1 but not /video; the same applies to /v2/*. Adding /v2 as an extra path on the same rule fixes it. Cloud CDN on the v1 service could only cache responses that were already routed to v1, so it doesn't explain why the routing differs. If v2 were unhealthy, /v2/orders would fail too, but it works. The host rule must already lead to the v2 path matcher, because /v2/orders reaches v2.",
+    "sources": [
+      "https://cloud.google.com/load-balancing/docs/url-map-concepts"
+    ]
+  }
+]

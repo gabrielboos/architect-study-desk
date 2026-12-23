@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Study guides{% endblock %}
+{% block body %}
+<h1>Study guides</h1>
+<p class="muted">The study guides are decision guides built from cloud.google.com docs, with sources. The four case studies come with an analysis; read the official text in Google's PDFs:
+{% for k, v in CASE_STUDIES.items() %}<a href="{{ CASE_STUDY_URLS[k] }}" target="_blank" rel="noopener">{{ v }}</a>{{ ', ' if not loop.last else '.' }}{% endfor %}
+Every guide has an <b>Open questions</b> section listing what could not be verified.</p>
+{% for group, pages in groups.items() %}
+<section>
+  <h2>{{ 'By topic' if group == 'Topics' else group }}</h2>
+  <ul class="rows tight">
+    {% for p in pages %}
+    {% set st = status.get(p.path) %}
+    <li><div><a href="{{ url_for('kb_page', rel=p.path) }}">{{ p.title }}</a>
+        {% if p.path in noted %}<span class="pill">has my notes</span>{% endif %}</div>
+      <span class="small">
+        {% if st %}<b class="{{ ['bad','warn','','ok'][st.confidence] }}">{{ RATINGS[st.confidence]|capitalize }}</b>
+          <span class="muted">{{ st.reviewed_at[:10] }}</span>
+        {% else %}<span class="muted">not reviewed</span>{% endif %}
+      </span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

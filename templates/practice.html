@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Practise{% endblock %}
+{% block body %}
+{% macro start(mode, title, n, text='', field='', options=None, timed=True, off=False) %}
+<li><form method="post" action="{{ url_for('start_exam') }}">
+  <input type="hidden" name="mode" value="{{ mode }}">
+  <div><h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}
+  {% if options %}<select name="{{ field }}" aria-label="{{ title }}">{% for value, label in options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>{% endif %}</div>
+  <div class="row"><label>Questions <input type="number" name="n" value="{{ n }}" min="1" max="200"></label>
+    {% if timed %}<label><input type="checkbox" name="timed"> Timed</label>{% endif %}
+    <button aria-label="Start: {{ title }}" {{ 'disabled' if off }}>Start</button></div>
+</form></li>
+{% endmacro %}
+{% if problems %}<div class="alert"><b>Question file problems:</b> {{ problems|join('; ') }}</div>{% endif %}
+<form class="hero" method="post" action="{{ url_for('start_exam') }}">
+  <h1>Take a full mock exam</h1>
+  <p class="lead">60 questions in 2 hours, in one focused sitting.</p>
+  <input type="hidden" name="mode" value="mock">
+  <div class="row"><label>Questions <input type="number" name="n" value="60" min="10" max="60"></label>
+    <label><input type="checkbox" name="timed" checked> Timed</label></div>
+  <button class="primary large">Start the mock</button>
+  {% if outlook.clean %}<p class="muted"><b>{{ outlook.clean }}{% if outlook.capped %}+{% endif %}</b> more 60-question mock{{ 's' if outlook.clean != 1 }} can be made entirely of questions you've never seen. Save {{ 'them' if outlook.clean != 1 else 'it' }} for the last two weeks.</p>
+  {% else %}<div class="alert">The next 60-question mock would include <b>{{ outlook.next_reused }}</b> questions you've already seen, so its score would be inflated.</div>{% endif %}
+  <details class="plain"><summary>How a mock is built</summary>
+    <p class="muted">Like the real exam: 2 random case studies make up about 25% of the questions and are grouped together, and the rest follow the section weights.
+      It picks questions you've never seen first, starting with the {{ mock_fresh }} that are kept back for mocks, so the score shows how you do on a first try.</p></details>
+</form>
+<section>
+  <h2>Or a shorter drill</h2>
+  <ul class="rows forms">
+  {{ start('missed', 'Missed last time', 25, missed ~ " questions whose latest answer was wrong. Repeat this until it's empty.", timed=False, off=not missed) }}
+  {{ start('unseen', 'Never seen', 25, unseen ~ ' drill questions not attempted yet, not counting the ones kept back for mocks.', timed=False, off=not unseen) }}
+  {% set o = [] %}{% for f, c in files.items() %}{% set _ = o.append((f, topic_name(f) ~ ' (' ~ c ~ ' questions)')) %}{% endfor %}
+  {{ start('topic', 'By topic', 20, field='topic', options=o) }}
+  {% set o = [] %}{% for k in SECTIONS %}{% set _ = o.append((k, section_label(k))) %}{% endfor %}
+  {{ start('section', 'By exam section', 20, field='section', options=o) }}
+  {% set o = [] %}{% for k, v in CASE_STUDIES.items() %}{% set _ = o.append((k, v ~ ' (' ~ cs_counts[k] ~ ' questions)')) %}{% endfor %}
+  {{ start('case', 'By case study', 15, field='case', options=o) }}
+  <li><div><h3>Network path builder</h3><p>Build network paths, sort scenarios and find the fault. Its progress is kept in this browser, apart from your question scores.</p></div>
+    <a class="btn" aria-label="Open the network path builder" href="{{ url_for('path_builder') }}">Open</a></li>
+  </ul>
+</section>
+{% endblock %}

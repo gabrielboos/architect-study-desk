@@ -1,0 +1,788 @@
+[
+  {
+    "id": "ai-001",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A study guide written in 2024 tells your team to build ML workflows with 'Vertex AI Pipelines'. Your Google Cloud console and the current Professional Cloud Architect exam guide instead list 'Gemini Enterprise Agent Platform'. What is the correct interpretation?",
+    "options": [
+      "Agent Platform Pipelines is a new agent-orchestration product; ML pipelines stay on Vertex AI Pipelines, which kept its name.",
+      "Vertex AI Pipelines was replaced by Cloud Composer (Airflow), so existing ML pipelines should be rewritten as DAGs.",
+      "Vertex AI Pipelines was renamed Agent Platform Pipelines; it still runs Kubeflow Pipelines SDK or TFX pipeline definitions.",
+      "Vertex AI Pipelines keeps its name for existing projects; the Agent Platform name applies to newly created projects."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The Agent Platform name-change table maps Vertex AI Pipelines to Gemini Enterprise Agent Platform Pipelines, and the Pipelines documentation says it still runs serverless DAGs defined with the Kubeflow Pipelines SDK or TFX. The claim that it is a separate agent-orchestration product is wrong: it is the same ML pipeline service and still automates training, evaluation and deployment. The claim that it was replaced by Cloud Composer is wrong: Composer is a different, general-purpose Airflow service and nothing forces a rewrite; only the name changed. The claim that the old name persists for existing projects is wrong: there is no split by project age, and Gemini Enterprise is a separate employee-facing product.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/pipelines/introduction"
+    ]
+  },
+  {
+    "id": "ai-002",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A company wants employees to search across Google Drive, Jira, Confluence and SharePoint from one interface with permission-aware results, and let non-developers build their own no-code workflows. Which Google product best fits with the least development effort?",
+    "options": [
+      "Gemini Enterprise Agent Platform with the Agent Development Kit",
+      "Gemini Enterprise",
+      "Agent Platform Pipelines",
+      "Cloud Natural Language API"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Gemini Enterprise (the product that absorbed Google Agentspace on 2025-10-09) is described as an intranet search, AI assistant and agentic platform with prebuilt connectors (Confluence, Jira, SharePoint, ServiceNow) and no-code Workflow Builder. Gemini Enterprise Agent Platform with the Agent Development Kit is a developer platform: it would require building the search UI, connectors and permission handling in code. The Cloud Natural Language API only analyzes text (entities, sentiment). Agent Platform Pipelines orchestrates ML training workflows and has nothing to do with enterprise search.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini/enterprise/docs/overview",
+      "https://cloud.google.com/terms/services",
+      "https://docs.cloud.google.com/gemini/enterprise/docs/release-notes"
+    ]
+  },
+  {
+    "id": "ai-003",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Your security team asks what happened to Google Agentspace and NotebookLM Enterprise, which appear in older design documents. Which statement is accurate as of December 2026?",
+    "options": [
+      "Agentspace was renamed Gemini Cloud Assist, and NotebookLM Enterprise was renamed Model Garden in the same release.",
+      "Neither product changed name; Gemini Enterprise is the label for the consumer Gemini app used by individuals.",
+      "Agentspace was merged into Gemini Enterprise Agent Platform, and NotebookLM Enterprise was discontinued without a successor.",
+      "Agentspace became part of Gemini Enterprise; NotebookLM Enterprise is now Gemini Notebook for business, same features."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google's Gemini Enterprise release notes record that Agentspace is now part of Gemini Enterprise (2025-10-09), that NotebookLM Enterprise was renamed Gemini Notebook Enterprise (2026-07-16), and that Gemini Notebook Enterprise was renamed again to Gemini Notebook for business (2026-11-12), each time with unchanged capabilities and API endpoints. The exam guide v6.1 still says 'NotebookLM', and the Service Specific Terms still list 'NotebookLM Enterprise', so expect any of the three names. The option merging Agentspace into Gemini Enterprise Agent Platform is wrong on both counts: Agentspace went into Gemini Enterprise, and the notebook product was renamed, not discontinued. The option saying neither changed ignores the renames. The option mapping them to Gemini Cloud Assist and Model Garden pairs them with unrelated products: Cloud Assist is an operations assistant and Model Garden is a model library.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini/enterprise/docs/release-notes",
+      "https://cloud.google.com/terms/services",
+      "https://docs.cloud.google.com/gemini/enterprise/docs/overview"
+    ]
+  },
+  {
+    "id": "ai-004",
+    "section": "1.3",
+    "topic": "ai_ml",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Altostrat needs 24/7 customer support chatbots with natural language understanding that can follow deterministic flows for account actions and also use generative playbooks for open-ended questions. The team remembers this product as 'Dialogflow CX inside Customer Engagement Suite'. Which current offering matches?",
+    "options": [
+      "Gemini Notebook for business (formerly NotebookLM Enterprise), the research notebook product that lets employees chat with uploaded documents and generate summaries.",
+      "Conversational Agents in Gemini Enterprise for Customer Experience, using Flows and Playbooks.",
+      "Agent Platform Feature Store, which serves low-latency feature values to online models and keeps training features consistent.",
+      "Cloud Natural Language API with custom text classification to route each customer message to a predefined intent category."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Google's services summary lists Gemini Enterprise for Customer Experience (formerly Customer Engagement Suite and Contact Center AI) with Conversational Agents, which offer Flows (formerly Dialogflow CX, deterministic) and Playbooks (generative agents). The product documentation shortens the family name to Gemini for CX and adds CX Agent Studio as the newer builder that it calls the evolution of Dialogflow CX; the option naming Conversational Agents with Flows and Playbooks is still the only one that is a customer-facing dialog product. That matches the need for both deterministic account flows and open-ended generative answers. Gemini Notebook for business (formerly NotebookLM Enterprise) is an employee research tool, not a customer-facing chatbot. Feature Store stores ML features for training and serving. The Natural Language API classifies text but is not a dialog manager and has no flows or generative playbooks.",
+    "sources": [
+      "https://cloud.google.com/terms/services",
+      "https://docs.cloud.google.com/customer-engagement-ai",
+      "https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps",
+      "https://docs.cloud.google.com/gemini/enterprise/docs/release-notes"
+    ]
+  },
+  {
+    "id": "ai-005",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cymbal's case study mentions using 'Discovery AI' for natural-language product discovery in a conversational commerce agent. Older Google materials call the underlying search offering 'Vertex AI Search for Commerce'. What is its current name?",
+    "options": [
+      "Document AI Workbench, which builds custom document classification and extraction processors for scanned forms.",
+      "AI Commerce Search on Gemini Enterprise for Customer Experience, the retail search and recommendations product.",
+      "Agent Retrieval, the managed vector database service formerly called Vector Search 2.0.",
+      "Gemini Cloud Assist, the console assistant for designing, troubleshooting and optimizing cloud resources."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The Agent Platform name-change table maps Vertex AI Search for Commerce to AI Commerce Search on Gemini Enterprise for Customer Experience, which provides search and recommendations for retail catalogs (the Retail docs overview lists search and recommendations as its two products). Agent Retrieval is the rename of Vector Search 2.0, a vector database, not a commerce search product. Document AI Workbench builds document extraction models. Gemini Cloud Assist is an operations and architecture assistant.",
+    "sources": [
+      "https://cloud.google.com/terms/services",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes"
+    ]
+  },
+  {
+    "id": "ai-006",
+    "section": "1.3",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A legal team's chatbot gives outdated answers about internal policies that change weekly. Answers must cite the source policy document. The team has Gemini access and policy PDFs in Cloud Storage. What is the best approach?",
+    "options": [
+      "Use the Cloud Translation API to rewrite the policy documents into a simplified internal vocabulary each week.",
+      "Fine-tune a Gemini model on the changed policy PDFs after each weekly update and redeploy the tuned model.",
+      "Train a custom transformer model from scratch on Compute Engine GPUs using the full policy archive.",
+      "Ground the model with RAG (Agent Search or RAG Engine) over the policy documents in Cloud Storage."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Grounding or RAG connects model output to your own data so answers stay current without retraining, and it provides grounding support links back to the source documents, which satisfies the citation requirement. Weekly fine-tuning is slow and costly, and tuned weights do not provide citations; Google's tuning guidance says to start with prompting and tune only to fix recurring errors or enforce style. Training a transformer from scratch is the most expensive option and still would not stay current. Translation rewrites language and does not fix outdated knowledge.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/overview",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview"
+    ]
+  },
+  {
+    "id": "ai-007",
+    "section": "1.3",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A marketing team needs every generated product blurb to follow a strict brand voice and JSON format. Prompting with a long system instruction and 20 examples works but is slow and costly at scale. They have 2,000 approved labeled examples. What should the architect recommend?",
+    "options": [
+      "Switch to RAG Engine and index the 2,000 examples so the model retrieves similar blurbs at query time.",
+      "Supervised tuning of a Gemini model on the 2,000 labeled examples, shortening prompts and improving consistency.",
+      "Buy Provisioned Throughput for the Gemini model so the long prompts are served with guaranteed capacity.",
+      "Keep prompting but move to a larger Gemini model so the same long prompt and examples produce more consistent format and voice."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The tuning documentation recommends fine-tuning when prompting already works but you have labeled data (roughly 100 or more examples, with hundreds to thousands for supervised tuning) and want consistent style and format; tuning also lowers inference cost and latency because few-shot examples and long instructions can be dropped. RAG adds knowledge, not style, and the examples are not knowledge to retrieve. Provisioned Throughput reserves capacity but does not shorten prompts or change behavior. A larger model may follow the format better, but it keeps the long prompt and raises per-request cost and latency, the opposite of the stated problem.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning"
+    ]
+  },
+  {
+    "id": "ai-008",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A data team has all training data in BigQuery, knows only SQL, and needs nightly batch churn scores. Later, the product team wants real-time scoring from the same model. Which design satisfies both with the least change?",
+    "options": [
+      "Train an AutoML tabular model on an export of the table in Cloud Storage and serve batch and online predictions from it.",
+      "Train with BigQuery ML for batch scoring, then register the model in Model Registry and deploy it to an endpoint.",
+      "Rewrite the pipeline as a custom training container on GPUs and deploy it to an Agent Platform endpoint.",
+      "Export the table to a spreadsheet each night and score churn with a formula, publishing results by email."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "BigQuery ML trains in place with SQL and supports batch predictions; for online serving the docs say to register the BigQuery ML model in Model Registry and deploy it to an Agent Platform endpoint, so nothing has to be rebuilt. A custom GPU container ignores the SQL-only skills constraint and is far more work. An AutoML tabular model can serve both modes, but it adds a data export pipeline out of BigQuery and a new training workflow for a SQL-only team, which is more change than the BigQuery ML route. A spreadsheet cannot score nightly at scale or serve real-time requests.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/beginner/bqml",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/start/training-methods"
+    ]
+  },
+  {
+    "id": "ai-009",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An ML team must retrain a fraud model weekly: prepare data, train, evaluate against a threshold, and conditionally deploy, with lineage tracking of artifacts and no cluster to manage. Which service should they use?",
+    "options": [
+      "Agent Platform Pipelines, authored with the Kubeflow Pipelines SDK and tracked in ML Metadata",
+      "Cloud Scheduler triggering a shell script on a Compute Engine VM that runs the training and deploy commands",
+      "Model Garden, picking a pre-trained foundation model and redeploying it to an endpoint each week",
+      "Agent Platform Feature Store, with a weekly feature refresh and a scheduled training job"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Agent Platform Pipelines runs serverless DAGs of containerized tasks defined with the Kubeflow Pipelines SDK or TFX, supports automated retraining, and tracks lineage with ML Metadata. A cron-driven VM script gives no lineage, conditional logic or managed orchestration. Feature Store manages features, not workflows. Model Garden is a model library.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/pipelines/introduction"
+    ]
+  },
+  {
+    "id": "ai-010",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A bank serves a custom model from an Agent Platform endpoint to on-premises applications connected over Cloud Interconnect. Requirements: traffic must stay off the public internet, the endpoint must be protected by a VPC Service Controls perimeter, and the endpoint type must provide optimized network latency for production traffic. Which endpoint type fits?",
+    "options": [
+      "Shared public endpoint, restricted to the bank's on-premises addresses with an IP allowlist.",
+      "Dedicated public endpoint, reached over the internet with an authenticated service account.",
+      "Shared public endpoint, reached from on-premises through Private Google Access over Cloud Interconnect.",
+      "Dedicated private endpoint using Private Service Connect, reached privately over Cloud Interconnect."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Dedicated private endpoints via Private Service Connect keep traffic off the public internet, have optimized latency, and are listed as supporting VPC Service Controls. A dedicated public endpoint is not VPC-SC supported according to the endpoint comparison table and uses public paths. A shared public endpoint does support VPC-SC and on-premises hosts can reach Google APIs privately over Interconnect with Private Google Access, but it is still a public endpoint on a shared networking plane whose network latency the table lists as unoptimized, so it fails the optimized-latency requirement; an IP allowlist over the internet does not make it private either.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/choose-endpoint-type",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/general/vpc-service-controls",
+      "https://docs.cloud.google.com/vpc/docs/private-google-access-hybrid"
+    ]
+  },
+  {
+    "id": "ai-011",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A research team trains a very large matrix-heavy model for several weeks. The training loop has no custom PyTorch/JAX ops outside the TPU-supported set. Which accelerator choice does Google's guidance favor?",
+    "options": [
+      "NVIDIA L4 GPUs on Cloud Run, scaled out as one GPU per container instance.",
+      "A multi-node cluster of NVIDIA GPU VMs running distributed data-parallel training.",
+      "A single Spot GPU VM that restarts from checkpoints whenever it is preempted.",
+      "Cloud TPUs connected as slices, with the model compiled through XLA."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google's TPU guidance favors TPUs for models dominated by matrix computation, with no custom operations in the main training loop, trained for weeks or months with large batches; TPUs scale as slices. GPUs are recommended mainly for models with custom PyTorch/JAX operations that must run partly on CPUs or ops TPUs don't support, which the scenario rules out. Cloud Run GPUs are for serverless inference with one GPU per instance, not weeks-long distributed training. A single Spot GPU is preemptible and cannot scale to a very large training job.",
+    "sources": [
+      "https://docs.cloud.google.com/tpu/docs/intro-to-tpu",
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/overview"
+    ]
+  },
+  {
+    "id": "ai-012",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A lab needs reserved, tightly coupled clustered GPU capacity for a 60-day training run starting on a known date, and cannot risk preemption or waiting for capacity. Which consumption option fits best?",
+    "options": [
+      "Flex-start VMs, which queue for capacity and can run for up to seven days.",
+      "Spot VMs, which are discounted and can be reclaimed whenever Compute Engine needs the capacity.",
+      "On-demand VMs, requested on the start date with best-effort capacity and no end date.",
+      "A future reservation in calendar mode, which reserves clustered GPU capacity for up to 90 days."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Per the AI Hypercomputer consumption table, future reservations in calendar mode serve clustered GPU workloads of up to 90 days that need reserved, very-high-assurance capacity starting on a known date, with discounts up to 53%. Spot VMs are preemptible and best-effort. Flex-start is best-effort, limited to seven days and meant for jobs that can wait. On-demand VMs have best-effort capacity with no assurance.",
+    "sources": [
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/consumption-models"
+    ]
+  },
+  {
+    "id": "ai-013",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A startup fine-tunes a small open model for 3 days and can tolerate waiting for capacity, wants a discount, and does not want its VMs preempted mid-run. Which option fits?",
+    "options": [
+      "Provisioned Throughput for Gemini",
+      "Standard reservations with a 3-year commitment",
+      "Spot VMs",
+      "Flex-start (Dynamic Workload Scheduler)"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Flex-start provides best-effort capacity for jobs up to 7 days that can wait, is not preemptible and offers up to 53% discount on supported series; fine-tuning is an ideal workload. Spot VMs can be preempted at any time. A 3-year standard reservation is expensive and unnecessary for a 3-day job. Provisioned Throughput applies to Gemini API consumption, not self-managed GPU VMs.",
+    "sources": [
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/consumption-models",
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/overview"
+    ]
+  },
+  {
+    "id": "ai-014",
+    "section": "1.3",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team serves an open LLM for an internal tool with highly spiky traffic, including long idle periods. They want to avoid managing clusters and pay nothing while idle. Which choice fits?",
+    "options": [
+      "A GKE Standard cluster with a fixed pool of GPU nodes, sized for the expected peak load.",
+      "Clustered GPUs with a calendar-mode future reservation, sized for the expected peak load.",
+      "A standard reservation of GPU VMs, with the model server restarted on idle days to save money.",
+      "A Cloud Run service with an attached GPU that scales down to zero when idle."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Cloud Run supports GPUs (NVIDIA L4 or RTX PRO 6000 Blackwell) on demand with no reservation, a start time of about five seconds, and scale-to-zero, so idle periods cost nothing and no cluster is managed. A fixed GKE GPU pool and a standard reservation bill while idle. A calendar-mode clustered GPU reservation targets large tightly coupled training for up to 90 days and is the most wasteful choice for spiky inference.",
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/configuring/services/gpu"
+    ]
+  },
+  {
+    "id": "ai-015",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 3,
+    "question": "Altostrat wants to summarize and extract metadata from millions of archived media files. Results are needed within a day, not in real time, and reliability and cost are top priorities. They call Gemini through the Agent Platform API. Which consumption option is most cost-effective?",
+    "options": [
+      "Priority PayGo",
+      "Standard PayGo with synchronous requests",
+      "Batch inference",
+      "Provisioned Throughput sized for the full archive"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Agent Platform docs describe batch inference as the most cost-effective option for high-volume asynchronous work such as bulk document processing, at a discounted per-token rate. Provisioned Throughput is for steady, critical, always-on traffic and would sit underused after the backlog. Priority PayGo is a premium price for reliability. Standard PayGo works but costs more than batch when latency does not matter.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deploy/consumption-options"
+    ]
+  },
+  {
+    "id": "ai-016",
+    "section": "1.3",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "An application has steady baseline Gemini traffic that needs guaranteed throughput, plus unpredictable bursts. The architect wants guaranteed performance for the baseline without overpaying for bursts. What does Google recommend?",
+    "options": [
+      "Buy Provisioned Throughput sized for the peak traffic so the bursts are covered by committed capacity.",
+      "Cover the baseline with Provisioned Throughput and let spillover traffic go to pay-as-you-go.",
+      "Run the whole workload on Standard PayGo and request a higher quota to absorb the bursts.",
+      "Run the whole workload on Priority PayGo, which gives higher reliability than Standard PayGo with no commitment."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The consumption-options guidance is to cover the baseline (your steadiest, highest-priority traffic) with Provisioned Throughput sized from minute- or second-level patterns rather than peak, and let spillover go to Standard PayGo, or Priority PayGo if the spillover needs higher reliability. Sizing for the peak leaves committed capacity idle, which is the overpaying the scenario wants to avoid. Standard PayGo for everything gives no guaranteed throughput for the baseline. Priority PayGo is a premium per-token rate with processing priority but not a guarantee, and paying it on all traffic overpays for the baseline.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deploy/consumption-options"
+    ]
+  },
+  {
+    "id": "ai-017",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company must use an open-weight model, host it in its own project, and restrict developers to a vetted list of models. Which combination meets this on Google Cloud?",
+    "options": [
+      "Use the Cloud Vision API and restrict developers to it with an IAM role, avoiding any self-hosted open-weight model.",
+      "Use Gemini Enterprise connectors to link the vetted model files and restrict who can edit them.",
+      "Download open-weight models into Cloud Storage from any website and rely on bucket IAM to control who can use them.",
+      "Deploy the model from Model Garden to an endpoint under an organization policy that allows only approved models."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Model Garden provides consistent deployment of open and partner models and supports an organization policy (at organization, folder or project level) that allows specific vetted models and denies the rest. Downloading models from arbitrary websites bypasses Model Garden's scanning and the policy control. The Vision API is a pre-trained image API, not a way to host an open-weight model. Gemini Enterprise connectors link data sources and do not govern which models developers may deploy.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/explore-models"
+    ]
+  },
+  {
+    "id": "ai-018",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cymbal's virtual shopping agent must block prompt injection attempts and prevent customers from submitting credit card numbers to the LLM, across several apps and models, with a consistent baseline. Which control best fits?",
+    "options": [
+      "Model Armor with templates for each app and organization-level floor settings",
+      "Cloud Armor WAF preconfigured rules and rate limiting on the external load balancer",
+      "Lower the model temperature and add a stricter system instruction to each app",
+      "VPC firewall rules that deny egress from the apps to the model endpoint's IP ranges"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Model Armor screens LLM prompts and responses for prompt injection and jailbreaks and for sensitive data such as card numbers through Sensitive Data Protection; floor settings define a minimum baseline across templates in the resource hierarchy, which gives the consistent baseline across apps and models. Cloud Armor protects against network and web-layer attacks but does not understand LLM prompts semantically. Temperature and system instructions change model behavior, not an enforced security control, and can be bypassed by injection. VPC firewall rules filter packets, not prompt content.",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/overview"
+    ]
+  },
+  {
+    "id": "ai-019",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "You are rolling out Model Armor for a new internal chatbot and do not know how many legitimate prompts the filters will flag. What is the recommended initial approach?",
+    "options": [
+      "Rely on the Gemini model's built-in safety filters at their defaults and add Model Armor after a harmful prompt is reported.",
+      "Start in Inspect only mode with Cloud Logging enabled, review detections and tune thresholds, then move to Inspect and block.",
+      "Start in Inspect only mode but keep Cloud Logging disabled to protect user privacy, and tune thresholds from user complaints.",
+      "Start in Inspect and block mode with LOW_AND_ABOVE on each filter and loosen thresholds when users complain."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The Model Armor documentation recommends starting with Inspect only to learn block rates and false positives (this requires Cloud Logging), then switching to Inspect and block once thresholds are tuned. LOW_AND_ABOVE on every filter in block mode flags even slight indications and carries a high false-positive risk, and the scenario says the legitimate-prompt rate is unknown, so users would be blocked before anything is learned. Without Cloud Logging, Inspect only produces no useful data to tune from. Built-in model safety settings are separate from Model Armor verdicts, give no centralized policy or detection logs, and waiting for a reported incident is reactive.",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/overview"
+    ]
+  },
+  {
+    "id": "ai-020",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A compliance officer asks: if Model Armor becomes unreachable while Gemini on Agent Platform is configured with a Model Armor floor setting, what happens to requests?",
+    "options": [
+      "Requests fail closed, so no prompt reaches the model until Model Armor is reachable again.",
+      "The request is automatically routed through Cloud Armor, which applies its preconfigured WAF rules.",
+      "Agent Platform skips the sanitization step and continues, so some prompts may go unscreened.",
+      "Requests are queued and retried automatically until Model Armor returns a verdict."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The Model Armor integration documentation states that Agent Platform skips the Model Armor sanitization step and continues processing when Model Armor is unavailable, temporarily unreachable or errors, so prompts can occasionally go unscreened (fail open). It does not fail closed, queue requests, or reroute to Cloud Armor. An architect needing strict enforcement must call the Model Armor API directly in the application and block on error.",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/model-armor-vertex-integration"
+    ]
+  },
+  {
+    "id": "ai-021",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "A healthcare analytics team uses Gemini on Agent Platform and must ensure model inputs and outputs, training data and online prediction requests cannot be exfiltrated to resources outside the organization's boundary. Which control is primary?",
+    "options": [
+      "Cloud CDN signed URLs on the model endpoint, limiting who can request cached responses",
+      "Cloud NAT with a static egress IP address that partner firewalls allowlist for the analytics team",
+      "A VPC Service Controls perimeter that includes the Agent Platform service",
+      "A Shared VPC host project with firewall rules that deny internet egress for the analytics team"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "VPC Service Controls mitigates data exfiltration from Agent Platform: training data, models, online inference requests, batch results and Gemini models can't leave the perimeter, and public internet access is blocked unless allowlisted. Cloud NAT only provides egress IP addresses. A Shared VPC with firewall rules centralizes and filters network traffic but is not an API-level exfiltration boundary for Google-managed services. Signed URLs control access to cached content.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/general/vpc-service-controls"
+    ]
+  },
+  {
+    "id": "ai-022",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A regulator requires that the organization control, rotate and be able to revoke the encryption keys protecting AutoML models and training job disks on Agent Platform. What should be configured?",
+    "options": [
+      "Configure customer-managed encryption keys (CMEK) in Cloud KMS for the Agent Platform training and AutoML resources.",
+      "Apply a Cloud KMS key (CMEK) to the source Cloud Storage bucket that holds the training data, leaving Agent Platform resources on default encryption.",
+      "Keep Google default encryption, which is automatic and already rotates keys without any extra configuration.",
+      "Encrypt the training data client-side with keys held in the organization's on-premises HSM and upload the ciphertext."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CMEK lets the organization control protection level, location, rotation and revocation of keys; Agent Platform uses CMEK for training job disks, AutoML models, datasets and endpoint model files. A CMEK on the source bucket protects only the input data, not the AutoML models and training disks the regulator names. Google default encryption is automatic but gives the customer no key control or revocation. Client-side ciphertext cannot be trained on directly, and the HSM keys are not integrated with the platform. Metadata such as job names stays under default encryption.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/general/cmek"
+    ]
+  },
+  {
+    "id": "ai-023",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A privacy team requires zero data retention for Gemini calls. Which configuration would violate that requirement?",
+    "options": [
+      "Using Web Grounding for Enterprise instead of Grounding with Google Search for web-grounded answers.",
+      "Leaving request-response logging turned off, which is its default setting.",
+      "Setting store=false on Interactions API requests that handle user prompts.",
+      "Enabling request-response logging to BigQuery, or using Grounding with Google Search."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Request-response logging writes prompts and responses to BigQuery, and Grounding with Google Search stores logs for up to three days with no way to disable it, so either breaks zero data retention. Leaving logging off (the default), setting store=false for the Interactions API (store defaults to true), and using Web Grounding for Enterprise are the steps the data governance page gives to achieve ZDR.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance"
+    ]
+  },
+  {
+    "id": "ai-024",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A CIO asks whether prompts and tuning data sent to Gemini on Google Cloud are used to train Google's foundation models. What does Google's documentation state?",
+    "options": [
+      "Data sent to pre-GA models may be used for training, while GA models are exempt from that use.",
+      "Customer data is used to improve the public Gemini models unless the customer opts out in each separate request.",
+      "Google will not use customer data to train or fine-tune AI/ML models without prior permission or instruction",
+      "Data is used for training unless the customer buys CMEK, which turns the training restriction on."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The Service Specific Terms training restriction, summarized in the data governance page, says Google won't use customer data to train or fine-tune AI/ML models without prior permission or instruction, and applies to all managed models including GA and pre-GA. The other options invent conditions: there is no pre-GA exception, no per-request opt-out model, and CMEK is an encryption control unrelated to training use.",
+    "sources": [
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance",
+      "https://cloud.google.com/gemini-enterprise/faq"
+    ]
+  },
+  {
+    "id": "ai-025",
+    "section": "5.1",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "At 2 a.m. an alert fires for elevated 5xx errors in a multi-tier application on Cloud Run and Cloud SQL. The on-call engineer wants an assistant to correlate logs, metrics and configuration, test several hypotheses, and propose a root cause, with the option to hand the findings to Google Support. Which capability fits?",
+    "options": [
+      "Document AI processors that parse the application logs into structured fields for later review",
+      "Gemini Cloud Assist Investigations over the affected project's logs, metrics and configuration",
+      "Gemini Notebook for business (NotebookLM) with the incident logs uploaded as source documents to summarize",
+      "Agent Platform Model Monitoring alerts on prediction drift for the serving model"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Gemini Cloud Assist Investigations ingests logs, metrics and configuration, explores hypotheses in parallel across multi-tier topologies, and can hand the investigation to Google Cloud support. Access is restricted: the overview page lists Investigations as a Gemini Code Assist Enterprise feature and describes Cloud Assist as a Preview offering, the investigations page says that since April 10, 2026 creating and running investigations requires a Premium Support contract or access requested through the account team, and the support handoff needs a support package. Gemini Notebook for business (formerly NotebookLM Enterprise) is a research notebook for documents. Model Monitoring watches ML model drift and skew. Document AI extracts data from documents.",
+    "sources": [
+      "https://docs.cloud.google.com/cloud-assist/overview",
+      "https://docs.cloud.google.com/cloud-assist/investigations",
+      "https://docs.cloud.google.com/gemini/enterprise/docs/release-notes"
+    ]
+  },
+  {
+    "id": "ai-026",
+    "section": "1.2",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A FinOps lead and an architect want to use Gemini Cloud Assist. Which two activities does the Gemini Cloud Assist documentation describe? Choose two.",
+    "options": [
+      "Providing customer-facing voice agents that answer calls for a contact center, with telephony integration",
+      "Training custom foundation models from scratch on TPU slices with managed checkpointing",
+      "Asking natural-language questions about cloud spend and receiving analysis of proactive cost anomalies",
+      "Generating Terraform, gcloud and kubectl configurations through conversation in Application Design Center",
+      "Replacing Cloud Logging as the storage system for audit logs, with its own retention settings"
+    ],
+    "answer": [
+      2,
+      3
+    ],
+    "explanation": "Cloud Assist supports natural-language design (Application Design Center, Terraform/gcloud/kubectl generation) and cost optimization including FinOps Hub questions and proactive cost-anomaly analysis (some of these features require Gemini Code Assist Enterprise, and the overview describes the offering as Preview). It does not train models (that is Agent Platform with AI Hypercomputer), does not replace Cloud Logging (it reads logs as input), and customer-facing call-center agents belong to Gemini Enterprise for Customer Experience.",
+    "sources": [
+      "https://docs.cloud.google.com/cloud-assist/overview"
+    ]
+  },
+  {
+    "id": "ai-027",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cymbal wants to generate product image variants (other colors, new backgrounds, text overlays) from supplier base images, with associates approving each result before catalog updates. Which approach matches the technical requirements?",
+    "options": [
+      "Train a GAN from scratch on GKE using Cymbal's existing product photo archive as training data.",
+      "Use the Cloud Vision API image properties and label features to create the color variants of each photo.",
+      "Use Gemini text models to write a description of each desired variant, then have associates produce the images manually in an image editor.",
+      "Use Gemini image generation and editing models (or Imagen) on Agent Platform, plus a human review UI."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Image generation and editing models on Agent Platform produce and edit image variants from prompts and base images; the case also requires a human-in-the-loop review UI before catalog writes. The Vision API analyzes images (labels, OCR, properties) and does not generate them. Training a GAN from scratch is far more effort than using managed models. Text descriptions plus manual editing does not scale to a catalog and puts the generation work back on people.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/explore-models",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/image-generation"
+    ]
+  },
+  {
+    "id": "ai-029",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 3,
+    "question": "Altostrat requires AI systems to be auditable and explainable, and chatbot answers about media content should reference the sources they relied on. Which design element directly supports source attribution?",
+    "options": [
+      "Increase the maximum output tokens so each answer can include a longer written justification of its sources.",
+      "Fine-tune the model on the media library so it learns the content, and have it mention the source titles in each answer.",
+      "Ground the model on the media library with Agent Search or RAG Engine and expose the grounding support links.",
+      "Log requests and responses to BigQuery for reviewers, and instruct the model in the system prompt to name its sources."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Grounding anchors responses to your data sources and returns grounding support, links to the sources used, which gives auditability and attribution. A longer output does not attribute sources and can still hallucinate. A fine-tuned model absorbs content into its weights, so source titles it mentions are generated text that can be wrong and cannot be traced to documents. Logging helps audits of what was asked and answered, but a system-prompt request to name sources produces unverified claims rather than links to the sources actually used.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/overview"
+    ]
+  },
+  {
+    "id": "ai-030",
+    "section": "1.3",
+    "topic": "ai_ml",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 3,
+    "question": "KnightMotives must train large models on proprietary driving data, plans large-scale simulations, and operates under EU data rules. Which AI Hypercomputer-aligned approach fits an obsolete on-premises AI infrastructure replacement?",
+    "options": [
+      "Run training on Spot GPU VMs in the lowest-cost region, restarting jobs from checkpoints after preemption.",
+      "Call the Cloud Translation API to preprocess the driving data before storing it on premises for later training.",
+      "Keep training on the existing on-premises servers and add more racks as demand for GPU capacity grows.",
+      "Use GPUs/TPUs on GKE or Agent Platform in an EU region with reservations, VPC Service Controls and CMEK."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "AI Hypercomputer provides GPUs and TPUs, GKE orchestration and reservation-based consumption for assured capacity; EU region placement, VPC Service Controls and CMEK address the case's EU data-protection requirement, and the case says current AI infrastructure is obsolete. Adding racks to obsolete on-premises hardware ignores the modernization goal. The Translation API is unrelated to model training. Spot VMs in the cheapest region risk preemption of critical long jobs and ignore EU data residency.",
+    "sources": [
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/overview",
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/consumption-models",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/general/vpc-service-controls"
+    ]
+  },
+  {
+    "id": "ai-031",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A team evaluates Agent Platform prediction endpoints for a custom model. Which TWO statements are accurate? Choose two.",
+    "options": [
+      "A shared public endpoint has a 60-second inference timeout and a 1.5 MB payload limit.",
+      "Tuned Gemini models can be deployed to dedicated private endpoints using Private Service Connect.",
+      "A dedicated public endpoint supports VPC Service Controls.",
+      "Private endpoints using private services access provide TLS encryption in transit by default.",
+      "A dedicated private endpoint using Private Service Connect supports VPC Service Controls and optimized latency."
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "The endpoint comparison table lists PSC dedicated private endpoints as VPC-SC supported with optimized latency, and shared public endpoints at 60 s timeout and 1.5 MB payload. Dedicated public endpoints do not support VPC-SC (use a dedicated private endpoint instead). Tuned Gemini models can only be deployed to shared public endpoints, not private ones. The private services access endpoint lists encryption in transit as None.",
+    "sources": [
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/choose-endpoint-type"
+    ]
+  },
+  {
+    "id": "ai-032",
+    "section": "3.1",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which TWO are valid capabilities of Model Armor according to Google's documentation? Choose two.",
+    "options": [
+      "Screening audio and video streams for policy violations in real time",
+      "Training a model on blocked prompts to improve its filters automatically over time",
+      "Using Sensitive Data Protection to detect or de-identify sensitive data in prompts and responses",
+      "Screening prompts and responses for prompt injection and jailbreak attempts",
+      "Maintaining conversation history across turns to detect multi-turn attacks"
+    ],
+    "answer": [
+      2,
+      3
+    ],
+    "explanation": "Model Armor offers prompt injection/jailbreak detection and integrates Sensitive Data Protection (basic and advanced templates). It does not support audio or video, inspects each prompt/response as a single-turn request without conversation history, and does not train on your blocked prompts (it is stateless and does not store content unless you enable logging).",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/overview"
+    ]
+  },
+  {
+    "id": "ai-033",
+    "section": "2.4",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "Select TWO AI Hypercomputer consumption options and their correct characteristics. Choose two.",
+    "options": [
+      "Future reservations in calendar mode: reserved clustered GPU capacity for up to 90 days",
+      "On-demand VMs: discounted up to 91% in exchange for preemptible capacity",
+      "Spot VMs: very high capacity assurance with unlimited lifespan and no preemption",
+      "Flex-start: best-effort capacity for workloads up to seven days, not preemptible",
+      "Standard reservations: best-effort capacity that Compute Engine can preempt"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Per the consumption table, Flex-start is best-effort for up to 7 days and not preemptible, and calendar-mode future reservations give very high assurance for up to 90 days on clustered GPUs. Spot VMs are best-effort and preemptible (up to 91% discount). On-demand VMs have no discount. Standard reservations have very high assurance and are not preemptible.",
+    "sources": [
+      "https://docs.cloud.google.com/ai-hypercomputer/docs/consumption-models"
+    ]
+  },
+  {
+    "id": "ai-034",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which TWO statements correctly distinguish the Gemini-branded offerings? Choose two.",
+    "options": [
+      "Gemini Code Assist is the new name for Agent Runtime, the managed runtime for agents.",
+      "Gemini Enterprise is the employee-facing product for search, agents and notebooks.",
+      "Gemini Cloud Assist is the new name of Model Garden, the catalog of foundation models.",
+      "Gemini Enterprise for Customer Experience is the new name of Gemini Cloud Assist.",
+      "Gemini Enterprise Agent Platform is the developer and ML platform that evolved from Vertex AI."
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "Gemini Enterprise (search, agents and Gemini Notebook for business, formerly NotebookLM Enterprise, for employees) and Gemini Enterprise Agent Platform (Vertex AI lineage: models, pipelines, agents) are distinct. Gemini Enterprise for Customer Experience replaced Customer Engagement Suite/Contact Center AI, not Cloud Assist. Cloud Assist is an operations assistant, Model Garden is a model library, and Agent Runtime (formerly Agent Engine) hosts agents; Code Assist is a coding assistant.",
+    "sources": [
+      "https://cloud.google.com/terms/services",
+      "https://docs.cloud.google.com/agent-builder/overview",
+      "https://docs.cloud.google.com/gemini/enterprise/docs/overview",
+      "https://docs.cloud.google.com/gemini/enterprise/docs/release-notes"
+    ]
+  },
+  {
+    "id": "ai-035",
+    "section": "2.5",
+    "topic": "ai_ml",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team needs to build a custom, code-first AI agent with tools, session state and long-term memory, then deploy it to a managed runtime with identity and governance. Which products on the current platform should they use?",
+    "options": [
+      "BigQuery ML with remote models, orchestrated by scheduled queries and a Cloud Run service.",
+      "Gemini Notebook for business (NotebookLM) notebooks shared with each user, with agents defined in the notebook.",
+      "Cloud Natural Language API calls from a Cloud Run service that keeps conversation state in Firestore.",
+      "ADK with Agent Runtime, Sessions and Memory Bank on Gemini Enterprise Agent Platform"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "The Agent Platform overview lists ADK (build), Agent Runtime, Sessions and Memory Bank (scale), and Agent Identity, Gateway and Registry (govern); Agent Runtime replaces the earlier Agent Engine name. BigQuery ML trains models with SQL and is not an agent runtime. Gemini Notebook for business (formerly NotebookLM Enterprise) is a research assistant for end users. The Natural Language API analyzes text and would force the team to build memory, tool use and governance themselves.",
+    "sources": [
+      "https://docs.cloud.google.com/agent-builder/overview",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes",
+      "https://docs.cloud.google.com/gemini/enterprise/docs/release-notes",
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes"
+    ]
+  }
+]

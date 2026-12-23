@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}{{ ex.title|session_name }}{% endblock %}
+{% block body_class %}exam{% endblock %}
+{% block header %}
+<header class="exam-top">
+  <div class="exam-bar">
+    <a href="{{ url_for('index') }}">Leave</a>
+    <span class="timer" id="timer" role="timer"></span>
+    <div class="row">{% if not ex.time_limit_s %}<button id="pause">Pause</button>{% endif %}<button id="submit">Submit</button></div>
+  </div>
+  <div class="segs" id="segs" aria-hidden="true"></div>
+</header>
+{% endblock %}
+{% block body %}
+<h1 class="sr">{{ ex.title|session_name }}</h1>
+<div class="alert bad spread" id="problem" role="alert" hidden><span id="problemtext"></span><button id="retry">Try again</button></div>
+<section class="hero" id="pausedcard" hidden>
+  <h2>Exam paused</h2>
+  <p class="lead">The clock is stopped and the questions are hidden. Your answers are saved.</p>
+  <button class="primary large" id="resume">Resume</button>
+</section>
+<div class="exam-wrap" id="exambody">
+  <div id="qcard">
+    <p class="qtext" id="qtext" tabindex="-1"></p>
+    <p class="hint" id="qhint" role="status"></p>
+    <div class="opts" id="opts" aria-labelledby="qtext"></div>
+    <div class="keys muted small"><label><input type="checkbox" id="letters"> Letter keys</label> <span>A–F to answer, ← → to move</span>
+      <label><input type="checkbox" class="autopause"> Pause the clock when I leave this page</label></div>
+  </div>
+  <div class="card case-pane" id="casepane" hidden>
+    <h2 id="casetitle" tabindex="-1"></h2>
+    <p class="small" id="casenone">The official case text isn't included in this app, so open it beside this page.</p>
+    <p class="small"><a id="caselink" target="_blank" rel="noopener">Official case study (PDF) ↗</a> · <a id="caseguide" target="_blank" rel="noopener">Our case analysis ↗</a></p>
+    <pre id="casetext" tabindex="0" aria-labelledby="casetitle"></pre>
+  </div>
+</div>
+{% endblock %}
+{% block footer %}
+<footer class="exam-foot" id="examfoot">
+  <div id="qlist" hidden>
+    <p class="small" id="progress"></p>
+    <div class="navgrid" id="nav" role="group" aria-label="Questions"></div>
+    <p class="muted small">Thick underline: answered. Corner mark: flagged.</p>
+  </div>
+  <div class="exam-bar">
+    <button id="prev">Previous</button>
+    <div class="row mid"><button class="link" id="where" aria-expanded="false" aria-controls="qlist"></button>
+      <button id="flag">Flag</button><button id="case" aria-expanded="false" aria-controls="casepane" hidden>Case study</button></div>
+    <button id="next" class="primary">Next</button>
+  </div>
+</footer>
+
+<dialog id="finish" aria-labelledby="finish-title">
+  <h2 id="finish-title">Submit this exam?</h2>
+  <p id="finish-text"></p>
+  <p class="muted small">You can't change answers after submitting.</p>
+  <div class="row"><button type="button" id="keep">Keep working</button><button type="button" class="primary" id="finish-yes">Submit</button></div>
+</dialog>
+<dialog id="leave" aria-labelledby="leave-title">
+  <h2 id="leave-title">Leave this timed exam?</h2>
+  <p>Your answers are saved, but the clock keeps running while you are away.</p>
+  <p><label><input type="checkbox" class="autopause"> Pause the clock when I leave</label></p>
+  <div class="row"><button type="button" class="primary" id="stay">Stay</button><button type="button" id="go">Leave</button></div>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script>
+const QS = {{ qs|tojson }};
+const CASES = {{ cases|tojson }};
+const LIMIT = {{ ex.time_limit_s or 0 }};
+const URLS = {{ {"save": url_for('save_exam', exam_id=ex.id), "submit": url_for('submit_exam', exam_id=ex.id), "pause": url_for('set_auto_pause')}|tojson }};
+const KEY = "pca-exam-start-{{ ex.id }}";   // epoch ms; moved forward by the length of every pause
+const PKEY = KEY + "-paused";               // epoch ms when paused; absent while running
+const SEEN = KEY + "-seen";                 // last tick with auto-pause on: the moment you left, if the page is gone
+const $ = id => document.getElementById(id);
+const store = {   // private windows can refuse localStorage: the clock then restarts on reload
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
+};
+let answers = {{ answers|tojson }};
+let flagged = new Set({{ flagged|tojson }});
+let autoPause = {{ auto_pause|tojson }};
+let cur = 0, timeUp = false, done = false;
+let start = Number(store.get(KEY)) || Date.now();
+let pausedAt = Number(store.get(PKEY)) || Number(store.get(SEEN)) || 0;
+store.set(KEY, start);
+
+// ---- clock
+const elapsedMs = () => (pausedAt || Date.now()) - start;
+function setPaused(p) {
+  if (p && !pausedAt) pausedAt = Date.now();
+  if (!p && pausedAt) { start += Date.now() - pausedAt; pausedAt = 0; }
+  store.set(KEY, start); store.set(PKEY, pausedAt); store.set(SEEN, 0);
+  $("pausedcard").hidden = !pausedAt; $("exambody").hidden = $("examfoot").hidden = !!pausedAt;
+  $("submit").disabled = !!pausedAt;
+  if ($("pause")) $("pause").hidden = !!pausedAt;
+  tick();
+}
+function tick() {
+  if (done) return;
+  if (!pausedAt) store.set(SEEN, autoPause ? Date.now() : 0);
+  const el = elapsedMs() / 1000;
+  const t = LIMIT ? Math.max(LIMIT - el, 0) : el;
+  const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = Math.floor(t % 60);
+  $("timer").textContent = (pausedAt ? "Paused at " : "") + (h ? h + ":" : "") + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  $("timer").classList.toggle("low", LIMIT > 0 && t < 600);
+  if (LIMIT && t <= 0 && !timeUp) { timeUp = true; $("exambody").inert = $("examfoot").inert = true; submit(); }
+}
+
+// ---- answers
+const picked = q => (answers[q.id] || []).length;
+const isAnswered = q => picked(q) === q.n_answers;
+function label(i) {
+  const q = QS[i];
+  return `Question ${i + 1}, ${isAnswered(q) ? "answered" : picked(q) ? `${picked(q)} of ${q.n_answers} selected` : "not answered"}${flagged.has(q.id) ? ", flagged" : ""}`;
+}
+const navButtons = QS.map((q, i) => {
+  const b = document.createElement("button");
+  b.textContent = i + 1;
+  b.onclick = () => { showList(false); go(i); };
+  $("nav").append(b);
+  return b;
+});
+const segs = QS.map(() => $("segs").appendChild(document.createElement("i")));
+function showList(on) { $("qlist").hidden = !on; $("where").setAttribute("aria-expanded", on); }
+function refresh() {   // everything that depends on answers, flags or the position; never rebuilds a focused button
+  const q = QS[cur];
+  navButtons.forEach((b, i) => {
+    b.classList.toggle("answered", isAnswered(QS[i]));
+    b.classList.toggle("flag", flagged.has(QS[i].id));
+    b.setAttribute("aria-label", label(i));
+    segs[i].className = i === cur ? "cur" : isAnswered(QS[i]) ? "done" : "";
+    i === cur ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current");
+  });
+  $("progress").textContent = `${QS.filter(isAnswered).length} of ${QS.length} answered` + (flagged.size ? ` · ${flagged.size} flagged` : "");
+  const n = picked(q), hint = !q.multi ? "" : n > q.n_answers ? `${n} of ${q.n_answers} selected: untick ${n - q.n_answers}` : `Select ${q.n_answers} · ${n} selected`;
+  if ($("qhint").textContent !== hint) $("qhint").textContent = hint;
+  $("qhint").classList.toggle("over", q.multi && n > q.n_answers);
+  $("flag").textContent = flagged.has(q.id) ? "Remove flag" : "Flag";
+}
+function render() {
+  const q = QS[cur], sel = answers[q.id] || [], cs = CASES[q.case_study];
+  $("where").textContent = `Question ${cur + 1} of ${QS.length}, all questions`;
+  $("qtext").textContent = q.question;
+  $("opts").setAttribute("role", q.multi ? "group" : "radiogroup");
+  $("opts").replaceChildren(...q.options.map((o, i) => {
+    const l = document.createElement("label"); l.className = "opt";
+    const inp = document.createElement("input");
+    inp.type = q.multi ? "checkbox" : "radio"; inp.name = "o"; inp.checked = sel.includes(i);
+    inp.onchange = () => {
+      const s = answers[q.id] || [];
+      answers[q.id] = !q.multi ? [i] : inp.checked ? [...s, i] : s.filter(x => x !== i);
+      save(); refresh();
+    };
+    const span = document.createElement("span"); const letter = document.createElement("b"); letter.textContent = "ABCDEF"[i] + " ";
+    span.append(letter, o);
+    l.append(inp, span);
+    return l;
+  }));
+  $("case").hidden = !cs; showCase(caseOpen);
+  if (cs) {
+    $("casetitle").textContent = cs.name; $("caselink").href = cs.pdf; $("caseguide").href = cs.guide;
+    $("casetext").textContent = cs.text; $("casetext").hidden = !cs.text; $("casenone").hidden = !!cs.text;
+  }
+  $("prev").disabled = cur === 0;
+  $("next").textContent = cur === QS.length - 1 ? "Finish exam" : "Next";
+  refresh();
+}
+let caseOpen = false;   // stays as you left it from one question to the next
+function showCase(on) {
+  caseOpen = on;
+  const show = on && !!QS[cur].case_study;
+  $("casepane").hidden = !show; document.body.classList.toggle("split", show); $("case").setAttribute("aria-expanded", show);
+}
+const narrow = matchMedia("(max-width: 900px)");
+function go(i) {
+  cur = i; render();
+  $("qtext").focus({ preventScroll: true });   // screen readers read the new question; Tab goes to its answers
+  const top = $("qcard").getBoundingClientRect().top;
+  if (top < 0 || top > innerHeight / 2) $("qcard").scrollIntoView();
+}
+
+// ---- saving
+const post = (url, data, more) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), ...more });
+const state = () => ({ answers, flagged: [...flagged] });
+function problem(text, retry) {
+  $("problem").hidden = !text; $("problemtext").textContent = text || "";
+  $("retry").onclick = retry || null;
+}
+let saveT = 0, saveN = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
+async function saveNow() {
+  clearTimeout(saveT); saveT = 0;
+  const n = ++saveN;
+  try {
+    const r = await post(URLS.save, state());
+    if (r.status === 409) { done = true; location.reload(); return; }   // submitted from another tab
+    if (!r.ok) throw new Error(r.status);
+    if (n === saveN && !timeUp) problem("");
+  } catch {
+    if (n === saveN && !done) problem("Your last change isn't saved. It is still on this page: check that the app is running.", saveNow);
+  }
+}
+async function submit() {
+  $("finish").close(); $("leave").close();
+  $("submit").disabled = $("retry").disabled = true;
+  clearTimeout(saveT); saveT = 0; saveN++;
+  const elapsed = Math.round(elapsedMs() / 1000);
+  try {
+    const r = await post(URLS.submit, { ...state(), elapsed: LIMIT ? Math.min(elapsed, LIMIT) : elapsed });
+    if (!r.ok) throw new Error(r.status);
+    const url = (await r.json()).url;
+    done = true;
+    [KEY, PKEY, SEEN].forEach(k => store.set(k, 0));   // only once the server has the answers
+    location.href = url;
+  } catch {
+    $("submit").disabled = false;
+    problem((timeUp ? "Time is up, but the exam" : "The exam") + " could not be submitted. Your answers are still on this page: check that the app is running.", submit);
+  }
+  $("retry").disabled = false;
+}
+function askSubmit() {
+  if (timeUp) return submit();
+  const open = QS.filter(q => !picked(q)).length, partial = QS.filter(q => picked(q) && !isAnswered(q)).length;
+  const parts = [`${QS.length - open - partial} of ${QS.length} answered`];
+  if (open) parts.push(`${open} not answered`);
+  if (partial) parts.push(`${partial} with the wrong number of answers selected`);
+  if (flagged.size) parts.push(`${flagged.size} flagged for review`);
+  $("finish-text").textContent = parts.join(" · ") + ".";
+  $("finish").showModal();
+}
+
+// ---- leaving
+let leaveTo = "";
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]");
+  if (!a || a.target === "_blank" || a.getAttribute("href").startsWith("#") || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (!LIMIT || autoPause || pausedAt || done) return;
+  e.preventDefault();
+  leaveTo = a.href; $("leave").showModal();
+});
+$("stay").onclick = () => $("leave").close();
+$("go").onclick = async () => { await pauseSaved; done = true; location.href = leaveTo; };
+addEventListener("beforeunload", e => { if (LIMIT && !autoPause && !pausedAt && !done) e.preventDefault(); });   // closing the tab, reload, Back
+addEventListener("pagehide", () => {
+  if (saveT) { clearTimeout(saveT); saveT = 0; post(URLS.save, state(), { keepalive: true }).catch(() => {}); }
+  if (autoPause && !pausedAt && start && store.get(KEY)) setPaused(true);
+});
+addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // Back button: start from the saved state
+let pauseSaved = Promise.resolve();
+const pauseBoxes = document.querySelectorAll(".autopause");
+function showAutoPause() { pauseBoxes.forEach(b => b.checked = autoPause); }
+pauseBoxes.forEach(b => b.onchange = () => {
+  autoPause = b.checked; showAutoPause(); tick();
+  pauseSaved = fetch(URLS.pause, { method: "POST", body: new URLSearchParams({ on: autoPause ? "1" : "0" }) })
+    .then(r => { if (!r.ok) throw new Error(r.status); })
+    .catch(() => problem("The pause setting isn't saved. It still applies until you leave this page.", () => { problem(""); b.onchange(); }));
+});
+
+// ---- controls
+$("prev").onclick = () => { if (cur > 0) go(cur - 1); };
+$("next").onclick = () => cur < QS.length - 1 ? go(cur + 1) : askSubmit();
+$("flag").onclick = () => { const id = QS[cur].id; flagged.has(id) ? flagged.delete(id) : flagged.add(id); save(); refresh(); };
+$("submit").onclick = askSubmit;
+$("keep").onclick = () => $("finish").close();
+$("finish-yes").onclick = submit;
+if ($("pause")) $("pause").onclick = () => { setPaused(true); $("resume").focus(); };
+$("resume").onclick = () => { setPaused(false); $("qtext").focus({ preventScroll: true }); };
+$("where").onclick = () => showList($("qlist").hidden);
+$("case").onclick = () => {
+  showCase(!caseOpen);
+  if (caseOpen && narrow.matches) { $("casetitle").focus({ preventScroll: true }); $("casepane").scrollIntoView(); }
+};
+$("letters").checked = store.get("pca-letter-keys") !== "off";
+$("letters").onchange = () => store.set("pca-letter-keys", $("letters").checked ? "" : "off");
+document.addEventListener("keydown", e => {
+  if (pausedAt || timeUp || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+  if (e.key === "Escape" && !$("qlist").hidden) { showList(false); $("where").focus(); return; }
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();   // on a radio button the browser would also move the selection
+    const i = cur + (e.key === "ArrowRight" ? 1 : -1);
+    if (QS[i]) go(i);
+    return;
+  }
+  const n = e.key.length === 1 && $("letters").checked ? "abcdef".indexOf(e.key.toLowerCase()) : -1;
+  if (n >= 0 && n < QS[cur].options.length) $("opts").querySelectorAll("input")[n].click();
+});
+showAutoPause();
+setInterval(tick, 1000);
+render(); setPaused(!!pausedAt);
+</script>
+{% endblock %}

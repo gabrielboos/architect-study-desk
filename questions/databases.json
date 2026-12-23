@@ -1,0 +1,688 @@
+[
+  {
+    "id": "db-001",
+    "section": "1.4",
+    "topic": "databases",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cymbal Retail runs its product catalog on self-hosted MySQL and wants to move to a managed service. The catalog must stay online for customers and the cutover window must be only a few minutes. Which approach fits best?",
+    "options": [
+      "Use Database Migration Service in continuous mode to replicate to Cloud SQL for MySQL, then promote at cutover",
+      "Take a nightly mysqldump of the catalog and import it into Cloud SQL for MySQL during a weekend outage",
+      "Re-platform onto Cloud Spanner and rewrite the catalog queries before cutting over",
+      "Copy the MySQL data files to a Hyperdisk volume and restart MySQL on Compute Engine VMs"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Database Migration Service continuous migrations take an initial snapshot, keep replicating changes (CDC) while the source stays online, and you finalise when the destination is ready, so downtime is minimal; MySQL to Cloud SQL for MySQL is a homogeneous migration. A dump/import needs the source to stop taking writes (long outage). Moving to Spanner is a re-architecture, not a minimal-downtime migration. Copying files to Compute Engine keeps the database self-managed, which defeats the managed-service goal.",
+    "sources": [
+      "https://docs.cloud.google.com/database-migration/docs/overview"
+    ]
+  },
+  {
+    "id": "db-002",
+    "section": "1.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Cloud SQL for PostgreSQL production database must keep running automatically, with at most about a minute of unavailability, if a single zone fails. Which configuration meets this requirement?",
+    "options": [
+      "Add a cross-region read replica to the primary and promote it manually when a zone fails",
+      "Take hourly on-demand backups and restore the latest one to a new instance after a failure",
+      "Enable high availability with a standby instance in another zone of the same region",
+      "Create several read replicas in the same zone as the primary and promote one on failure"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "A regional (HA) Cloud SQL instance has a primary and a standby in different zones with synchronous replication; failover is automatic and typically takes about 60 seconds, with the same IP address. Read replicas, including cross-region ones, are asynchronous and need manual promotion. Backups restore much more slowly and lose data since the last backup. Replicas in the same zone would fail together with the primary.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/mysql/high-availability",
+      "https://docs.cloud.google.com/sql/docs/mysql/replication",
+      "https://docs.cloud.google.com/sql/docs/postgres/high-availability"
+    ]
+  },
+  {
+    "id": "db-003",
+    "section": "4.1",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An e-commerce company's Cloud SQL for MySQL primary runs with HA in us-central1. A new business-continuity requirement says the database must be recoverable in another region within minutes if us-central1 is unavailable, and the team accepts a small amount of data loss. Which design is most cost-effective?",
+    "options": [
+      "Migrate the database to Spanner multi-region before the requirement takes effect",
+      "Enable point-in-time recovery and restore the latest backup into a new instance in the DR region when needed",
+      "Export the database to Cloud Storage each night and import it into the DR region on demand",
+      "Create a cross-region read replica and promote it if the primary region fails"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Google's Cloud SQL DR guidance uses promotion of a cross-region read replica; it is faster than export/import or restore for large databases, and because replication is asynchronous the RPO is likely non-zero, which the business accepts. HA protects against a zonal failure only, so it does not help when the region is down. Restoring a backup into a new instance or a nightly export/import is slow for large databases and cannot meet a recovery objective of minutes; the export also risks up to a day of data loss. Spanner multi-region would work but is a re-platform and far more expensive than needed for a MySQL workload with an accepted small loss.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/mysql/intro-to-cloud-sql-disaster-recovery",
+      "https://docs.cloud.google.com/sql/docs/mysql/replication"
+    ]
+  },
+  {
+    "id": "db-004",
+    "section": "4.1",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A bank runs Cloud SQL for PostgreSQL Enterprise Plus. For quarterly DR drills it wants to move the primary role to a replica in another region with zero data loss and without changing application connection strings. Which capability should it use?",
+    "options": [
+      "Advanced DR: designate a DR replica, run a switchover, and connect through the write endpoint",
+      "Promote the cross-region read replica with a replica failover and update the application's connection strings",
+      "Take a final backup of the primary and restore it into the other region, then repoint the application",
+      "Enable HA on the replica, then stop the primary instance and let the standby take over"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Enterprise Plus advanced DR lets you designate a DR replica and perform a switchover, which reverses roles with zero data loss (the primary goes read-only and the replica catches up first), and the write endpoint is a global DNS name that follows the primary so connection strings do not change; it is also meant for planned DR drills (A). A replica failover (B) promotes immediately, can lose data because replication is asynchronous, and means reconfiguring clients. Restoring from a backup (C) is slow and lossy. Enabling HA on a replica (D) improves in-region resilience but does not perform a controlled role swap.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/mysql/intro-to-cloud-sql-disaster-recovery",
+      "https://docs.cloud.google.com/sql/docs/editions-intro"
+    ]
+  },
+  {
+    "id": "db-005",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A game studio needs a relational database with strongly consistent transactions for player inventories. Players are worldwide, writes originate in North America, Europe and Asia, and the studio requires 99.999 percent availability. Which database and configuration should the architect choose?",
+    "options": [
+      "Cloud SQL for PostgreSQL with HA and cross-region read replicas.",
+      "Firestore in a regional location.",
+      "Bigtable with multi-cluster routing across three regions.",
+      "Cloud Spanner Enterprise Plus with a multi-region configuration."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Spanner is the relational, horizontally scalable database with externally consistent transactions across regions; multi-region configurations in the Enterprise Plus edition offer up to a 99.999 percent SLA. Cloud SQL has a single write primary; cross-region replicas are read-only and asynchronous, so writes from three continents are not multi-writer and the SLA is lower. Bigtable is NoSQL without relational transactions, and its replication is eventually consistent. A regional Firestore database does not give multi-region availability.",
+    "sources": [
+      "https://docs.cloud.google.com/spanner/docs/instance-configurations",
+      "https://docs.cloud.google.com/spanner/docs/editions-overview",
+      "https://docs.cloud.google.com/spanner/docs/whitepapers/life-of-reads-and-writes"
+    ]
+  },
+  {
+    "id": "db-006",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A regional online store has a 400 GB MySQL database, steady growth of about 20 percent per year, one region of users and a limited budget. The application uses standard MySQL features. Which database should the architect recommend?",
+    "options": [
+      "Cloud Spanner multi-region for future global expansion.",
+      "Cloud SQL for MySQL with HA.",
+      "Bigtable with a relational schema design.",
+      "BigQuery as the transactional store."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud SQL for MySQL with HA fits a moderate-size regional relational workload at the lowest cost and operational effort, matching standard MySQL features. Spanner's multi-region capability and horizontal scale would be unnecessary cost for this workload. Bigtable is NoSQL and does not support relational queries. BigQuery is an analytical warehouse, not a transactional database.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/mysql/high-availability",
+      "https://docs.cloud.google.com/spanner/docs/editions-overview"
+    ]
+  },
+  {
+    "id": "db-007",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A utility collects readings from 15 million smart meters every few seconds and needs single-digit millisecond writes at very high throughput, simple lookups by meter and time range, and no relational joins. Which database is the best fit?",
+    "options": [
+      "Cloud SQL for PostgreSQL.",
+      "Bigtable.",
+      "Firestore.",
+      "Memorystore for Redis."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Bigtable is a wide-column NoSQL store designed for time-series and IoT workloads with high write throughput and low latency, scaling by adding nodes. Cloud SQL cannot scale writes to that rate on a single primary. Firestore is a document database aimed at app backends with real-time sync, not at massive telemetry ingestion. Memorystore is an in-memory cache, not a durable system of record.",
+    "sources": [
+      "https://docs.cloud.google.com/bigtable/docs/overview"
+    ]
+  },
+  {
+    "id": "db-008",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team designs a Bigtable table for IoT sensor readings and wants to avoid hotspotting while allowing efficient range scans of one device's recent readings. Which row key design is best?",
+    "options": [
+      "timestamp#deviceId, so each period's readings are stored together",
+      "deviceId#timestamp, a high-cardinality identifier followed by the timestamp",
+      "A sequential integer reading ID that increases with each new reading",
+      "A single row per device, updated in place on each reading"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Leading with a high-cardinality identifier such as the device ID spreads writes across the key space, and appending the timestamp groups one device's readings together for range scans. A timestamp prefix sends sequential writes to a single node (hotspot). Sequential IDs have the same problem. Updating one row repeatedly concentrates traffic and conflicts with Google's guidance to write a new row per reading.",
+    "sources": [
+      "https://docs.cloud.google.com/bigtable/docs/schema-design",
+      "https://docs.cloud.google.com/bigtable/docs/overview"
+    ]
+  },
+  {
+    "id": "db-009",
+    "section": "1.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A Bigtable application in two regions needs read-your-writes behavior for a user profile service, while still having a second cluster available if the first becomes unavailable. How should the app profile be configured?",
+    "options": [
+      "Single-cluster routing to the primary cluster, keeping the other cluster as the failover target",
+      "Multi-cluster routing to any cluster, with requests served by the nearest cluster",
+      "Multi-cluster routing with row affinity, which sends the requests for each row to the same cluster",
+      "Two Bigtable instances in different regions, kept in sync by a Dataflow job that copies the profile changes"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Single-cluster routing provides read-your-writes (and enables single-row transactions); you keep the second cluster for failover. Multi-cluster 'any cluster' routing is eventually consistent and offers read-your-writes only with high likelihood at best, not guaranteed. Row-affinity routing improves the likelihood that reads see the latest writes but still does not guarantee it, and it can fail over to another cluster mid-stream. Two separate instances synchronized by a Dataflow job add pipeline operations and are eventually consistent between regions; native Bigtable replication already provides the second cluster.",
+    "sources": [
+      "https://docs.cloud.google.com/bigtable/docs/replication-overview",
+      "https://docs.cloud.google.com/bigtable/docs/overview"
+    ]
+  },
+  {
+    "id": "db-010",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A startup builds a mobile app that shows live chat and must keep working offline, then synchronise changes when connectivity returns. It wants a serverless backend that scales automatically with no database administration. Which database fits best?",
+    "options": [
+      "Cloud SQL for MySQL.",
+      "Firestore.",
+      "Cloud Spanner.",
+      "Bigtable."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Firestore is a serverless document database with mobile and web client libraries and real-time updates, designed for app backends that scale automatically; offline-capable client SDKs and listeners are its signature. Cloud SQL requires instance management and has no client-side sync. Spanner and Bigtable are server-side databases without mobile client SDKs or real-time listeners.",
+    "sources": [
+      "https://docs.cloud.google.com/firestore/native/docs/firestore-or-datastore"
+    ]
+  },
+  {
+    "id": "db-011",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cymbal Retail uses self-managed Redis to cache product details and sessions. It wants a managed service with automatic failover across zones and minimal application change. Which option should the architect choose?",
+    "options": [
+      "Memorystore for Redis Standard tier, or a Redis Cluster or Valkey instance with replicas",
+      "Memorystore for Redis Basic tier with a larger node size to absorb the load",
+      "Firestore with TTL policies for the cached product details and session records",
+      "Redis on a single large Compute Engine VM with Local SSD and nightly backups"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Memorystore Standard tier replicates across zones with automatic failover (99.9 percent SLA), and Memorystore for Redis Cluster and Memorystore for Valkey place replica nodes across zones (Valkey: 0-5 replicas per shard), so they keep the Redis API with minimal change. The Basic tier is a standalone instance with no replication or automatic failover. Firestore is not a drop-in Redis replacement. A single VM with Local SSD is self-managed, not zone-resilient and loses data on VM failure.",
+    "sources": [
+      "https://docs.cloud.google.com/memorystore/docs/redis/redis-overview",
+      "https://docs.cloud.google.com/memorystore/docs/valkey/product-overview"
+    ]
+  },
+  {
+    "id": "db-012",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An application runs OLTP workloads on PostgreSQL but also needs frequent analytical queries over live transactional data. Today a nightly ETL job copies data to a warehouse, and the business wants fresher analytics with minimal application change and PostgreSQL compatibility. Which service best fits?",
+    "options": [
+      "Cloud SQL for PostgreSQL on a larger machine type with additional read replicas",
+      "Cloud Spanner using the PostgreSQL interface for the transactional tables",
+      "Bigtable with the HBase API, exporting aggregates for the analytical queries",
+      "AlloyDB for PostgreSQL with the columnar engine and read pool instances"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "AlloyDB is PostgreSQL-compatible, designed for hybrid transactional and analytical processing: its in-memory columnar engine speeds analytical scans on live data and read pools scale read traffic. Cloud SQL lacks the columnar engine, so larger machines only brute-force the problem. Bigtable is NoSQL and not PostgreSQL compatible. Spanner offers a PostgreSQL interface but is a different distributed engine, with higher cost and migration effort not required here.",
+    "sources": [
+      "https://docs.cloud.google.com/alloydb/docs/overview"
+    ]
+  },
+  {
+    "id": "db-013",
+    "section": "1.4",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company wants to leave its Oracle licences behind and migrate an Oracle database with moderate PL/SQL logic to Google Cloud, accepting some application refactoring, with minimal downtime. Which approach is recommended?",
+    "options": [
+      "Database Migration Service heterogeneous migration to AlloyDB or Cloud SQL for PostgreSQL using a conversion workspace",
+      "Database Migration Service one-time migration to Cloud SQL for MySQL without any schema conversion",
+      "Storage Transfer Service to copy the Oracle data files to Cloud Storage and load them into Cloud SQL",
+      "Transfer Appliance shipping of the stopped Oracle database files to a Cloud SQL instance"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Database Migration Service supports heterogeneous migrations such as Oracle to Cloud SQL for PostgreSQL or AlloyDB: a conversion workspace converts schema and objects (with interactive editing and Gemini assistance), and continuous replication keeps downtime low. A one-time migration to MySQL with no conversion would not work (different dialect) and incurs downtime. Storage Transfer Service and Transfer Appliance move files, not a running database and its schema.",
+    "sources": [
+      "https://docs.cloud.google.com/database-migration/docs/overview"
+    ]
+  },
+  {
+    "id": "db-014",
+    "section": "1.4",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A pharmaceutical firm must move an Oracle database that depends on Oracle Exadata and RAC features. It cannot re-architect the application this year and wants the database inside Google Cloud with low latency to its Google Cloud applications. Which option is most appropriate?",
+    "options": [
+      "Convert the schema and PL/SQL to Cloud SQL for PostgreSQL with a Database Migration Service conversion workspace",
+      "Oracle Database@Google Cloud, running Oracle Exadata services in Google Cloud data centers",
+      "Migrate to Bigtable and refactor the stored procedures into application code",
+      "Run Oracle Database on Compute Engine VMs with Hyperdisk Extreme volumes and Data Guard for availability"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Oracle Database@Google Cloud runs Oracle services (Exadata Database Service, Autonomous Database, etc.) on OCI hardware inside Google Cloud data centers, with low latency to Google Cloud workloads, which suits keeping Oracle features unchanged (B). Converting to PostgreSQL (A) means refactoring RAC/Exadata-dependent features, which the team cannot do this year. Bigtable (C) is NoSQL and unrelated to Oracle semantics. Oracle on Compute Engine (D) is a self-managed database on general-purpose VMs, so it does not provide Exadata services and leaves the team operating the database and its availability.",
+    "sources": [
+      "https://docs.cloud.google.com/oracle/database/docs/overview",
+      "https://docs.cloud.google.com/database-migration/docs/overview"
+    ]
+  },
+  {
+    "id": "db-015",
+    "section": "1.4",
+    "topic": "databases",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "EHR Healthcare plans to migrate a Microsoft SQL Server database to a managed service. An assessment shows the application depends on distributed transactions through MSDTC and uses FILESTREAM. What is the best recommendation?",
+    "options": [
+      "Run SQL Server on Compute Engine VMs, self-managed, until the application is refactored",
+      "Migrate to Cloud SQL for SQL Server, which supports both MSDTC and FILESTREAM",
+      "Migrate to Cloud Spanner with the PostgreSQL interface, replacing MSDTC with Spanner transactions",
+      "Migrate to Bigtable using the HBase API, storing the FILESTREAM files as large cell values"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud SQL for SQL Server documents unsupported features including MSDTC and FILESTREAM (and no sysadmin role), so the application cannot move as-is; self-managed SQL Server on Compute Engine (with Hyperdisk and HA design) preserves those features while the team plans refactoring (A). Claiming support for both features (B) is incorrect. Spanner (C) and Bigtable (D) are different data models and engines and would require a full application redesign rather than a managed migration.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/sqlserver/features"
+    ]
+  },
+  {
+    "id": "db-016",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 1,
+    "question": "Analysts at Altostrat Media need to run ad-hoc SQL over two petabytes of viewing history and build dashboards, with no infrastructure to manage. Which service is the right fit?",
+    "options": [
+      "BigQuery.",
+      "Bigtable.",
+      "Cloud Spanner.",
+      "Cloud SQL for PostgreSQL."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "BigQuery is the serverless, columnar data warehouse for petabyte-scale analytics with SQL and BI integrations, and it is already Altostrat's primary warehouse. Spanner and Cloud SQL are transactional databases and would not scale economically for large scans. Bigtable has no SQL joins and is not intended for ad-hoc analytics.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/introduction"
+    ]
+  },
+  {
+    "id": "db-017",
+    "section": "1.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A financial services firm needs Cloud SQL with a 99.99 percent availability SLA that includes maintenance windows and maintenance downtime of under one second. Which option meets this?",
+    "options": [
+      "Cloud SQL Enterprise edition with HA.",
+      "Cloud SQL Enterprise on a larger machine type.",
+      "Cloud SQL Enterprise with several read replicas.",
+      "Cloud SQL Enterprise Plus edition."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Enterprise Plus provides a 99.99 percent SLA that includes maintenance and maintenance downtime under one second (plus data cache and up to 35 days of PITR log retention). Enterprise has a 99.95 percent SLA that excludes maintenance and downtime under 60 seconds, and neither replicas nor larger machines change those commitments.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/editions-intro"
+    ]
+  },
+  {
+    "id": "db-018",
+    "section": "1.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A German company must keep a relational database's data within Germany, tolerate the loss of a whole region, and meet a 99.999 percent availability target. Which Spanner configuration fits?",
+    "options": [
+      "A regional configuration in europe-west3 on Spanner Enterprise edition, with backups copied to another region",
+      "A dual-region configuration within Germany on Spanner Enterprise Plus",
+      "The nam-eur-asia1 multi-region configuration on Spanner Enterprise Plus",
+      "A regional configuration with a read-only replica in another country"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Dual-region configurations (Enterprise Plus, 99.999 percent) keep two regions within one country; Germany is one of the single-country dual-regions (Australia, Canada, Germany, India, Japan; the docs also list a Northern Europe dual-region spanning Finland and Sweden, which would not keep data in Germany), so data stays in Germany and survives a regional loss (B). A regional configuration (A) offers 99.99 percent and is not region-failure tolerant, even with backups elsewhere. nam-eur-asia1 (C) spans continents and violates residency. Read-only replicas (D) are not a standalone DR solution and a replica in another country breaks residency.",
+    "sources": [
+      "https://docs.cloud.google.com/spanner/docs/instance-configurations",
+      "https://docs.cloud.google.com/spanner/docs/editions-overview"
+    ]
+  },
+  {
+    "id": "db-019",
+    "section": "2.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "At 14:07 a developer runs a faulty DELETE against a production Cloud SQL database. The team needs the data as it was at 14:06 without losing other work from earlier in the day. What should they do?",
+    "options": [
+      "Promote a read replica, which still contains the data as of 14:06",
+      "Trigger an HA failover to the standby instance, which takes over with earlier data",
+      "Run a point-in-time recovery to 14:06 into a new instance, then copy the lost rows back",
+      "Export the database to Cloud Storage now and import the export into a new instance"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "PITR (which requires automated backups and binary/write-ahead logging to be enabled, as HA instances already require) restores to a chosen timestamp into a new instance, typically with a recovery point of minutes, so the lost rows can be copied back (C). Replicas and the HA standby replicate the DELETE almost immediately, so they do not hold pre-delete data (A, B). Exporting now (D) would export the damaged data.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups",
+      "https://docs.cloud.google.com/sql/docs/mysql/high-availability"
+    ]
+  },
+  {
+    "id": "db-020",
+    "section": "2.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A Bigtable instance with three clusters in different regions suffers a bad deployment that corrupts rows in one table. The team notes that replication has already copied the corruption to every cluster. What should have been in place to recover cleanly?",
+    "options": [
+      "Additional nodes in each cluster to let replicated writes complete faster",
+      "Single-cluster routing on the app profile, so bad writes reach one cluster",
+      "Bigtable change streams enabled on the table with seven-day retention",
+      "Scheduled Bigtable backups, ideally copied to another region"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Replication keeps live copies of data in sync; it is not a backup, and Google's guidance recommends combining replication with automated backups stored in multiple regions. Backups are point-in-time copies that can be restored (automated backups up to 90 days). Change streams record mutations for downstream processing, including the corrupting writes, and do not restore a table to an earlier state. More nodes or a routing policy do not provide a recovery point, and routing does not stop replication between clusters.",
+    "sources": [
+      "https://docs.cloud.google.com/bigtable/docs/backups",
+      "https://docs.cloud.google.com/bigtable/docs/replication-overview",
+      "https://docs.cloud.google.com/bigtable/docs/change-streams-overview"
+    ]
+  },
+  {
+    "id": "db-021",
+    "section": "1.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A reporting workload runs heavy queries on a Cloud SQL for MySQL primary, slowing down checkout transactions. The reports can tolerate data a few seconds old. What is the most appropriate fix?",
+    "options": [
+      "Migrate the whole workload to Bigtable.",
+      "Enable HA so the standby serves report queries.",
+      "Direct the reports to a read replica.",
+      "Increase the number of automated backups."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Read replicas are asynchronous, read-only copies intended to offload query and analytics traffic from the primary. The HA standby cannot serve read queries. Migrating to Bigtable is a redesign. Backups do not affect query load.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/mysql/replication",
+      "https://docs.cloud.google.com/sql/docs/mysql/high-availability"
+    ]
+  },
+  {
+    "id": "db-022",
+    "section": "1.2",
+    "topic": "databases",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which two statements about a Cloud SQL high availability (regional) configuration are correct? Choose two.",
+    "options": [
+      "The standby instance is kept in sync by synchronous replication to a disk in another zone.",
+      "The standby instance can serve read queries to offload the primary.",
+      "HA protects the instance against the failure of an entire region.",
+      "Read replicas fail over automatically in the same way as the HA standby.",
+      "HA instances require automated backups and point-in-time recovery to be enabled."
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "Cloud SQL HA commits a transaction only after it is stored in both zones (synchronous replication), and automated backups with PITR must be enabled for HA instances. The standby cannot serve read queries, HA covers zonal not regional failure (cross-region replicas or backups are needed for that), and read replicas do not provide automatic failover.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/mysql/high-availability",
+      "https://docs.cloud.google.com/sql/docs/mysql/replication"
+    ]
+  },
+  {
+    "id": "db-023",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A team stores user activity events in Bigtable. Which two practices follow Google's row key design guidance? Choose two.",
+    "options": [
+      "Start row keys with a timestamp so new data is grouped together.",
+      "Combine a high-cardinality identifier with a timestamp, for example machine#timestamp.",
+      "Use sequential numeric user IDs as the leading part of the key.",
+      "Keep row keys short and human-readable, for example using codes instead of full names.",
+      "Hash the row keys so the data sorts randomly."
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "Google recommends keys that pair a high-cardinality identifier with a timestamp, and keeping identifiers short (key limit 4 KB) and readable. A timestamp prefix and sequential IDs create hotspots on a single node. The docs warn against hashed keys because they remove the natural sort order and make Key Visualizer harder to use.",
+    "sources": [
+      "https://docs.cloud.google.com/bigtable/docs/schema-design"
+    ]
+  },
+  {
+    "id": "db-024",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "An ad platform stores 100 TB of user profiles as key/value data and needs more than a million reads per second with single-digit millisecond latency, scaling by simply adding nodes. There are no joins and queries are by user ID. Which database should it choose?",
+    "options": [
+      "Cloud SQL for PostgreSQL with read replicas.",
+      "BigQuery with BI Engine.",
+      "Bigtable.",
+      "AlloyDB with read pools."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Bigtable is designed for massive key-based workloads with low latency and linear scaling by adding nodes, with throughput proportional to node count. Cloud SQL and AlloyDB are relational and scale reads vertically or with replicas; at 100 TB and million-plus QPS they are the wrong class. BigQuery is an analytical warehouse, not a serving store with single-digit ms lookups.",
+    "sources": [
+      "https://docs.cloud.google.com/bigtable/docs/overview"
+    ]
+  },
+  {
+    "id": "db-025",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "KnightMotives wants to ingest telemetry from millions of connected vehicles in the EU, keep the data in EU regions, and serve low-latency lookups by vehicle and time range for dealer tools. Which storage layer is the best fit for the telemetry store?",
+    "options": [
+      "Bigtable instance in an EU region.",
+      "Cloud SQL for PostgreSQL in an EU region with cross-region read replicas.",
+      "Memorystore for Redis as the system of record.",
+      "BigQuery in an EU multi-region as the serving store for the dealer tools."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Bigtable handles high-volume time series with low-latency key lookups and range scans, and a cluster placed in an EU region keeps data in the EU. Cloud SQL in the EU satisfies residency but a single primary does not scale to millions of vehicles' telemetry writes. Redis is an in-memory cache and not a durable system of record. BigQuery in an EU multi-region keeps data in the EU and suits analytics, but it is not built for low-latency per-vehicle lookups for interactive dealer tools.",
+    "sources": [
+      "https://docs.cloud.google.com/bigtable/docs/overview",
+      "https://docs.cloud.google.com/bigtable/docs/schema-design"
+    ]
+  },
+  {
+    "id": "db-026",
+    "section": "1.4",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A team migrating a 10 TB PostgreSQL database to AlloyDB has a strict cutover window of about five minutes and cannot stop writes for long. Which migration mode should it choose in Database Migration Service?",
+    "options": [
+      "One-time migration, which dumps and loads a point-in-time snapshot of the source",
+      "Export the tables to CSV files and load them into AlloyDB with the COPY command",
+      "Continuous migration, which replicates changes after the initial load until cutover",
+      "Transfer Appliance, shipping the database backup files to Google for loading"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Continuous migrations take an initial dump and load, then keep applying changes from the source until you finalise, minimising downtime. One-time migrations require the source to stop taking writes for the duration. CSV export/load needs an even longer stop. Transfer Appliance moves files, not live databases.",
+    "sources": [
+      "https://docs.cloud.google.com/database-migration/docs/overview",
+      "https://docs.cloud.google.com/alloydb/docs/overview"
+    ]
+  },
+  {
+    "id": "db-027",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A SaaS provider shards its MySQL data over 40 Cloud SQL instances. Cross-shard transactions are rare but critical, resharding is painful, and the application must now be available across multiple regions with strongly consistent reads. Which move best addresses these problems?",
+    "options": [
+      "Add more read replicas to each shard and promote them across regions as needed",
+      "Move to Cloud Spanner, which shards automatically and gives external consistency across regions",
+      "Move to Firestore and use a multi-region location for the former shard data",
+      "Put Memorystore in front of each shard to cache the reads"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Spanner is a relational, horizontally scalable database with automatic sharding and externally consistent distributed transactions, and multi-region configurations offer global availability, directly removing manual sharding and cross-shard transaction issues. Read replicas do not help writes or resharding. Firestore is a document database and would require redesign without relational semantics. A cache reduces read load but does not fix sharding or consistency.",
+    "sources": [
+      "https://docs.cloud.google.com/spanner/docs/whitepapers/life-of-reads-and-writes",
+      "https://docs.cloud.google.com/spanner/docs/instance-configurations"
+    ]
+  },
+  {
+    "id": "db-028",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A legacy Google App Engine application uses the Cloud Datastore API and would take a year to rewrite. The team wants to move it to the current Firestore backend with the least code change. What should it use?",
+    "options": [
+      "Cloud SQL for PostgreSQL, rewriting the data-access layer",
+      "Firestore in Datastore mode, which provides Datastore API compatibility",
+      "Bigtable with the HBase client, mapping each Datastore kind to a table",
+      "Spanner, mapping each Datastore entity kind to a table and rewriting the queries"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Firestore in Datastore mode provides an API layer compatible with Datastore on top of Firestore with the same availability, performance and scalability, and is meant for applications that depend on Datastore APIs. It lacks Firestore's real-time features and mobile/web client libraries, which a legacy server app does not need. Other options require a rewrite.",
+    "sources": [
+      "https://docs.cloud.google.com/firestore/native/docs/firestore-or-datastore"
+    ]
+  },
+  {
+    "id": "db-029",
+    "section": "4.1",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A regulated company runs Cloud Spanner in a regional configuration and must keep a copy of backups in a second region for business continuity and compliance. What should it do?",
+    "options": [
+      "Add read-only replicas in the same region as the Spanner instance",
+      "Copy completed Spanner backups to an instance in another region",
+      "Enable the high availability option on the Spanner instance",
+      "Export the tables to Memorystore in the second region"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Spanner supports copying a completed backup to an instance in a different region or project for compliance or business continuity (backups can be retained up to a year). Read-only replicas in the same region do not protect from a regional loss and are not a standalone DR solution. HA is built in and not an option to enable. Memorystore is a cache.",
+    "sources": [
+      "https://docs.cloud.google.com/spanner/docs/backup",
+      "https://docs.cloud.google.com/spanner/docs/instance-configurations"
+    ]
+  },
+  {
+    "id": "db-030",
+    "section": "1.3",
+    "topic": "databases",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A catalog service on Cloud SQL receives a heavy volume of repeat reads for the same product records, and the database CPU is saturated during promotions. The team wants the quickest improvement with limited code change and accepts slightly stale data. What should it add?",
+    "options": [
+      "A larger Persistent Disk to raise the instance's storage IOPS",
+      "Sharding the product table across two Cloud SQL instances by product ID",
+      "Migrating the product catalog to Bigtable and rewriting the read path",
+      "A Memorystore cache using the cache-aside pattern with a TTL"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "An in-memory cache such as Memorystore (sub-millisecond reads) in a cache-aside pattern absorbs repeated reads and reduces database load, with TTLs bounding staleness (D). A faster disk (A) does not relieve a CPU-saturated instance. Sharding across two instances (B) needs significant application and data changes and does not use the repeat-read pattern. Moving the catalog to Bigtable (C) is a redesign, which conflicts with the limited-code-change requirement.",
+    "sources": [
+      "https://docs.cloud.google.com/memorystore/docs/redis/redis-overview",
+      "https://docs.cloud.google.com/memorystore/docs/valkey/product-overview"
+    ]
+  }
+]

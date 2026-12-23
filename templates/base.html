@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+<title>{% block title %}Study{% endblock %} · {{ APP_NAME }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">Skip to content</a>
+{% set ep = request.endpoint %}
+{% block header %}
+{% set areas = [
+  ('Today', [('index', '')]),
+  ('Learn', [('kb_index', 'Study guides'), ('syllabus', 'Syllabus'), ('courses', 'Courses')]),
+  ('Practise', [('practice', 'Start a session'), ('question_bank', 'Question bank'), ('path_builder', 'Path builder')]),
+  ('Progress', [('progress', 'Overview'), ('external', 'External tests')]),
+  ('Settings', [('settings', '')])] %}
+{% set here = {'kb_page': 'kb_index', 'exam_result': 'progress'}.get(ep, ep) %}
+<header class="top">
+  <a class="brand" href="{{ url_for('index') }}">{{ APP_NAME }}</a>
+  <nav aria-label="Main">
+  {% for label, pages in areas %}{% set on = here in pages|map(attribute=0) %}
+    <a class="tab {{ 'on' if on }}" {% if on %}aria-current="{{ 'page' if ep == pages[0][0] else 'true' }}"{% endif %} href="{{ url_for(pages[0][0]) }}">{{ label }}</a>
+  {% endfor %}
+  </nav>
+</header>
+{% for label, pages in areas if pages|length > 1 and here in pages|map(attribute=0) %}
+<nav class="sub" aria-label="{{ label }}">
+  {% for target, name in pages %}<a {% if here == target %}aria-current="{{ 'page' if ep == target else 'true' }}"{% endif %} href="{{ url_for(target) }}">{{ name }}</a>{% endfor %}
+</nav>
+{% endfor %}
+{% if open_exams and ep != 'index' %}<nav class="resume" aria-label="Exam in progress"><a href="{{ url_for('take_exam', exam_id=open_exams[0].id) }}">Exam in progress: resume your {{ open_exams[0]|session_phrase }}</a></nav>{% endif %}
+{% endblock %}
+<main id="main" tabindex="-1" class="{% block width %}{% endblock %}">
+{% block body %}{% endblock %}</main>
+<div class="toast" id="toast" role="status" data-messages="{{ get_flashed_messages()|join(' ') }}"></div>
+{% block footer %}<footer class="foot small muted">Independent study tool. Not affiliated with or endorsed by Google.</footer>{% endblock %}
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <p id="confirm-text"></p>
+  <div class="row"><button type="button" id="confirm-no">Keep it</button><button type="button" class="danger" id="confirm-yes">Delete</button></div>
+</dialog>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

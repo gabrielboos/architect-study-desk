@@ -1,0 +1,455 @@
+[
+  {
+    "id": "hyb-001",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A startup is migrating a pilot workload to Google Cloud. It needs about 300 Mbps of private connectivity to its office data center within two weeks, has no presence in a colocation facility, and wants the lowest cost. Which option is best?",
+    "options": [
+      "Direct Peering",
+      "Partner Interconnect with a Layer 3 provider and a 10-Gbps attachment",
+      "HA VPN with a Cloud Router and BGP",
+      "Dedicated Interconnect with a 10-Gbps circuit"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "HA VPN sets up an IPsec tunnel over the internet quickly, at low cost, and suits modest bandwidth and migration testing. Dedicated Interconnect (D) requires equipment in a colocation facility and lead time. Partner Interconnect (B) can scale from 50 Mbps but adds provider cost and provisioning time, and a 10-Gbps attachment is oversized. Direct Peering (A) provides access to Google public services/Workspace, not to VPC internal IPs.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/how-to/choose-product"
+    ]
+  },
+  {
+    "id": "hyb-002",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A media company will ingest 40 Gbps of steady traffic from its data center into Google Cloud, and it already operates routers in a colocation facility that is a Google Interconnect location. Which connection type is most appropriate?",
+    "options": [
+      "Dedicated Interconnect with 10-Gbps or 100-Gbps circuits in that facility",
+      "Carrier Peering through a service provider that reaches Google's edge",
+      "Classic VPN with several static-route tunnels over the internet",
+      "HA VPN with multiple tunnels and BGP sessions on a Cloud Router"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Dedicated Interconnect gives direct physical connectivity with 10/100/400 Gbps circuits when you can meet Google at a colocation facility and own routing equipment. VPN tunnels (C, D) are limited to roughly 1-3 Gbps each (250k packets/s) and traverse the internet; Classic VPN also lacks BGP. Carrier Peering (B) is for Google public services/Workspace through a provider, has no SLA, and does not reach VPC internal IPs.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/how-to/choose-product",
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview"
+    ]
+  },
+  {
+    "id": "hyb-003",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A manufacturer in a remote region cannot reach any Google colocation facility and needs 2 Gbps of reliable private connectivity to its VPC. It does not want to manage equipment at a Google location. Which should it choose?",
+    "options": [
+      "Dedicated Interconnect",
+      "Partner Interconnect",
+      "Cross-Cloud Interconnect",
+      "Direct Peering"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Partner Interconnect connects through a supported service provider with VLAN attachments from 50 Mbps to 50 Gbps, ideal when you cannot reach a Dedicated Interconnect facility. Dedicated (A) requires meeting Google at a colocation facility. Cross-Cloud Interconnect (C) links to another cloud provider, not on-premises. Direct Peering (D) does not provide private access to VPC resources.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/how-to/choose-product",
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/partner-overview"
+    ]
+  },
+  {
+    "id": "hyb-004",
+    "section": "1.3",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company's analytics platform runs on AWS and must exchange 20 Gbps of private traffic with workloads in a Google Cloud VPC. Which Google Cloud offering provides a dedicated physical link between the two clouds with Google-managed provisioning?",
+    "options": [
+      "VPC Network Peering",
+      "HA VPN over the internet",
+      "Cross-Cloud Interconnect",
+      "Partner Interconnect with an on-premises router"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cross-Cloud Interconnect is a direct physical connection between Google's network and other clouds such as AWS, Azure, OCI and Alibaba Cloud, with port capacities such as 10, 100 and 400 Gbps (AWS/OCI). HA VPN (B) is internet-based and limited per tunnel. Partner Interconnect (D) attaches on-premises networks via a provider and is not the dedicated cloud-to-cloud service. VPC Network Peering (A) connects Google VPCs only.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/cci-overview"
+    ]
+  },
+  {
+    "id": "hyb-005",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A company must deploy HA VPN to an on-premises device that has two external interfaces and wants the 99.99% availability SLA. Which TWO configuration elements are required? Choose two.",
+    "options": [
+      "A tunnel on each of the two HA VPN gateway interfaces, with BGP sessions on a Cloud Router",
+      "Two Classic VPN gateways in different regions, each with one static-route tunnel to the on-premises device",
+      "A tunnel on each of the two HA VPN gateway interfaces, using static routes in place of BGP sessions",
+      "Two tunnels on interface 0 of the HA VPN gateway, each with its own BGP session on a Cloud Router",
+      "An on-premises peer gateway with a static external IP address that supports dynamic BGP routing"
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "For the 99.99% SLA, configure at least one tunnel on each HA VPN interface (paired to the peer's interfaces), use dynamic routing with Cloud Router, and have a peer with static external IP(s) that supports BGP. Two tunnels on the same interface (D) add no interface redundancy, so the SLA topology is not met. HA VPN supports only dynamic routing; static routes (C) are not an option. Classic VPN (B) is a different product, offers no BGP now and is not part of the HA VPN SLA.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies",
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview"
+    ]
+  },
+  {
+    "id": "hyb-006",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team built an HA VPN gateway to on-premises but created only one tunnel, from interface 0, to save peer-device capacity. Which statement about availability is correct?",
+    "options": [
+      "It qualifies for the 99.99% SLA, as the HA VPN gateway itself has two interfaces even with a tunnel on just one",
+      "It qualifies for the 99.99% SLA as long as BFD is enabled on the BGP session of that single tunnel",
+      "It does not meet the 99.99% SLA topology; at least one tunnel must be configured on each HA VPN interface",
+      "It qualifies for the 99.99% SLA once the on-premises peer device is configured with two interfaces and two IP addresses"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google states that to receive the 99.99% SLA you must configure at least one tunnel on each HA VPN gateway interface; the topologies page shows interface 0 connected alone as an example that does not provide the 99.99% SLA because the unused interface gives no redundancy. Having two interfaces on the gateway (A) does not matter if only one is used. BFD (B) speeds up failure detection but does not add redundancy. A second interface on the peer (D) does not help when the Google side still has only one tunnel.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies"
+    ]
+  },
+  {
+    "id": "hyb-007",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An older on-premises firewall supports only static, policy-based IPsec VPN and cannot run BGP. The company needs a stopgap link to Google Cloud. Which statement is correct?",
+    "options": [
+      "HA VPN can be configured with static routes and policy-based selectors, so it works with the legacy firewall",
+      "Classic VPN with dynamic routing (BGP) is the recommended option for creating new tunnels",
+      "Classic VPN with static routing remains supported, while creating new BGP tunnels is no longer allowed",
+      "Cloud Interconnect can be layered over any existing Cloud VPN tunnel, with no BGP session needed"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "HA VPN supports dynamic (BGP) routing only, so it cannot work with a device that cannot run BGP (A). Classic VPN with static routing remains supported, while dynamic routing (BGP) on Classic VPN is deprecated: since 1 August 2025 new BGP tunnels can no longer be created and existing ones keep working without an SLA (B is therefore wrong), and workloads that need BGP must move to HA VPN. Interconnect (D) is a physical/partner service and does not depend on a VPN tunnel.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/deprecations/classic-vpn-deprecation",
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview"
+    ]
+  },
+  {
+    "id": "hyb-008",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A payment processor needs Dedicated Interconnect for mission-critical workloads and must qualify for the 99.99% availability SLA. Which design meets Google's requirements?",
+    "options": [
+      "One 100-Gbps connection with four VLAN attachments split across two regions, two Cloud Routers and global dynamic routing",
+      "Four connections, two in each of two metros in different edge availability domains, with Cloud Routers in two regions and global dynamic routing",
+      "Two connections in one metro, in different edge availability domains, with VLAN attachments in two regions and global dynamic routing",
+      "Four connections in one metro, all in the same edge availability domain, with one Cloud Router and regional dynamic routing"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The 99.99% multi-region topology requires at least four connections (two per metro across two metros, in different edge availability domains), at least four VLAN attachments split across two regions, at least two Cloud Routers (one per region), and global dynamic routing. Two connections in one metro (C) meet at most the 99.9% topology however many regions the attachments span. A single connection (A) has no SLA regardless of the number of VLAN attachments. Four connections in one metro in the same edge availability domain (D) can all go down in one maintenance event, so they do not qualify; the single-region 99.99% variant needs different edge availability domains.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/tutorials/dedicated-creating-9999-availability",
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview"
+    ]
+  },
+  {
+    "id": "hyb-009",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A non-critical batch workload uses Dedicated Interconnect and the business accepts 99.9% availability while minimizing cost. What is the minimum topology that qualifies?",
+    "options": [
+      "Two connections in different metros, both in the same edge availability domain",
+      "One connection with two VLAN attachments in different regions, plus a second Cloud Router",
+      "Two connections in the same metro, placed in different edge availability domains",
+      "Four connections across two metros, with VLAN attachments in two regions"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The non-critical production (99.9%) Dedicated topology requires at least two connections in the same metro, placed in different edge availability domains. One connection (B) yields no SLA, however many VLAN attachments it carries. Four connections in two metros (D) is the 99.99% topology and costs more than needed. Two connections in different metros in the same edge availability domain (A) does not match the documented 99.9% topology.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview"
+    ]
+  },
+  {
+    "id": "hyb-010",
+    "section": "3.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A financial company's compliance policy requires IPsec encryption of all traffic between its data center and Google Cloud, but it also needs the high bandwidth and low latency of Cloud Interconnect. Which design satisfies both?",
+    "options": [
+      "Enable MACsec on the Interconnect circuits, which encrypts the traffic between the data center and the VPC",
+      "Use Direct Peering with TLS enforced on each application connection between the data center and Google",
+      "Run Classic VPN tunnels over the VLAN attachments, using the Interconnect Cloud Router for BGP",
+      "Deploy HA VPN over Cloud Interconnect, enabling IPsec on the VLAN attachments with a separate Cloud Router for the VPN tier"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "HA VPN over Cloud Interconnect runs IPsec (layer 3) on top of VLAN attachments; IPsec must be selected at VLAN attachment creation, and the VPN tier needs its own Cloud Router. MACsec (A) is Layer 2 between your router and Google's edge and does not provide encryption in transit within Google, so it does not meet an IPsec requirement. Direct Peering (B) is not Interconnect, so it lacks the required bandwidth/latency profile and does not reach VPC internal IPs. Classic VPN (C) cannot be deployed over Cloud Interconnect.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/ha-vpn-interconnect",
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/macsec-overview"
+    ]
+  },
+  {
+    "id": "hyb-011",
+    "section": "3.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which TWO statements about MACsec for Cloud Interconnect are correct? Choose two.",
+    "options": [
+      "It encrypts traffic from the on-premises router across Google's internal network to the destination VM.",
+      "It is billed per GB of encrypted traffic, at the same rate as standard egress.",
+      "All 100-Gbps and 400-Gbps connections support it; 10-Gbps support depends on the facility.",
+      "It replaces BGP on VLAN attachments by distributing routes inside the encrypted Layer 2 session.",
+      "It encrypts at Layer 2 between the on-premises router and Google's peering edge router."
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "MACsec secures the Layer 2 link between your router and Google's edge, and is available on all 100G/400G connections (10G varies by location). It does not provide encryption in transit within Google (A), has no additional cost (B), and is unrelated to BGP requirements (D).",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/macsec-overview"
+    ]
+  },
+  {
+    "id": "hyb-012",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company has a small network team with no BGP expertise, and wants to use Partner Interconnect. They prefer that the service provider handle BGP sessions with Cloud Router. Which option should they choose?",
+    "options": [
+      "Classic VPN",
+      "A Layer 2 service provider",
+      "A Layer 3 service provider",
+      "Dedicated Interconnect"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "With Layer 3 Partner Interconnect, the provider establishes BGP with your Cloud Router, so you do not configure BGP locally (and can pre-activate attachments). With Layer 2 (B), you configure BGP on your router for each attachment. Dedicated Interconnect (D) requires you to run BGP and own the colocation presence. Classic VPN (A) no longer supports BGP and is not Interconnect.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/partner-overview"
+    ]
+  },
+  {
+    "id": "hyb-013",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An organization has Dedicated Interconnect VLAN attachments in us-east4 and us-west2 for multi-region resilience, with a Cloud Router in each region. VMs in us-west2 cannot use the us-east4 attachments when the local ones fail. Which VPC setting should be changed?",
+    "options": [
+      "Convert the VPC network to auto mode, giving each region a subnet",
+      "Add a second Cloud Router in us-west2 with a higher BGP route priority",
+      "Enable Private Google Access on the us-west2 subnets",
+      "Change the VPC network dynamic routing mode from regional to global"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Global dynamic routing lets Cloud Routers advertise all subnets and learn routes across regions so that traffic can fail over to attachments in another region; it is also required in the multi-region 99.99% Interconnect topology. Adding Cloud Routers in the same region (B) does not add cross-region reachability. PGA (C) concerns Google API access, and auto mode (A) is unrelated to dynamic routing.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/tutorials/dedicated-creating-9999-availability",
+      "https://docs.cloud.google.com/network-connectivity/docs/router/concepts/overview"
+    ]
+  },
+  {
+    "id": "hyb-014",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "Over an HA VPN, an outbound DNS forwarding zone for corp.example.com in Cloud DNS targets on-premises name servers, but queries time out. Inbound packets from Google reach the on-premises firewall but responses are dropped, and the on-premises network has no route back. Which action fixes the issue?",
+    "options": [
+      "Increase the Cloud DNS forwarding-zone TTL and allow the Cloud Router BGP peer IP addresses on the on-premises firewall",
+      "Replace the forwarding zone with a public zone and delegate corp.example.com to the on-premises name servers",
+      "Allow 35.199.192.0/19 on the on-premises firewalls and add a Cloud Router custom advertised route for that range",
+      "Enable Private Google Access on the VPC subnet and add a Cloud NAT gateway for the Cloud DNS queries"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud DNS sends forwarded queries from 35.199.192.0/19 on UDP/TCP 53; on-premises must allow that range and have a route back to it (custom advertisement on Cloud Router). Neither the TTL nor the BGP peer IPs (A) address the firewall rule or the missing return route. A public zone (B) cannot resolve private on-premises records. Private Google Access and Cloud NAT (D) concern VM access to Google APIs and the internet, not DNS forwarding to on-premises.",
+    "sources": [
+      "https://docs.cloud.google.com/dns/docs/best-practices"
+    ]
+  },
+  {
+    "id": "hyb-015",
+    "section": "3.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "On-premises hosts use restricted.googleapis.com (199.36.153.4/30) over Cloud Interconnect but cannot reach it, even though DNS resolves correctly. What is missing?",
+    "options": [
+      "A Cloud NAT gateway on the VPC network that lets the on-premises hosts reach the VIP range",
+      "A Cloud Router custom advertised route for 199.36.153.4/30, plus a VPC static route for it with the default internet gateway as next hop",
+      "Private Google Access enabled on the on-premises subnet, plus a Cloud DNS inbound server policy for googleapis.com",
+      "An external IP address on the Interconnect VLAN attachment and a firewall rule allowing egress to 199.36.153.4/30"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Google does not publish routes for the VIPs, so you must advertise the VIP range from Cloud Router and configure a custom static route in the VPC with the default internet gateway as next hop. Private Google Access (C) is a subnet setting for Google Cloud VMs, not on-premises hosts, and DNS already resolves correctly. VLAN attachments (D) do not take external IPs for this purpose. Cloud NAT (A) translates traffic initiated by VMs in the VPC toward the internet and does not create the route that on-premises hosts need to reach the VIP range.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc/docs/private-google-access-hybrid"
+    ]
+  },
+  {
+    "id": "hyb-016",
+    "section": "1.3",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A global retailer with 25 branch offices and two data centers wants to connect all sites to each other over Google's backbone, with Google Cloud acting as the WAN, using existing HA VPN tunnels and Interconnect attachments at each site. Which service should the architect use?",
+    "options": [
+      "Network Connectivity Center hub with hybrid spokes and site-to-site data transfer",
+      "Private Service Connect endpoints in a shared consumer VPC network for each site",
+      "A Shared VPC host project with each site's tunnels attached to separate service projects",
+      "VPC Network Peering between a branch VPC network and each data center VPC network"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "NCC hybrid spokes (HA VPN, VLAN attachments, router appliances) with site-to-site data transfer let sites exchange traffic through Google's network as an enterprise WAN. VPC Network Peering (D) connects VPC networks, not on-premises sites, and is non-transitive. Shared VPC (C) shares one VPC network across projects and does not route between sites. PSC (B) provides service-oriented access, not site-to-site routing.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview"
+    ]
+  },
+  {
+    "id": "hyb-017",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A firm wants VMs in its VPC network reachable by internal IP from on-premises with about 20 Gbps of capacity. Network engineers suggest Direct Peering because the company already peers with Google. What is the best recommendation?",
+    "options": [
+      "Use Dedicated Interconnect, because Direct Peering cannot reach VPC internal IPs and has no SLA",
+      "Keep Direct Peering and add Cloud Router custom advertisements to let on-premises learn the VPC subnet routes",
+      "Move to Carrier Peering through a service provider, which exposes VPC internal IPs over the provider's network",
+      "Use Cross-Cloud Interconnect between the data center and the VPC network, which provides private IP connectivity"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Direct Peering reaches Google's edge for public Google services and Workspace but does not provide direct access to VPC resources that have only internal IP addresses, and has no SLA; Google recommends Interconnect unless you specifically need Workspace. Direct Peering does not use any Google Cloud resources (its configuration is opaque to projects), so Cloud Router cannot learn routes for it (B). Carrier Peering (C) also has no SLA and produces no custom routes in a VPC network. Cross-Cloud Interconnect (D) connects to another cloud service provider, not to an on-premises data center.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/how-to/choose-product"
+    ]
+  },
+  {
+    "id": "hyb-018",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company has a Dedicated Interconnect connection made of eight 10-Gbps circuits (80 Gbps) and needs 150 Gbps in the same metro. What must be done?",
+    "options": [
+      "Change the link type of the existing connection to 100 Gbps",
+      "Add more 10-Gbps circuits to the existing connection until it reaches 150 Gbps",
+      "Enable jumbo frames at 8896 MTU to raise capacity",
+      "Create a new connection with 100-Gbps circuits (up to eight)"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "A Dedicated connection supports 1-8 circuits of one type (10G max 80 Gbps); the link type cannot be changed after creation, so more capacity requires a new connection, for example 100-Gbps circuits (up to 800 Gbps). Adding circuits beyond eight (B) or changing the link type (A) is not possible. MTU (C) affects packet size, not capacity.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview"
+    ]
+  },
+  {
+    "id": "hyb-019",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company's VPC subnet 10.10.0.0/16 overlaps with a range used in its on-premises network, and renumbering is not possible within the next year. VMs must reach on-premises services in the non-overlapping range 172.20.0.0/24 over Cloud VPN, and return traffic must reach the right VMs. What approach is documented for this scenario?",
+    "options": [
+      "Use Classic VPN with policy-based traffic selectors to keep the overlapping ranges apart",
+      "Use Hybrid NAT (Private NAT) to translate the VMs' source addresses to a non-overlapping range",
+      "Add a transit VPC network with VPC Network Peering, which handles overlapping ranges automatically",
+      "Enable global dynamic routing and let Cloud Router prefer the more specific on-premises routes"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "When a VPC network has IPv4 subnets that overlap with the destination network, Private NAT (Hybrid NAT, for networks connected through Cloud VPN or Cloud Interconnect) rewrites source addresses to unique values so the VMs can reach the destination subnets that do not overlap; the on-premises network must advertise its routes dynamically (BGP) so the VPC can learn them. VPC Network Peering (C) cannot be used with overlapping ranges and is not a path to on-premises. Classic VPN policy-based selectors (A) do not resolve overlapping addressing. Global dynamic routing (D) changes only which regions learn routes and cannot disambiguate identical prefixes.",
+    "sources": [
+      "https://docs.cloud.google.com/nat/docs/overview",
+      "https://docs.cloud.google.com/nat/docs/about-hybrid-nat"
+    ]
+  },
+  {
+    "id": "hyb-020",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "EHR Healthcare needs a secure, high-performance connection between on-premises systems (legacy insurer interfaces) and Google Cloud. It requires at least 99.9% availability for customer-facing systems, and policy requires IPsec encryption of data in transit. The data center is in a Google Interconnect colocation facility. Which design is best?",
+    "options": [
+      "Carrier Peering through two providers, with application-level TLS on the insurer interfaces",
+      "A single HA VPN tunnel over the internet, terminated on one interface of the on-premises VPN device",
+      "One Dedicated Interconnect connection with MACsec enabled on a 100-Gbps circuit at the colocation facility",
+      "Two Dedicated Interconnect connections in different edge availability domains, with HA VPN over Cloud Interconnect"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Two Dedicated connections in different edge availability domains of one metro meet the 99.9% topology, and HA VPN over Cloud Interconnect adds IPsec encryption at Layer 3. A single HA VPN tunnel (B) provides no SLA and lower throughput. One connection (C) has no SLA, and MACsec is Layer 2 only. Carrier Peering (A) does not reach VPC internal IPs and has no SLA.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview",
+      "https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/ha-vpn-interconnect"
+    ]
+  }
+]

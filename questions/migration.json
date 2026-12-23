@@ -1,0 +1,456 @@
+[
+  {
+    "id": "mig-001",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A company following Google's migration path has completed an inventory of applications and calculated TCO. It is now building the cloud foundation: identity management, organization and project structure, and networking, and prioritizing applications into migration waves. Which phase is this?",
+    "options": [
+      "Assess",
+      "Plan",
+      "Deploy",
+      "Optimize"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Google's phases are Assess (inventory, dependencies, TCO, benchmarks), Plan (build the foundation: identity, resource hierarchy, networking; sort and prioritize apps), Deploy (implement and run the migration) and Optimize (use cloud-native capabilities to improve performance, scalability, DR and cost). The described work is Plan. Assess (A) was already completed, Deploy (C) is moving workloads and data, and Optimize (D) happens after workloads run in Google Cloud.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+    ]
+  },
+  {
+    "id": "mig-002",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 1,
+    "question": "EHR Healthcare's lease on one colocation data center is about to expire. Many customer-facing apps are already containerized, and the business wants to vacate the facility as quickly as possible for VM-based workloads with minimal changes. Which migration approach fits best?",
+    "options": [
+      "Rebuild the applications as cloud-native services",
+      "Rehost (lift and shift)",
+      "Re-architect monolithic apps into microservices",
+      "Repurchase the applications as SaaS products"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Rehost moves workloads with minimal changes and is the fastest option, which matches a hard deadline. Rebuild (A), re-architect (C) and repurchase (D) all take longer and require testing, new skills or new products, which doesn't fit an expiring lease; modernization can follow in the Optimize phase.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+    ]
+  },
+  {
+    "id": "mig-003",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company wants to move several Linux-based Tomcat applications from VMs to containers on GKE. The original developers have left and source code is unavailable. The team wants to modernize without rewriting or re-architecting. Which tool should they use?",
+    "options": [
+      "Migrate to Virtual Machines",
+      "Bare Metal Solution",
+      "Google Cloud VMware Engine",
+      "Migrate to Containers"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Migrate to Containers converts VM-based apps (e.g., Tomcat, WebSphere, JBoss) into containers for GKE, Autopilot, Cloud Run or fleet clusters without source code access or rewriting. Migrate to Virtual Machines (A) produces Compute Engine VMs, not containers. VMware Engine (C) runs VMware as-is. Bare Metal Solution (B) is for specialized workloads on dedicated servers.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started",
+      "https://docs.cloud.google.com/migrate/containers/docs/getting-started"
+    ]
+  },
+  {
+    "id": "mig-004",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A manufacturer runs an on-premises ERP that is costly to customize and maintain. The business decides to retire it and adopt a vendor-hosted cloud product instead, accepting less control. In Google's migration types, which approach is this?",
+    "options": [
+      "Repurchase (replace it with a vendor-hosted SaaS product)",
+      "Rehost (move the ERP as-is onto virtual machines)",
+      "Replatform (move it with optimizations such as a managed database)",
+      "Refactor (modify the code to use cloud-native capabilities)"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Repurchase replaces a purchased on-premises workload with a cloud-hosted SaaS product; it can be simpler but may cost more and give less control (A). Replatform (C) moves and optimizes (e.g., to containers). Refactor (D) modifies the existing workload for cloud capabilities. Rehost (B) moves it as-is. This maps to the 'buy' disposition.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+    ]
+  },
+  {
+    "id": "mig-005",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company with about 2,000 servers has incomplete documentation of which servers talk to each other and wants a TCO comparison and a recommended Google Cloud target for each server before committing to a plan. Which Google Cloud service should they use first?",
+    "options": [
+      "Migration Center",
+      "Storage Transfer Service",
+      "Migrate to Virtual Machines",
+      "Cloud Deploy"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Migration Center provides discovery (server and database inventory), assessment with TCO reports, application and network dependency mapping, and data-driven recommendations on which Google Cloud products fit each asset with costs. Migrate to Virtual Machines (C) performs the replication and cut-over after planning. Cloud Deploy (D) is a CD service. Storage Transfer Service (B) moves object/file data.",
+    "sources": [
+      "https://docs.cloud.google.com/migration-center/docs/migration-center-overview"
+    ]
+  },
+  {
+    "id": "mig-006",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A Migration Center TCO assessment for 300 VMs shows high cost because the on-premises VMs are heavily over-provisioned. Historical performance data is available. The CFO wants a lower estimate but the operations lead wants a balanced, low-risk sizing. Which sizing strategy should the architect select?",
+    "options": [
+      "Estimate using default utilization values, ignoring collected data",
+      "Performance-based with the Moderate profile",
+      "Performance-based with the Aggressive profile",
+      "As-is (no rightsizing)"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Performance-based sizing uses collected utilization data; the Moderate profile (default) balances cost and performance using the 95th-percentile baseline with 70% CPU and 85% memory targets and 1.25x storage. As-is (D) preserves over-provisioning. Aggressive (C) (90% CPU, 100% memory, 1.10x storage) lowers cost but risks performance under unexpected load. Ignoring the collected data (A) discards the available evidence.",
+    "sources": [
+      "https://docs.cloud.google.com/migration-center/docs/server-preferences"
+    ]
+  },
+  {
+    "id": "mig-007",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team is using Migrate to Virtual Machines to move a production VMware VM. Initial replication is complete and delta replication continues. What should they do before the cut-over?",
+    "options": [
+      "Finalize the migration now to release replication storage and clean up resources",
+      "Create a test-clone from the latest replicated data in a sandbox and validate the application",
+      "Cut over immediately and validate the application once the VM is running in Compute Engine",
+      "Pause replication permanently and shut down the source VM so the replica is quiescent"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The lifecycle is replication, test-clone, cut-over, finalize. A test-clone creates a Compute Engine instance from the latest replicated data (a static snapshot) while the source keeps running, so it should be tested in an isolated sandbox before cut-over. Finalizing (A) deletes replication data and is done after a successful cut-over. Cutting over without a test-clone (C) means the first validation happens in production, with the source already shut down. Stopping replication (D) would stale the data.",
+    "sources": [
+      "https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/concepts/lifecycle"
+    ]
+  },
+  {
+    "id": "mig-008",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "After cut-over with Migrate to Virtual Machines, a business-critical VM shows application errors. The team must roll back. What is true about rollback?",
+    "options": [
+      "Rollback is manual: delete the new instance, restart the source VM and redirect traffic; new data is not copied back",
+      "Rollback requires re-running initial replication before the source VM can be restarted and used again",
+      "Rollback is not supported after cut-over, so the team must fix the application forward on Compute Engine",
+      "Rollback is automatic: bidirectional replication copies newly written data back to the source VM"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Per the documentation, rollback is manual: you delete the new instance, restart the source VM and redirect traffic, and data written on the new instance isn't copied back. This is why thorough test-clone testing and a maintenance window are recommended. It is not automatic or bidirectional (D), not impossible (C), and doesn't need re-replication (B).",
+    "sources": [
+      "https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/concepts/lifecycle"
+    ]
+  },
+  {
+    "id": "mig-009",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company must exit its data center within 3 months. It runs 800 VMs on VMware vSphere, its operations team is highly skilled in VMware tooling, and re-platforming applications in this window is too risky. They want to keep existing IP addressing and operational processes. Which Google Cloud option fits best?",
+    "options": [
+      "Google Cloud VMware Engine",
+      "Re-architect to microservices on Cloud Run",
+      "Compute Engine with manual OS reinstallation",
+      "Migrate to Containers"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Google Cloud VMware Engine is a fully managed VMware platform (vSphere, vCenter, vSAN, NSX, HCX) on dedicated infrastructure in Google Cloud, letting teams keep VMware tools and processes and migrate with HCX without converting VMs. Migrate to Containers (D) and re-architecture (B) require significant change and testing. Manual reinstallation (C) is slow and risky.",
+    "sources": [
+      "https://docs.cloud.google.com/vmware-engine/docs/overview"
+    ]
+  },
+  {
+    "id": "mig-010",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company wants to run a production VMware Engine private cloud covered by the Google Cloud SLA. Which configuration requirement applies?",
+    "options": [
+      "Any number of nodes, as long as HCX is installed and the private cloud is in a supported region",
+      "A single-node private cloud, which is covered by the SLA as long as it uses the default vSAN policy",
+      "At least ten nodes spread across two clusters in different zones",
+      "At least three nodes, with vSAN data replication completed"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "SLA coverage requires a private cloud with at least three nodes and completed vSAN data replication (D); a cluster needs at least three nodes. Single-node private clouds are for pilots and proofs of concept and are not SLA-eligible (B), and installing HCX (A) is unrelated to SLA eligibility. There is no ten-node or two-cluster requirement (C).",
+    "sources": [
+      "https://docs.cloud.google.com/vmware-engine/docs/concepts-private-cloud"
+    ]
+  },
+  {
+    "id": "mig-011",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A procurement lead reads an older blog stating that Google Cloud VMware Engine nodes include VMware licenses. The company plans to buy new VMware Engine capacity in 2026. What is the accurate guidance based on current Google Cloud announcements?",
+    "options": [
+      "License-included nodes remain available for new purchases in 2026, so no action is needed",
+      "VMware licenses are now bundled at no extra cost with new Compute Engine and VMware Engine capacity",
+      "License-included sales ended after October 15, 2025; from November 1, 2025 nodes must use VCF Portable licenses (BYOL)",
+      "Licenses are managed through Migration Center automatically, at no extra cost to the customer"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's service announcements state license-included nodes could be renewed or expanded until October 15, 2025, after which new capacity is BYOL, and that nodes must use VCF Portable licenses starting November 1, 2025 (C). The older marketing claim (A) is superseded. VMware licenses are not bundled free with Compute Engine or VMware Engine capacity (B), and Migration Center (D) only models licensing options in assessments (its VMware Engine preferences offer fully licensed or Portable License).",
+    "sources": [
+      "https://docs.cloud.google.com/vmware-engine/docs/service-announcements",
+      "https://docs.cloud.google.com/migration-center/docs/server-preferences",
+      "https://cloud.google.com/blog/products/compute/broadcom-vcf-licensing-changes-for-vmware-engine"
+    ]
+  },
+  {
+    "id": "mig-012",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company has Oracle databases that require specialized hardware and cannot run on virtualized VMs, with low-latency connectivity to applications in Google Cloud. They want the databases managed as Oracle services (Exadata) located in Google Cloud data centers, without operating the hardware. Which offering fits best?",
+    "options": [
+      "Compute Engine sole-tenant nodes with a self-installed Oracle",
+      "Oracle Database@Google Cloud",
+      "Cloud Run jobs",
+      "Migrate to Containers"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Oracle Database@Google Cloud runs OCI database services such as Exadata Database Service and Autonomous AI Database on OCI hardware inside Google Cloud data centers, with low latency to Google Cloud workloads. Migrate to Containers (D) targets stateless app VMs, not Exadata. Cloud Run jobs (C) are a compute service. Self-installing Oracle on sole-tenant nodes (A) can work for rehosting but doesn't give Exadata, and the customer would operate everything. Bare Metal Solution is the older option and is moving to allowlist-only per Google's API docs.",
+    "sources": [
+      "https://docs.cloud.google.com/oracle/database/docs/overview",
+      "https://docs.cloud.google.com/bare-metal/docs/bms-overview"
+    ]
+  },
+  {
+    "id": "mig-013",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company is migrating Windows Server workloads it licenses per physical core with an existing agreement (licenses acquired before October 2019, Windows Server 2016). To use those licenses on Google Cloud, which environment is required?",
+    "options": [
+      "Cloud Run",
+      "Any multi-tenant Compute Engine VM",
+      "Sole-tenant nodes",
+      "Confidential VMs"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Per-core BYOL of Windows Server is available only on sole-tenant nodes, because Microsoft doesn't allow these licensing rights in a multi-tenant environment; core licenses equal the physical cores (minimum 8 per processor and 16 per server). Multi-tenant VMs (B) would require license-included images. Confidential VMs (D) and Cloud Run (A) are not licensing mechanisms.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/windows/ms-licensing-faq",
+      "https://docs.cloud.google.com/compute/docs/nodes/bringing-your-own-licenses"
+    ]
+  },
+  {
+    "id": "mig-014",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company wants to bring its own Windows Server 2022 licenses to Google Cloud under Microsoft's Outsourcing Software Management Rights to reduce cost, running them on sole-tenant nodes. What is the issue?",
+    "options": [
+      "Windows Server BYOL is supported on multi-tenant hosts, while sole-tenant nodes require license-included images",
+      "They also need Software Assurance and License Mobility, which covers Windows Server 2022 on sole-tenant nodes",
+      "Windows Server 2022 is not eligible; they should use Google's license-included Windows images instead",
+      "There is no issue; sole-tenant nodes support BYOL for any Windows Server version released to date"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Google's licensing FAQ states Outsourcing Software Management Rights apply to products released before October 1, 2019 and licenses acquired or effective before that date, and that Windows Server 2022 is not eligible (C). License-included images, charged per vCPU, are the compliant option. Sole-tenant nodes do not make every version eligible (D). The sole-tenant requirement applies to per-core Windows Server BYOL, not the reverse (A). License Mobility is the mechanism Google describes for Microsoft applications such as SQL Server, not for Windows Server operating-system licenses (B).",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/windows/ms-licensing-faq"
+    ]
+  },
+  {
+    "id": "mig-015",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company has SQL Server licenses with active Software Assurance and wants to run SQL Server on Compute Engine on standard multi-tenant hosts, using a Google-provided (license-included) Windows Server image. Which statement is correct?",
+    "options": [
+      "SQL Server BYOL requires sole-tenant nodes whenever Windows is involved, regardless of which Windows image is used",
+      "License Mobility through Software Assurance allows this, with verification; the Google-provided Windows image does not require sole-tenancy",
+      "SQL Server BYOL is not allowed on Google Cloud; license-included SQL Server images must be used",
+      "License Mobility applies when Windows Server itself is also bring-your-own on sole-tenant nodes"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "SQL Server is usually covered by License Mobility through Software Assurance, which lets you run it on multi-tenant instances if the underlying OS doesn't require sole-tenancy; Google-provided on-demand Windows qualifies, and verification is required (B). SQL Server is not limited to sole-tenant nodes (A); BYOL SQL Server is allowed (C); and BYOL Windows is the case that would require sole-tenancy, not the case that enables mobility (D).",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instances/windows/ms-licensing-faq"
+    ]
+  },
+  {
+    "id": "mig-016",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A virtual desktop (VDI) deployment uses per-user software licenses on sole-tenant nodes. Which host maintenance policy is appropriate?",
+    "options": [
+      "Node affinity labels that pin each VM to one node, in place of a maintenance policy",
+      "Default (VMs live migrate to any node in the group)",
+      "Restart in place, with VMs set to terminate and restart after maintenance",
+      "Migrate within node group, to minimize the number of physical servers"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "For per-user or per-device licenses such as VDI, Google recommends the default maintenance policy where VMs live migrate to any node (B). Restart in place and migrate-within-node-group are for per-physical-core/per-processor licenses where minimizing the number of physical servers matters (C, D). Affinity labels only control VM placement and do not replace the maintenance policy that is set when the node group is created (A).",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/nodes/bringing-your-own-licenses",
+      "https://docs.cloud.google.com/compute/docs/nodes/sole-tenant-nodes"
+    ]
+  },
+  {
+    "id": "mig-017",
+    "section": "1.1",
+    "topic": "migration",
+    "case_study": "knightmotives_automotive",
+    "type": "single",
+    "difficulty": 2,
+    "question": "KnightMotives wants to gradually modernize or replace legacy systems. An assessment shows a supply-chain mainframe app is tightly coupled, has no vendor SaaS equivalent, supports a core differentiator, and the business wants cloud-native agility and new features. Which disposition and migration type is most appropriate?",
+    "options": [
+      "Build a replacement: rebuild or re-architect it as a cloud-native application, delivered in phases",
+      "Repurchase a SaaS product that covers most of the functionality and retrain the supply-chain team",
+      "Deprecate it and absorb its functions into the surrounding systems over time",
+      "Rehost it unchanged onto Compute Engine VMs and defer modernization to a later phase"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Because no suitable product exists, the app is a differentiator and the business wants agility, a build disposition (rebuild/re-architect, phased to manage risk and testing) fits; these approaches take longer and need new skills (A). Deprecating it (C) would drop a core differentiator, since no other system covers its functions. Rehosting unchanged (D) ignores the modernization goal (though it can be an interim step). Repurchasing SaaS (B) contradicts the finding that no equivalent fits. Note: the build/buy/modify/deprecate taxonomy comes from the exam guide; the mapping to the Rs is a study aid.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started",
+      "https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/concepts/overview"
+    ]
+  },
+  {
+    "id": "mig-018",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which statements about Migrate to Virtual Machines replication and cut-over are correct? Choose two.",
+    "options": [
+      "Downtime occurs during the cut-over phase, not during replication",
+      "After cut-over, replication continues indefinitely so the source and target stay in sync",
+      "Downtime occurs throughout the entire replication period",
+      "The source VM keeps running during initial and delta replication",
+      "Test-clones update automatically as new data replicates"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Replication copies disk data while the source keeps running (initial full copy, then incremental every 2 hours by default); downtime is limited to the short cut-over (source shutdown, final replication, instance creation). Downtime during all replication (C) is wrong. Replication stops at cut-over (B). A test-clone is a static snapshot of the replicated data and does not update afterward (E).",
+    "sources": [
+      "https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/concepts/lifecycle",
+      "https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/migrate/migrating-vms"
+    ]
+  },
+  {
+    "id": "mig-019",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Which capabilities does Google Cloud Migration Center provide? Choose two.",
+    "options": [
+      "TCO reports with recommended Google Cloud target products and costs",
+      "Hosting of VMware vSphere clusters on dedicated Google Cloud hardware",
+      "Discovery of on-premises servers and databases (or manual asset import)",
+      "Automatic conversion of Linux VMs into container images for GKE",
+      "Continuous block-level replication and cut-over of VM disks"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Migration Center scans/imports asset inventory (servers, SQL Server, MySQL, PostgreSQL databases), produces TCO assessments, maps dependencies, and recommends target products with costs. Replication and cut-over (E) are done by Migrate to Virtual Machines. Container conversion (D) is Migrate to Containers. Running VMware clusters (B) is VMware Engine.",
+    "sources": [
+      "https://docs.cloud.google.com/migration-center/docs/migration-center-overview",
+      "https://docs.cloud.google.com/migration-center/docs/server-preferences"
+    ]
+  },
+  {
+    "id": "mig-020",
+    "section": "1.4",
+    "topic": "migration",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer plans to move VMs running a 3-tier application to Google Cloud in waves. The architect wants to avoid moving the web tier while its database tier stays on-premises across a high-latency link, which would degrade performance. Which planning activity addresses this risk?",
+    "options": [
+      "Migrating the largest servers first to realize the biggest savings early",
+      "Benchmarking the web tier on Compute Engine before migrating it, then moving it in the first wave",
+      "Moving the web tier first and rewriting its queries to tolerate the extra latency",
+      "Dependency mapping, then migrating tightly coupled servers together in the same wave"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Assessment includes mapping application and network dependencies (Migration Center), which lets the team group tightly coupled servers into the same migration wave and plan connectivity; Google's phases put dependency mapping in Assess and prioritization in Plan. Ordering by size (A) ignores coupling. A benchmark of one tier (B) does not reveal cross-tier dependencies, and rewriting queries (C) is an unplanned refactor that doesn't fix the latency dependency.",
+    "sources": [
+      "https://docs.cloud.google.com/migration-center/docs/migration-center-overview",
+      "https://docs.cloud.google.com/architecture/migration-to-gcp-getting-started"
+    ]
+  }
+]

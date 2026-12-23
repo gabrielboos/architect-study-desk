@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import delete_button with context %}
+{% block title %}External tests{% endblock %}
+{% block width %}wide{% endblock %}
+{% block body %}
+<h1>External tests</h1>
+<div class="alert small">Record <b>scores</b> and the <b>topics you missed, in your own words</b> (e.g. "Interconnect redundancy, Bigtable row keys").
+  Never paste question text. Copying is against the providers' terms, and memorised answers would ruin these tests as an honest measure.
+  Take each external exam <b>once, timed, focused</b>: these scores are the booking signal, not your scores on this app's questions.</div>
+
+<form class="card" method="post">
+  <h2>Add a result</h2>
+  <div class="row fields">
+    <label>Date <input type="date" name="taken" value="{{ today }}"></label>
+    <label>Source <input name="source" placeholder="Official sample / practice site" required></label>
+    <label>Test <input name="title" placeholder="Practice test 1"></label>
+  </div>
+  <div class="row fields">
+    <label>Score <input type="number" name="score" min="0" required style="width:80px"></label>
+    <label>out of <input type="number" name="total" min="1" required style="width:80px"></label>
+    <label>Minutes <input type="number" name="minutes" min="1" style="width:80px"></label>
+    <label class="check"><input type="checkbox" name="timed" checked> Timed, no interruptions</label>
+  </div>
+  <p><label>Topics missed (your own words, comma separated)<br>
+    <textarea name="missed_topics" style="min-height:70px"></textarea></label></p>
+  <p><label>Notes<br><textarea name="notes" style="min-height:50px"></textarea></label></p>
+  <button class="primary">Save</button>
+</form>
+
+<section>
+  <h2>Past results</h2>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <tr><th>Date</th><th>Source</th><th>Score</th><th>Pace</th><th>Topics missed</th><th>Delete</th></tr>
+    {% for r in rows %}
+    {% set p = (100*r.score/r.total)|round|int %}
+    <tr>
+      <td class="small">{{ r.taken }}</td>
+      <td>{{ r.source }}{% if r.title %} <span class="muted small">· {{ r.title }}</span>{% endif %}</td>
+      <td><b class="{{ 'ok' if p>=80 else 'warn' if p>=65 else 'bad' }}">{{ p }}%</b> {{ r.score }} of {{ r.total }}
+        {% if not r.timed %}<span class="pill warn">untimed</span>{% endif %}</td>
+      <td class="small">{% if r.minutes %}{{ (r.minutes*60/r.total)|round|int }} s per question{% endif %}</td>
+      <td class="small">{{ r.missed_topics }}{% if r.notes %}<div class="muted">{{ r.notes }}</div>{% endif %}</td>
+      <td>{{ delete_button(url_for('external'), 'Delete ' ~ r.source ~ ' from ' ~ r.taken,
+        'Delete the result “' ~ r.source ~ (' · ' ~ r.title if r.title else '') ~ '” from ' ~ r.taken ~ '? This cannot be undone.', {'action': 'delete', 'id': r.id}) }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  <p class="muted small">Real exam pace: 120 s per question at 60 questions (144 s at 50).</p>
+  {% else %}<p class="muted">Nothing yet. Start with the official sample questions.</p>{% endif %}
+</section>
+{% endblock %}

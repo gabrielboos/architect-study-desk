@@ -1,0 +1,6 @@
+[project]
+name = "architect-study-desk"
+version = "0.1.0"
+description = "Local study dashboard for the Google Cloud Professional Cloud Architect exam (independent, not affiliated with Google)"
+requires-python = ">=3.11"
+dependencies = ["flask>=3.0", "markdown>=3.6"]

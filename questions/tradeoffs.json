@@ -1,0 +1,355 @@
+[
+  {
+    "id": "tro-001",
+    "section": "1.5",
+    "topic": "future improvements",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A logistics company runs a self-managed Apache Kafka cluster on Compute Engine VMs. Dozens of internal services use Kafka client libraries and Kafka Connect connectors, and a three-person platform team spends much of its time on broker patching and partition rebalancing. Leadership wants that operational work removed within the quarter without changing producer or consumer code, and the messaging layer has to keep serving when a single zone fails. Which approach should the architect recommend?",
+    "options": [
+      "Migrate the topics to Pub/Sub and rewrite the producers and consumers to use the Pub/Sub client libraries and subscriptions",
+      "Redeploy Kafka on a GKE Autopilot cluster with a Kafka operator and spread the broker Pods across three zones",
+      "Move to Managed Service for Apache Kafka, which runs open source Kafka in a regional cluster spanning three zones",
+      "Keep Kafka on Compute Engine in a regional managed instance group across three zones, with automation for patching"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Managed Service for Apache Kafka runs the same open source Apache Kafka you already run, so the documentation states you do not have to change application code to migrate. Every cluster is provisioned in a rack-aware three-zone configuration with replicas in different zones and a default minimum of two in-sync replicas, so it tolerates the loss of a zone or a broker. The service patches critical security vulnerabilities automatically and restarts brokers with a rolling restart. The trade-off is price: vCPU and persistent storage cost more than the same system run yourself on Compute Engine, which is an acceptable premium when the goal is to remove operations work. Pub/Sub would remove the most infrastructure, but it has its own client libraries and subscription model, so every producer and consumer would be rewritten, which the stem rules out. Kafka on GKE Autopilot with an operator still leaves the team owning broker upgrades, partition rebalancing and storage, because Autopilot manages nodes and not the Kafka software. A self-managed Kafka cluster in a regional managed instance group survives a zone loss but keeps all of the patching and rebalancing work, now with more automation to write and maintain.",
+    "sources": [
+      "https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/overview"
+    ]
+  },
+  {
+    "id": "tro-002",
+    "section": "1.5",
+    "topic": "future improvements",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A startup is launching a stateless HTTP API packaged as a container image in Artifact Registry. Traffic arrives in short bursts around marketing campaigns and is close to zero overnight. The two developers have no Kubernetes experience, but the roadmap may call for cluster-level controls such as custom node configuration in about eighteen months, and the company wants to avoid reworking its CI pipeline when that day comes. Which hosting choice fits best today?",
+    "options": [
+      "Cloud Run, deploying the existing image now and moving the same image to GKE later if cluster-level control is needed",
+      "GKE Autopilot from the start, so the team learns Kubernetes before the roadmap requires cluster-level controls",
+      "GKE Standard with a small node pool, so node-level settings are already available when the roadmap needs them",
+      "A regional managed instance group of Compute Engine VMs that run the container, autoscaled on CPU utilization"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cloud Run needs no cluster: you supply the image and Google Cloud manages the infrastructure. With request-based billing, an instance that is not processing requests is not charged, and a service with no traffic scales to zero, which suits bursty campaign traffic with idle nights. Both Cloud Run and GKE take standard container images, and as long as the images stay in Artifact Registry the CI setup does not change when a workload moves between the two platforms, so choosing Cloud Run now does not close off the later move. GKE Autopilot is a reasonable platform, but GKE is billed per cluster per hour in either mode even while traffic is idle, and the team would still be responsible for core Kubernetes aspects, which the stem's roadmap does not need yet. GKE Standard adds node pool planning, scaling and upgrades on top of that, for a control the team does not need today. A managed instance group leaves the team running VMs, images and autoscaling itself and gives no benefit for the later move to Kubernetes.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gke-and-cloud-run",
+      "https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run"
+    ]
+  },
+  {
+    "id": "tro-003",
+    "section": "6.3",
+    "topic": "deployment and release",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A regional managed instance group spans three zones and runs nine instances. A new instance template must be rolled out by replacing instances. Serving capacity must not fall below nine instances at any point in the rollout, and the budget allows at most three extra instances to exist at the same time. Which update settings meet these requirements?",
+    "options": [
+      "maxSurge of 1 and maxUnavailable of 0",
+      "maxSurge of 0 and maxUnavailable of 3",
+      "maxSurge of 9 and maxUnavailable of 0",
+      "maxSurge of 3 and maxUnavailable of 0"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Setting maxUnavailable to 0 with maxSurge above 0 makes Compute Engine remove each old instance only after its replacement is created and running, so capacity stays at nine. In a regional MIG a fixed maxSurge value is split evenly across the zones, and it must be either 0 or at least the number of zones, which is three here; a surge of three adds one extra instance per zone and matches the three-instance budget exactly. A maxSurge of 1 is not valid for a three-zone regional MIG because the updater has to create an extra instance in each zone. A maxSurge of 0 with maxUnavailable of 3 never creates extra instances, but it takes three instances out of service at a time and capacity drops to six. A maxSurge of 9 keeps capacity but allows nine extra instances at once, three times the budget. Note also that for a regional MIG the defaults are maxSurge and maxUnavailable equal to the number of zones, so leaving maxUnavailable at its default would let capacity dip by three.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/instance-groups/rolling-out-updates-to-managed-instance-groups"
+    ]
+  },
+  {
+    "id": "tro-004",
+    "section": "6.3",
+    "topic": "deployment and release",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team deploys a Cloud Run service to production through a Cloud Deploy delivery pipeline that uses the standard deployment strategy. Two recent defects passed every smoke test but appeared only under real user traffic, and each one reached all users at once. Management wants fewer users exposed to a bad release and requires that traffic progression stays defined in the delivery pipeline, with no commands run outside it. Which change meets these needs?",
+    "options": [
+      "Keep the standard strategy and add a verify job that runs a larger suite of smoke tests after the production deployment",
+      "Change the production stage to a canary strategy with progressive traffic percentages, advancing each phase after observing the new revision",
+      "Keep the standard strategy and have an operator run gcloud commands after each release to send a small share of traffic to the new revision",
+      "Deploy each release as a separate Cloud Run service and switch a load balancer backend once the new service looks healthy"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Deploy's canary strategy rolls a release out progressively: for Cloud Run it has Cloud Run split traffic between the old and new revisions according to the percentages you configure (for example canary-25, canary-50, then stable), and you advance the rollout after watching the result, so a defect that only shows under live traffic reaches a fraction of users first. The progression lives in the pipeline, as required. The standard strategy does not split traffic between versions, and a verify job runs your own test container after the deployment finishes, so more smoke tests still run against a release that already serves everyone. Manual gcloud traffic splitting works technically but sits outside the pipeline, and Cloud Run keeps a configured split for later deployments until traffic is sent back to the latest revision, which is an easy step to forget. A separate service per release with a load balancer switch also lives outside the pipeline and doubles the resources to manage. One caveat from the documentation: a canary cannot run on the first deployment to a target, because no earlier version exists to split against.",
+    "sources": [
+      "https://docs.cloud.google.com/deploy/docs/deployment-strategies",
+      "https://docs.cloud.google.com/deploy/docs/deployment-strategies/canary",
+      "https://docs.cloud.google.com/deploy/docs/verify-deployment",
+      "https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration"
+    ]
+  },
+  {
+    "id": "tro-005",
+    "section": "6.4",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A retailer on Enhanced Support will run its biggest sale in 50 days. Executives want Customer Care and the account team to help prepare, including coordinated load and disaster recovery testing, and to engage during the event. They will approve a temporary move to a more expensive support package only if the cheaper one cannot deliver this in time. What should the cloud team do?",
+    "options": [
+      "Request Planned Event Support under the current Enhanced Support package, the lower-cost route for launches",
+      "Move to Premium Support and submit an Event Management Service request for the sale",
+      "Stay on Enhanced Support and submit an Event Management Service request for planned peak events",
+      "Stay on Enhanced Support and prepare internally with the peak-event checklist, load tests and DR tests, without engaging Customer Care"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Planned Event Support is the value-add service for Enhanced Support, but its requests need a lead time of 60 days; with the sale 50 days away the request cannot be placed in time, so the cheaper route fails the stem's own test. The Event Management Service belongs to Premium Support, covers readiness, load and disaster tests and engagement during the event, and needs a lead time of 30 days, which 50 days satisfies. Requesting the Event Management Service while staying on Enhanced is not possible because it is a Premium Support service. Preparing internally is the cheapest path and the checklist is useful, but it gives up the Customer Care and account-team involvement that executives asked for. The cost side is real: Premium has a higher list minimum monthly charge than Enhanced, which is why the move should be made only because the lead time forces it.",
+    "sources": [
+      "https://docs.cloud.google.com/support/docs/checklists/plan-peak-capacity-event",
+      "https://cloud.google.com/support"
+    ]
+  },
+  {
+    "id": "tro-006",
+    "section": "6.4",
+    "topic": "operations support",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "On-call engineers at a retailer see elevated latency in a single zone. The public status page at status.cloud.google.com shows nothing, and the team cannot tell whether Google Cloud is at fault. Leadership wants operators to learn quickly whether a Google Cloud disruption affects their projects, but does not want on-call engineers paged for each Google Cloud event. Choose two actions that meet these needs.",
+    "options": [
+      "Poll the public Cloud Service Health RSS feed from the monitoring system and page on-call for each new entry",
+      "Use Personalized Service Health and create Cloud Logging based alerts filtered to critical products, locations and Related or Impacted relevance",
+      "Make the public Cloud Service Health dashboard the main source for operators, as it requires no sign-in",
+      "Create alerts for each Personalized Service Health event and route them to the on-call pager",
+      "Show Personalized Service Health events in the team's existing dashboards so operators can correlate a suspected issue with an event"
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "Google Cloud tells customers about incidents through two channels. Broad severe incidents appear on the public Cloud Service Health dashboard and are also sent through Personalized Service Health, but incidents with limited scope, such as a single location or zone or a small set of projects, are communicated through Personalized Service Health. A single-zone problem is therefore unlikely to appear on the public page, which is why the team saw nothing. The documentation recommends integrating Personalized Service Health into dashboards and tools as a corroboration signal so operators can check whether a suspected issue is a Google Cloud disruption, without paging on-call for every event, and it recommends focusing alerts on the most critical services and locations or on events with Related or Impacted relevance; these alerts are based on logs in Cloud Logging. Polling the public RSS feed and paging on it misses limited-scope incidents; the public dashboard and its RSS feed are intended as the fallback when Personalized Service Health itself is unavailable. Alerting on every Personalized Service Health event pages on-call for each event, because Service Health makes all potentially relevant events available, which the stem rules out.",
+    "sources": [
+      "https://docs.cloud.google.com/service-health/docs/incident-communication",
+      "https://docs.cloud.google.com/service-health/docs/overview"
+    ]
+  },
+  {
+    "id": "tro-007",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A payments team builds container images with Cloud Build and stores them in Artifact Registry for deployment to GKE. Policy requires that an image with a CRITICAL vulnerability never becomes available in the repository, and that findings for images already stored stay current as new vulnerabilities are disclosed. The team wants as little custom job scheduling as possible. Choose two measures that meet these needs.",
+    "options": [
+      "Add a Cloud Build step that runs On-Demand Scanning on the built image and fails the build when findings reach the severity threshold",
+      "Push each image to the repository first and have the deployment pipeline block it when automatic scanning later reports a CRITICAL finding",
+      "Keep Artifact Analysis automatic scanning enabled on the repository so continuous analysis refreshes findings for stored images",
+      "Schedule a nightly job that runs On-Demand Scanning against each stored image to refresh its findings",
+      "Stop automatic scanning on the repository to avoid a second scan of each image, as the build step covers it"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "On-Demand Scanning in the Cloud Build pipeline scans the image before it is pushed and can block the build when vulnerabilities match a severity level, so a CRITICAL image does not reach Artifact Registry. Automatic scanning scans an image once when it is uploaded, and its continuous analysis then updates the stored metadata as new vulnerability data arrives several times a day, for images pulled within the last 30 days, with no job to schedule. Relying on automatic scanning alone for the gate means the image is already in the repository when the finding appears, which violates the policy. A nightly On-Demand Scanning job can refresh findings but is custom scheduling, and On-Demand Scanning is a billable component, so it duplicates what continuous analysis already does. Disabling automatic scanning removes continuous analysis, so images already stored would stop receiving updated findings. Note that metadata for images not pulled for 30 days goes stale, and pulling the image triggers a refresh.",
+    "sources": [
+      "https://docs.cloud.google.com/artifact-analysis/docs/container-scanning-overview",
+      "https://docs.cloud.google.com/artifact-analysis/docs/ods-cloudbuild"
+    ]
+  },
+  {
+    "id": "tro-008",
+    "section": "6.5",
+    "topic": "quality control",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company enforces a Binary Authorization policy on a production GKE cluster that requires attestations from its Cloud Build pipeline. Security tightens the policy to add a required attestation from the security team. Hundreds of Pods deployed under the old policy are still running. New deployments that fail the updated policy must be blocked, the team needs a recurring list of running Pods that violate the updated policy, and running workloads must not be restarted or evicted by this change. Which configuration meets these needs?",
+    "options": [
+      "Update the enforcement policy and create a matching continuous validation platform policy, so violations among running Pods are logged",
+      "Update the enforcement policy alone and wait, as Binary Authorization re-evaluates the running Pods against the new policy and flags them",
+      "Update the enforcement policy and roll the Deployments, so the admission check evaluates each running Pod again against the new policy",
+      "Replace enforcement with a continuous validation platform policy, which blocks non-conforming images and also logs the violations"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Binary Authorization enforcement is a one-time check at deploy time: when a policy is updated it validates only images deployed after the update, and running Pods continue to run. Continuous validation (CV) with check-based platform policies reviews the images of running Pods at least every 24 hours and writes violations to Cloud Logging, and the documentation recommends creating or updating a CV platform policy to match the enforcement policy when you change it. Using both gives blocking for new deployments and a recurring violation list for existing Pods, without touching them. Enforcement alone never re-checks running Pods. Rolling every Deployment would force re-evaluation, but it restarts the workloads, which the stem forbids, and it is a one-off action instead of a recurring list. CV only monitors and logs; it does not block deployments, so replacing enforcement with it would let non-conforming images in. Note that CV with check-based platform policies is a Preview feature that supersedes the deprecated legacy continuous validation, so exam wording from earlier years may describe the older feature.",
+    "sources": [
+      "https://docs.cloud.google.com/binary-authorization/docs/overview",
+      "https://docs.cloud.google.com/binary-authorization/docs/overview-cv"
+    ]
+  },
+  {
+    "id": "tro-009",
+    "section": "6.6",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company runs a public web application on App Engine that lets signed-in users submit reviews and sends a confirmation email to the address they enter. Security wants authenticated, automated testing for cross-site scripting and outdated libraries before the next release. Compliance rules out test-generated records or emails in the production system. Which approach fits?",
+    "options": [
+      "Scan the production application with Web Security Scanner using default crawl settings, scheduled outside business hours when few users are active",
+      "Scan production with Web Security Scanner, excluding the review and sign-up URLs and taking a data backup before each run",
+      "Have a third-party firm run a manual penetration test against production, after notifying Google Cloud and waiting for approval",
+      "Scan a separate staging project that hosts a copy of the application with test data, signing in with a low-privilege test account"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Web Security Scanner crawls the application and exercises inputs and event handlers, so it can change state: the documentation gives examples of it posting test strings as comments and generating large numbers of test emails, and warns that it might not be suitable for production. Its recommended techniques include running scans in a separate test environment with a copy of the application and data, and using a test account without access to sensitive data, which keeps test records and emails out of production completely. Scanning production at a quiet time still creates the records and emails. URL exclusions and a backup are listed as additional techniques, but exclusions depend on the team spotting every state-changing element, and a backup can restore data after the fact but cannot recall emails already sent, so neither meets a rule against any test-generated records. A manual penetration test of production also creates data, and the notification step adds nothing: Google states you are not required to contact it before penetration testing your own project, provided you follow the Acceptable Use Policy and Terms of Service and affect only your own projects. Note the scanner supports only public URLs, so the staging copy must be reachable.",
+    "sources": [
+      "https://docs.cloud.google.com/security-command-center/docs/concepts-web-security-scanner-overview",
+      "https://cloud.google.com/security/faq"
+    ]
+  },
+  {
+    "id": "tro-010",
+    "section": "6.6",
+    "topic": "reliability",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "An online brokerage runs a service in two regions behind a global external Application Load Balancer, with a recovery time objective of 15 minutes. The team has never exercised a regional failover. The staging environment is a single region at a fraction of production scale, with no cross-region data replication. The head of SRE wants credible evidence that the recovery time and the freshness of replicated data meet their targets. Which plan should the architect recommend?",
+    "options": [
+      "Run the failover drill in staging at its current scale and extrapolate the measured recovery time to production",
+      "Treat Google's own zone and region disconnect testing of its infrastructure as evidence that the application meets its objective",
+      "Run the failover in production in escalating steps with monitoring, fresh backups, rollback procedures and informed stakeholders, adding realistic load",
+      "Run a peak-traffic load test in staging to confirm autoscaling and latency, and treat the first real regional outage as the failover test"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The reliability guidance prefers a staging or sandbox environment that replicates production; when that is not possible, the test can run in production provided safety measures are ready: automated monitoring, manual rollback procedures, backups of critical data, and stakeholders informed of schedule, scope and impact. It also recommends escalating failure scenarios gradually, adding load testing alongside failure scenarios, measuring recovery time against the RTO, and comparing data against the RPO. Here staging lacks cross-region replication and production scale, so it cannot show replication freshness or how the load balancer behaves at real volume. Extrapolating from it is weak evidence. Google's disconnect testing runs in an internal region to validate Google's own products, not your failover design or targets. A staging load test checks scaling, not regional recovery, and waiting for a real outage means discovering gaps during one.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures"
+    ]
+  },
+  {
+    "id": "tro-011",
+    "section": "4.2",
+    "topic": "disaster recovery",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the EHR Healthcare case study. EHR is adapting its disaster recovery plan for the customer-facing systems it will run on Google Cloud. For a full regional outage the business accepts roughly four hours of downtime and the loss of a few minutes of recent data, and it wants the lowest running cost that still meets those limits. Which design should the architect propose?",
+    "options": [
+      "Run a scaled-down copy of the container platform in a second region with a cross-region replica of each Cloud SQL database, and scale up and promote at failover",
+      "Run the whole platform active-active in two regions behind a global load balancer and move the relational data to a multi-region Spanner configuration",
+      "Keep infrastructure code and nightly database backups in Cloud Storage and rebuild the platform in another region once a disaster is declared",
+      "Run the platform and databases across three zones in one region with Cloud SQL high availability, and treat a regional outage as out of scope"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "The case describes containerized customer-facing applications on Kubernetes clusters, relational databases (MySQL and MS SQL Server), and a requirement to decrease infrastructure administration costs. Google's DR guidance says most applications have an RTO between an hour and a day, which allows a warm failover: stateful components such as databases keep running in standby while stateless tiers such as web servers are scaled out in the event of a disaster. A cross-region Cloud SQL replica uses asynchronous replication, which the guidance accepts when a small amount of data loss is tolerable, and promoting it is a manual, intentional step that fits a four-hour RTO. This keeps the second region cheap and keeps the existing database engines. Active-active with a multi-region Spanner configuration targets the tightest RTO and RPO but, per the guidance, hot cross-region designs are complicated and expensive and only a small fraction of services justify them; it would also mean re-platforming databases the case says are MySQL and SQL Server. Nightly backups with a rebuild support an RPO of about a day, not a few minutes. Cloud SQL high availability and multiple zones protect against a zone failure, but regional products are resilient to zone-scale and not region-scale outages, so the stated regional scenario would be unprotected. Note: for Cloud SQL for SQL Server, cross-region read replicas are available only on the Enterprise editions of SQL Server 2017, 2019 and 2022, so check the edition before relying on them.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/disaster-recovery",
+      "https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide",
+      "https://docs.cloud.google.com/sql/docs/mysql/replication/cross-region-replicas",
+      "https://docs.cloud.google.com/sql/docs/sqlserver/replication/cross-region-replicas"
+    ]
+  },
+  {
+    "id": "tro-012",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 3,
+    "question": "For this question, refer to the Altostrat Media case study. Altostrat is giving employees who authenticate through the third-party identity provider described in the case access to its Google Cloud generative AI projects. The employees need only Google Cloud services, and the privacy office requires that Google Cloud not retain their profile data beyond an active sign-in. Which approach should the architect choose?",
+    "options": [
+      "Federate a Cloud Identity account with the identity provider and provision users and groups there before staff sign in",
+      "Configure Workforce Identity Federation with SCIM so users and groups are provisioned into the workforce pool ahead of time",
+      "Configure sync-less Workforce Identity Federation and grant IAM roles to the pool's federated principals and groups",
+      "Configure Workload Identity Federation with a pool and provider for the identity provider, and have staff sign in as federated workloads"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "The case says user management and authentication use a combination of Google Identity and third-party identity providers. For staff who stay in the third-party provider, Google Cloud's identity-federation guidance offers a sync-less Workforce Identity Federation pattern: no users or groups are provisioned, the identity provider passes group memberships and attributes at each sign-in, and Google Cloud keeps that information only for the duration of the user session. It suits organizations that use only Google Cloud services and have a requirement to minimize stored user data. Cloud Identity federation requires users and groups to be provisioned ahead of sign-in and stores user information until the account is deleted, though it would be the choice if staff also needed non-Cloud Google services such as Google Ads. Workforce Identity Federation with SCIM stores user information until the account or tenant is deleted, and is meant for Gemini Enterprise group needs the stem does not describe. Workload Identity Federation federates workload identities, not employees. Note that Workforce Identity Federation is an IAM feature, so it reaches only services that use IAM and has some product limitations.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/federated-identity-architectures",
+      "https://docs.cloud.google.com/iam/docs/workforce-identity-federation"
+    ]
+  },
+  {
+    "id": "tro-013",
+    "section": "6.2",
+    "topic": "observability",
+    "case_study": "altostrat_media",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the Altostrat Media case study. Altostrat wants one place to query and alert on Prometheus metrics from all of its Kubernetes environments, and its small platform team wants to remove Prometheus server, scaling and alert-routing operations wherever possible. Choose two actions that fit.",
+    "options": [
+      "Enable managed collection in each cluster, including the on-premises ones, and query the metrics globally with PromQL",
+      "Run self-deployed collection in each cluster, using the drop-in Managed Service for Prometheus binary in place of upstream Prometheus and sharding it manually",
+      "Run the OpenTelemetry Collector in each cluster to scrape the Prometheus exporters and forward the data, and operate those collectors in-house",
+      "Write the alerting rules as PromQL alerts in Cloud Monitoring so that they are evaluated in the cloud",
+      "Run local rule evaluators with Prometheus Alertmanager in each cluster to evaluate rules and route notifications"
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "The case lists Prometheus alongside Cloud Monitoring for observability and requires Kubernetes environments both on-premises and in the cloud. Managed collection is Google's recommended mode for Kubernetes environments, works on GKE and non-GKE clusters, and its operator handles scrape configuration and scaling, so the team stops running Prometheus servers; collectors outside Google Cloud send data to the global store and PromQL queries span it. PromQL alerts written in Cloud Monitoring execute fully in the cloud, so no Alertmanager or evaluator needs to be run. Self-deployed collection is a drop-in binary where you keep your own deployment, and scaling and sharding are manual, with limited support from Google Cloud technical support; it is the better fit when you need to reuse complex existing configurations or local aggregation to cut cardinality, which the stem does not ask for. The OpenTelemetry Collector can scrape Prometheus exporters and covers logs and traces too, but operating it is again the team's job. Local rule evaluators with Alertmanager can suit edge deployments because local evaluation costs no network traffic, but they add components the team wants to remove.",
+    "sources": [
+      "https://docs.cloud.google.com/stackdriver/docs/managed-prometheus"
+    ]
+  },
+  {
+    "id": "tro-014",
+    "section": "1.4",
+    "topic": "migration strategy",
+    "case_study": "knightmotives_automotive",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "For this question, refer to the KnightMotives Automotive case study. KnightMotives plans to modernize its supply-chain mainframe in stages. Considering how the company intends to pay for its new technology investments, and given that the supply chain cannot tolerate a faulty cutover, which two actions should the architect include? Choose two.",
+    "options": [
+      "Replatform the supply-chain applications as-is with partner tooling and defer analytics work until the mainframe is retired",
+      "Use Mainframe Connector to copy the supply-chain data into BigQuery while the mainframe applications keep running",
+      "Write custom nightly batch jobs on the mainframe that export flat files to Cloud Storage for loading into BigQuery",
+      "Use Dual Run to replay captured production traffic against the modernized application and compare the outputs before cutover",
+      "Convert the code with Mainframe Modernization Agents and cut over once the MAT-generated test cases pass"
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "The case says KnightMotives wants to monetize corporate data, which is siloed, to finance new technology investments, and to modernize legacy systems gradually. Mainframe Connector copies mainframe data to Google Cloud services such as BigQuery, Cloud SQL, AlloyDB and Cloud Run with automatic conversion of code pages, data types and encodings, and leaves the existing applications intact, so data value can be unlocked now while the longer modernization proceeds; Google also notes it can reduce MIPS use. Dual Run captures live production traffic from the mainframe and replays it on the modernized application, comparing outputs side by side for correctness, completeness and performance before go-live, which is the strongest evidence for a safe cutover. Replatforming as-is is a recognized path that preserves behavior and can cut costs, and Google pairs it with Dual Run, but deferring data work until the mainframe is gone postpones the funding source the case relies on. Custom export jobs mean writing and maintaining the extraction and the format conversions that the Connector already provides. Mainframe Modernization Agents convert code to languages such as Java or C#, and MAT generates test cases as part of assessment, but passing generated tests is weaker evidence than replaying real traffic.",
+    "sources": [
+      "https://cloud.google.com/solutions/mainframe-modernization"
+    ]
+  },
+  {
+    "id": "tro-015",
+    "section": "2.5",
+    "topic": "AI APIs",
+    "case_study": "altostrat_media",
+    "type": "single",
+    "difficulty": 2,
+    "question": "For this question, refer to the Altostrat Media case study. Altostrat stores documentaries and interviews in Cloud Storage. Editors want, for each file, a concise summary that reflects both what is said and what appears on screen, and the ability to ask follow-up questions about the video in a conversation. Which service should the architect choose?",
+    "options": [
+      "Video Intelligence API with label detection, shot change detection and speech transcription, plus custom code that assembles the output into summaries",
+      "Gemini models in Gemini Enterprise Agent Platform (Vertex AI), passing the Cloud Storage video URI with a summarization prompt",
+      "Speech-to-Text transcription of each file, followed by a Gemini text prompt over the transcript to produce summaries and answer questions",
+      "Cloud Vision API on frames extracted from each video, with the resulting labels passed to a Gemini text prompt for the summary"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "The case asks for automatically generated concise summaries of media content and for natural language interaction. Gemini models in Gemini Enterprise Agent Platform accept video, including audio, referenced from Cloud Storage; the documentation shows summarizing a video file with audio and returning chapters with timestamps, and multi-turn questions work when the video context is carried into later turns. One request therefore covers speech and visuals. The Video Intelligence API offers annotation features such as label detection, shot change detection, object tracking, explicit content detection and speech transcription; it returns structured annotations, not conversational summaries, so custom code is needed to build summaries and it cannot answer follow-up questions. A transcript-only pipeline misses what appears on screen, and frame labels from the Vision API lose audio and timing context while adding a frame-extraction pipeline to run. Exam note: Google has deprecated the Video Intelligence API from 2026-09-14, with shutdown on 2027-09-14, and recommends migrating to Gemini models. The exam text predates this, so on the real exam the Video Intelligence API may still be the expected answer for classic label, shot or object detection, while a scenario needing generative summaries and Q&A points to Gemini.",
+    "sources": [
+      "https://docs.cloud.google.com/video-intelligence/docs/deprecations",
+      "https://docs.cloud.google.com/video-intelligence/docs/features",
+      "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/video-understanding"
+    ]
+  }
+]

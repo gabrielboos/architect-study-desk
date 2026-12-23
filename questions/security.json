@@ -1,0 +1,1052 @@
+[
+  {
+    "id": "sec-001",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "Your company's Google Cloud organization has dozens of project owners who routinely grant roles to collaborators. The CISO wants to guarantee that IAM roles can only be granted to identities that belong to the company's own Cloud Identity domain, and that this cannot be bypassed in individual projects. What should you do?",
+    "options": [
+      "Create an IAM deny policy at the organization denying IAM administration permissions to principals whose email does not end in the company domain.",
+      "Set the iam.allowedPolicyMemberDomains organization policy constraint at the organization node, allowing just the company's customer ID.",
+      "Create a VPC Service Controls perimeter around the projects and add the company domain to an access level used by the perimeter.",
+      "Remove the Owner role from the project owners and grant it to a central administration group that reviews and approves each IAM change request."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B is the purpose-built preventive control: Domain Restricted Sharing limits which principals can be granted roles anywhere below the node where it is set (allowed values are a Workspace/Cloud Identity customer ID or an organization principal set). A: deny policies block permissions for listed principals but do not stop a grant from being created; they are also not designed to match by email domain. C: VPC Service Controls restricts API access to Google-managed services by context, not who can be added to IAM policies. D: centralising Owner reduces who can grant roles but does not prevent granting to external identities by the remaining admins and is not a guardrail.",
+    "sources": [
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/restricting-domains",
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/org-policy-constraints"
+    ]
+  },
+  {
+    "id": "sec-002",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A regulated bank requires that no principal in the organization, regardless of the roles that project administrators grant them, can delete Cloud Storage buckets that hold audit evidence, except members of a break-glass group. Project admins have broad IAM-admin rights. Which approach meets the requirement with the least ongoing effort?",
+    "options": [
+      "Create a custom role without the delete permission and require project administrators to use it instead of the predefined storage roles in each project.",
+      "Create a Principal Access Boundary policy that removes the audit-evidence project from the eligible resources of the other principals.",
+      "Apply an organization policy constraint that blocks Cloud Storage bucket deletion for principals other than the break-glass group.",
+      "Create an organization-level IAM deny policy on the bucket-delete permission, with the break-glass group as an exception principal."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: deny policies are evaluated before allow policies, are inherited down the hierarchy and cannot be overridden by lower-level policies; exception principals exempt the break-glass group. A: relies on admins voluntarily choosing the role and does nothing about roles already granted. B: PAB limits which resources a principal set is eligible to access; it cannot be scoped to a single permission and would also block everything else the other principals do with those resources. C: organization policy constraints control resource configuration, there is no constraint that blocks a specific IAM permission for most principals.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/deny-overview",
+      "https://docs.cloud.google.com/iam/docs/principal-access-boundary-policies"
+    ]
+  },
+  {
+    "id": "sec-003",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "You use a workforce identity pool for external contractors. Security requires that contractor principals can only ever access resources inside the 'contractor-projects' folder, even if a project owner elsewhere in the organization mistakenly grants them a role on a production project. The restriction must apply to all contractors without editing each project's IAM policy. What should you implement?",
+    "options": [
+      "A Principal Access Boundary policy making the contractor-projects folder the sole eligible resource, bound to the workforce pool principal set.",
+      "A VPC Service Controls perimeter around the contractor-projects folder, with the contractors' workforce identities added through an access level.",
+      "Grant the contractors roles at the contractor-projects folder through a group, and review IAM policies across the organization each month with Policy Analyzer.",
+      "An organization policy with iam.allowedPolicyMemberDomains that excludes the workforce pool from the allowed values."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: PAB policies bind to principal sets (including workforce pools) and define which Resource Manager resources those principals are eligible to access; access elsewhere is blocked even when an allow policy grants a role. C: grants plus periodic review is detective, so a mistaken grant on a production project works until the next review, and it does not confine the contractors. D: the domain constraint controls who can be granted roles, and its workforce-pool handling is an allow-list, not a way to confine existing grants to one folder. B: VPC-SC protects Google-managed services against data exfiltration by context and does not restrict where an identity is eligible to receive access.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/principal-access-boundary-policies"
+    ]
+  },
+  {
+    "id": "sec-004",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A Compute Engine VM needs to write objects to a single Cloud Storage bucket. A developer proposes creating a service account key, downloading the JSON file and baking it into the VM image. What is the Google-recommended approach?",
+    "options": [
+      "Keep the key but store it in Secret Manager and rotate it each 90 days with a scheduled job.",
+      "Use the default Compute Engine service account with the Editor role, which needs no extra configuration.",
+      "Create a dedicated service account with a role on that bucket and attach it to the VM; no key is created.",
+      "Use the developer's own user credentials on the VM by running gcloud auth login and storing the refresh token."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: attached service accounts give workloads short-lived tokens from the metadata server, so no key exists to leak, and a dedicated least-privilege account limits blast radius. A: still a long-lived key that can be used by anyone holding it; Google recommends avoiding keys when a better method exists. B: default service accounts are shared and Editor is far broader than needed; Google advises not using default service accounts. D: ties production workload access to a person, breaks when the person leaves and is a poor audit trail.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/best-practices-for-using-and-managing-service-accounts"
+    ]
+  },
+  {
+    "id": "sec-005",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Your platform engineers occasionally need to run Terraform as a highly privileged production service account from their laptops. Auditors require that logs show which human performed each action, and policy forbids service account keys. What should you do?",
+    "options": [
+      "Create one key per engineer and distribute the keys to the engineers through Secret Manager with audit logging.",
+      "Grant the group Service Account Token Creator on the production service account and use impersonation.",
+      "Attach the production service account to a shared bastion VM and give the engineers SSH access to it.",
+      "Give each engineer the Owner role on the production project to run Terraform directly."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: impersonation issues short-lived credentials, needs no key, and most audit logs record both the calling principal and the impersonated service account, satisfying the audit requirement. A: violates the no-keys policy and keys log only the service account. C: all engineers act through one identity on the VM, so logs cannot distinguish humans (and the shared bastion becomes a high-value target). D: Owner is overly broad and does not address the requirement to act as the service account.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/impersonating-service-accounts",
+      "https://docs.cloud.google.com/iam/docs/best-practices-for-using-and-managing-service-accounts"
+    ]
+  },
+  {
+    "id": "sec-006",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 3,
+    "question": "A data science team runs workloads in AWS and must read from BigQuery. Security forbids creating service account keys. You decide to use Workload Identity Federation. Choose two actions that implement this securely.",
+    "options": [
+      "Add the AWS IAM role's email address to the Cloud Identity directory and grant that user the BigQuery roles.",
+      "Create a workload identity pool and an AWS provider, with an attribute condition accepting just the intended AWS account and role.",
+      "Set up a Cloud VPN to AWS and allow the AWS network ranges in a VPC Service Controls access level for BigQuery.",
+      "Create a service account key and store it in AWS Secrets Manager for the workload to read at runtime.",
+      "Grant the required BigQuery roles to the federated principal (principal:// or principalSet://) from the pool."
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "B and E: a pool and provider represent the AWS trust relationship; the attribute condition prevents credentials from other AWS accounts being accepted (confused deputy); IAM roles are then granted to the federated principals directly, or via service account impersonation if the API does not support federated principals. D: a key in AWS Secrets Manager is still a long-lived key, which is exactly what is forbidden. C: a VPN or access level only provides network context; it does not authenticate the workload or grant IAM access to BigQuery. A: AWS roles are not Cloud Identity users; federation does not require creating directory accounts.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/workload-identity-federation"
+    ]
+  },
+  {
+    "id": "sec-007",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A company with 8,000 employees uses Microsoft Entra ID as its identity provider. They want employees to sign in to the Google Cloud console and use Google Cloud APIs with their existing credentials, without creating and synchronizing a copy of every account in Cloud Identity. Which solution fits?",
+    "options": [
+      "Create a service account for each employee and issue each person a key.",
+      "Deploy Google Cloud Directory Sync to copy users into Cloud Identity, with SAML SSO to Entra ID.",
+      "Workload Identity Federation with an OIDC provider for Entra ID.",
+      "Workforce Identity Federation with an OIDC or SAML provider for Entra ID."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: Workforce Identity Federation lets users from an external OIDC/SAML IdP authenticate via a workforce pool and short-lived tokens, with no account sync to Cloud Identity. B: GCDS is exactly the 'create and synchronise accounts' approach the company wants to avoid. C: Workload Identity Federation is for workloads, not people, and uses a workload identity pool. A: service accounts are for workloads, not people, and keys are a security anti-pattern.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/workforce-identity-federation"
+    ]
+  },
+  {
+    "id": "sec-008",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "EHR Healthcare manages users in on-premises Microsoft Active Directory and wants staff to use Google Cloud with these constraints: Active Directory remains the only place where passwords and MFA are managed, and user and group lifecycle must follow AD automatically. Which design satisfies this?",
+    "options": [
+      "Cloud Identity with GCDS provisioning users and groups from AD, and SAML single sign-on to AD FS.",
+      "Cloud Identity with GCDS synchronizing password hashes from AD, and Google-managed 2-step verification.",
+      "Manually create users in Cloud Identity and ask each person to set a Google password.",
+      "Deploy Managed Service for Microsoft Active Directory and have staff sign in to the Google Cloud console through it."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: GCDS provisions users and groups one way from AD to Cloud Identity; SAML SSO delegates authentication to AD FS so AD enforces its own password policy and MFA, and no passwords are copied. B: copying password hashes into Google and using Google-managed 2-step verification means credentials and MFA are no longer managed only in AD. C: manual accounts break lifecycle automation and create a second password. D: Managed Service for Microsoft Active Directory runs Google-hosted AD domains for VMs and workloads in authorized VPC networks (and can trust an on-premises forest); it is not the documented way to supply Google Cloud identities. Google Cloud uses Google identities (Cloud Identity or Google Workspace) for authentication, and Google's reference design for AD-sourced identities is GCDS provisioning plus SAML SSO, so this option leaves staff without automatically managed Google identities.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/identity/federating-gcp-with-active-directory-introduction",
+      "https://docs.cloud.google.com/managed-microsoft-ad/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-009",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Pods in a GKE cluster read from Pub/Sub. Today the team mounts a downloaded service account key as a Kubernetes Secret, and all workloads on a node share the node's default Compute Engine service account for other calls. Security wants per-application identities with no key files. What should you do?",
+    "options": [
+      "Grant the node pool's service account the Pub/Sub Subscriber role so the pods on the nodes can read the topics.",
+      "Run each application in its own GKE cluster and rely on that cluster's node service account for access.",
+      "Enable Workload Identity Federation for GKE and grant the role to each Kubernetes ServiceAccount principal.",
+      "Rotate the key monthly with a CronJob and restrict access to the Secret with Kubernetes RBAC."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: Workload Identity Federation for GKE lets IAM policies reference Kubernetes ServiceAccounts (principal://...svc.id.goog/subject/ns/NS/sa/KSA); the GKE metadata server exchanges the KSA token for short-lived tokens, replacing keys and shared node SAs. D: still a key. A: grants every pod on the node the same broad access, the over-provisioning problem the feature solves. B: one cluster per app is costly and the shared node-SA pattern remains within each cluster.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/workload-identity"
+    ]
+  },
+  {
+    "id": "sec-010",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Security wants to prevent anyone from creating service account keys across the whole organization. One legacy project temporarily needs an exception while it migrates to Workload Identity Federation. What is the best approach?",
+    "options": [
+      "Enable Data Access audit logs for IAM and alert whenever a service account key is created in any project of the organization.",
+      "Enforce iam.disableServiceAccountKeyCreation at the organization and override it on the legacy project until migration ends.",
+      "Remove the Service Account Key Admin role from everyone in the organization, including the legacy project team's admins.",
+      "Use a VPC Service Controls perimeter that blocks the IAM API everywhere except for the legacy project's administrators."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: organization policy is a preventive guardrail, set at the org and overridable on a descendant (a resource's own policy supersedes the parent's by default; boolean constraints are not merged), giving a documented, temporary exception. C: does not satisfy the exception and does not stop other roles from creating keys (e.g. Owner/Editor-like admin roles). D: VPC-SC is not designed to allow/deny specific IAM actions per project. A: detection only; the requirement is prevention. (Event Threat Detection can also flag 'Service Account Key Created'.)",
+    "sources": [
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/org-policy-constraints",
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/understanding-hierarchy"
+    ]
+  },
+  {
+    "id": "sec-011",
+    "section": "3.1",
+    "topic": "org_policy",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "Under GDPR, a company must ensure that new Compute Engine, Cloud Storage and BigQuery resources in all projects of a folder are created only in EU locations. No other compliance controls are required. What is the simplest preventive control?",
+    "options": [
+      "Create an IAM Condition on the role bindings in the folder that checks the region of the resource being created.",
+      "Create a VPC Service Controls perimeter that allows access to the three services from EU regions.",
+      "Label each resource with region=eu and audit the labels weekly with a Cloud Asset Inventory query.",
+      "Set the gcp.resourceLocations organization policy constraint on the folder, allowing the EU value group."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: the resource location restriction constraint is evaluated at resource creation and inherited by projects in the folder. A: IAM Conditions cannot reliably express location for all services and would have to be repeated on each binding. B: perimeters control API access by context, not where resources are created. C: labels are descriptive only and cannot prevent creation outside the EU. If personnel-access and key-control requirements were added, Assured Workloads would be considered.",
+    "sources": [
+      "https://docs.cloud.google.com/resource-manager/docs/organization-policy/org-policy-constraints",
+      "https://cloud.google.com/security/gdpr/resource-center"
+    ]
+  },
+  {
+    "id": "sec-012",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "An on-call engineer needs access to a production project for a 4-hour incident window. The team wants access to expire automatically without anyone remembering to remove it. What should you use?",
+    "options": [
+      "A conditional IAM role binding with a request.time expression that expires after the window.",
+      "A Principal Access Boundary policy bound to the engineer, with the production project eligible for four hours.",
+      "An organization policy constraint with an expiry date applied to the production project's IAM bindings.",
+      "A custom IAM role named temporary-access that Google automatically revokes after the incident window."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: IAM Conditions support CEL expressions on request.time (e.g. request.time < timestamp(...)), so the binding stops applying at the expiry time. D: custom roles have no expiry; a role's name or description does not revoke access. B: PAB defines resource eligibility, has no time-limited eligibility, and cannot grant access. C: organization policies do not grant access and have no expiry-based access mechanism. Outside these options, Privileged Access Manager (PAM) is Google's purpose-built service for just-in-time, time-bound elevation with approval and audit: an entitlement grants the listed roles for the grant duration and PAM revokes them afterwards. If an exam option offers a PAM entitlement for temporary access, prefer it.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/conditions-overview",
+      "https://docs.cloud.google.com/iam/docs/pam-overview"
+    ]
+  },
+  {
+    "id": "sec-013",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Developers should have administrative rights on resources in non-production environments but never on production. All environments live in the same folder and resources are tagged env=dev or env=prod using Resource Manager tags. How do you enforce this with the least maintenance?",
+    "options": [
+      "Grant the role at the folder with an IAM Condition on the resource name prefix 'dev-', and name production resources differently.",
+      "Grant the role on each dev project individually and have the security team review the bindings each quarter.",
+      "Grant the role at the folder with an IAM Condition on the env=dev tag, plus an organization-level deny rule on env=prod.",
+      "Use labels env=dev and env=prod on resources and write IAM Conditions that reference those labels in the role binding."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: Resource Manager tags are inherited and can be used in IAM Conditions and in deny-rule conditions (deny conditions recognise resource tag functions), so one folder-level binding plus a deny guardrail scales automatically. D: labels cannot be used in IAM allow, deny or org policy conditions. A: name-prefix conditions depend on naming discipline instead of the supported tag attribute and break whenever a resource is named wrongly. B: manual per-project grants do not scale and drift.",
+    "sources": [
+      "https://docs.cloud.google.com/resource-manager/docs/tags/tags-overview",
+      "https://docs.cloud.google.com/iam/docs/conditions-overview",
+      "https://docs.cloud.google.com/iam/docs/deny-overview"
+    ]
+  },
+  {
+    "id": "sec-014",
+    "section": "3.1",
+    "topic": "iam",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A custom IAM role must be reused by teams across 40 projects that are spread over three different folders. Where should you create the custom role?",
+    "options": [
+      "Create the custom role in one project and re-create it in each of the other projects with a deployment script.",
+      "At the organization level.",
+      "At the folder level in the folder with the most projects.",
+      "In one project and grant it from there to the other projects."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: custom roles can be created at the organization or project level and can be granted within the organization (or project) where created; org level lets all 40 projects use it. C: folder-level creation of custom roles is not supported. D: a project-level custom role can only be granted within that project. A: re-creating the role per project works but causes drift and a maintenance burden.",
+    "sources": [
+      "https://docs.cloud.google.com/iam/docs/roles-overview"
+    ]
+  },
+  {
+    "id": "sec-015",
+    "section": "3.1",
+    "topic": "kms",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company's security policy states that the team that administers Cloud KMS keys must not be able to use those keys to decrypt data, and the application service accounts that use the keys must not be able to manage them. Which design best implements separation of duties?",
+    "options": [
+      "Grant Cloud KMS Admin to the platform team that also deploys the applications, and encrypter/decrypter to the application service accounts.",
+      "Give the application service accounts the Cloud KMS Admin role to rotate their own keys.",
+      "Keep each application's keys in the application's own project and let the developers administer them.",
+      "Grant Cloud KMS Admin to the security team and encrypter/decrypter to the application service accounts, in a key project."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: splitting key administration roles from key usage roles (and keeping keys in a dedicated project managed by security) is the textbook separation-of-duties pattern. A: the platform team that deploys the applications can act as their service accounts, so one team holds both administration and usage. B: merges administration and usage in the same principal, violating the requirement. C: developers who deploy and use the keys would also be administering them. Autokey also supports this model by letting developers request keys with minimal permissions while key administration stays centralised.",
+    "sources": [
+      "https://docs.cloud.google.com/kms/docs/kms-autokey",
+      "https://docs.cloud.google.com/iam/docs/using-iam-securely"
+    ]
+  },
+  {
+    "id": "sec-016",
+    "section": "3.1",
+    "topic": "remote_access",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "Operations staff must SSH to Compute Engine VMs that have no external IP addresses. The company has no VPN to this VPC and does not want a bastion host. Choose two steps to enable access using Identity-Aware Proxy TCP forwarding.",
+    "options": [
+      "Create a firewall rule allowing ingress on tcp:22 from 35.235.240.0/20 to the VMs.",
+      "Assign an ephemeral external IP to each VM and allow ingress on port 22 from 0.0.0.0/0.",
+      "Create a Cloud NAT gateway for the subnet to give the VMs a path for SSH sessions.",
+      "Enable Private Google Access on the subnet so SSH sessions reach the VMs through Google APIs.",
+      "Grant the IAP-secured Tunnel User role to the operations group on the project."
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "E and A: IAP TCP forwarding authorises users via the IAP-secured Tunnel User role (roles/iap.tunnelResourceAccessor, plus permission to log in to the VM, for example an OS Login role; grant both on the specific VMs rather than the project when only some VMs are in scope) and IAP connects from the 35.235.240.0/20 range, which the firewall must allow for the relevant port. C: Cloud NAT handles outbound connections, not inbound SSH. B: re-introduces public exposure, contradicting the goal. D: Private Google Access lets VMs reach Google APIs; it does not provide an inbound SSH path, which IAP TCP forwarding does.",
+    "sources": [
+      "https://docs.cloud.google.com/iap/docs/using-tcp-forwarding"
+    ]
+  },
+  {
+    "id": "sec-017",
+    "section": "3.1",
+    "topic": "remote_access",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An internal HR web application runs on Compute Engine behind an external HTTPS load balancer with Identity-Aware Proxy enabled. A penetration test shows an attacker with a leaked VM external IP can reach the application directly without authenticating. What should you do?",
+    "options": [
+      "Allow ingress to the backend from the load balancer and health-check ranges, blocking direct access to the VM.",
+      "Enable Cloud Armor on the load balancer and add a rule filtering direct requests to the VM external IP.",
+      "Enable Data Access audit logs for IAP and alert on requests that reach the VM without passing through the load balancer.",
+      "Replace IAP with application-level login and session handling in the HR application."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: IAP only protects traffic that passes through it; if backends are reachable directly, firewall rules must block traffic that bypasses the load balancer. B: Cloud Armor attaches to the load balancer and does not protect a path that skips it. C: logs detect but do not prevent. D: abandons a central authorisation layer instead of fixing the bypass.",
+    "sources": [
+      "https://docs.cloud.google.com/iap/docs/concepts-overview"
+    ]
+  },
+  {
+    "id": "sec-018",
+    "section": "3.1",
+    "topic": "remote_access",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "Auditors found many unmanaged SSH public keys in instance metadata across the organization. The company wants SSH access governed by IAM, automatically revoked when someone leaves the group, with optional 2-step verification. What should you enable?",
+    "options": [
+      "Install service account keys on each VM and have administrators sign in with them.",
+      "Enable interactive serial console access for administrators and manage who can use it with IAM roles on the instances.",
+      "Enable OS Login and grant roles/compute.osLogin or roles/compute.osAdminLogin to groups.",
+      "Keep project-wide metadata SSH keys and manage the list in a shared spreadsheet."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: OS Login ties Linux accounts to Google identities, checks IAM permissions at each login, ignores metadata SSH keys when enabled, supports 2FA and writes audit logs; the compute.requireOsLogin org policy can enforce it. D: this is the problem being fixed. A: service account keys are not interactive human access and are a security risk. B: serial console is a troubleshooting channel and is not a governed access model.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/oslogin"
+    ]
+  },
+  {
+    "id": "sec-019",
+    "section": "3.1",
+    "topic": "remote_access",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer wants employees to reach an internal web app protected by Identity-Aware Proxy only from company-managed devices with a current OS version and from approved countries, without a VPN. Which capability provides this?",
+    "options": [
+      "Cloud NAT with static external IP addresses, which are then allow-listed on the IAP-protected app.",
+      "Chrome Enterprise Premium (formerly BeyondCorp Enterprise) with access levels for device posture and location.",
+      "A firewall rule on the application's VMs that lists the employees' home and office IP addresses.",
+      "The organization policy constraint iam.allowedPolicyMemberDomains, set to the company's customer ID."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: Chrome Enterprise Premium context-aware access evaluates identity, device posture and location through access levels (device policy needs Endpoint Verification), and IAP/IAM Conditions enforce them. C: home IPs change and do not represent device posture. D: only controls who can be granted roles. A: Cloud NAT provides outbound translation and is unrelated to inbound user context.",
+    "sources": [
+      "https://docs.cloud.google.com/chrome-enterprise-premium/docs/overview",
+      "https://docs.cloud.google.com/access-context-manager/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-020",
+    "section": "3.1",
+    "topic": "kms",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A healthcare analytics firm must be able to demonstrate to regulators that it can render BigQuery data unreadable by disabling a key it controls, and must log every use of that key. Keys can remain in Google Cloud. Which is the best fit?",
+    "options": [
+      "Customer-supplied encryption keys (CSEK) passed with each BigQuery query and held by the analysts.",
+      "Client-side encryption of the sensitive fields in a custom application before loading into BigQuery.",
+      "Default Google-managed encryption, with Data Access audit logs enabled on the BigQuery datasets.",
+      "Customer-managed encryption keys (CMEK) in Cloud KMS, with audit logging on key use."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: CMEK gives customer-owned keys whose lifecycle (disable, destroy, rotate) the customer controls, with Cloud KMS audit logs; disabling the key blocks decryption. C: Google-owned default keys give the customer no key control. A: CSEK is a Compute Engine/Cloud Storage-style option (and CSEK for Compute Engine disks is deprecated); it is not how BigQuery encryption works. B: possible but needlessly complex and loses native query capabilities when CMEK already meets the requirement.",
+    "sources": [
+      "https://docs.cloud.google.com/security/encryption/default-encryption",
+      "https://docs.cloud.google.com/kms/docs/key-management-service",
+      "https://docs.cloud.google.com/compute/docs/disks/customer-supplied-encryption"
+    ]
+  },
+  {
+    "id": "sec-021",
+    "section": "3.1",
+    "topic": "kms",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A large company wants every new Cloud Storage bucket, Compute Engine disk and Cloud SQL instance to be protected by CMEK with HSM-backed keys. The central security team does not want to be a bottleneck by pre-creating key rings and keys for hundreds of teams, and developers must not receive broad KMS permissions. What should you use?",
+    "options": [
+      "Cloud KMS Autokey enabled on the relevant folders.",
+      "Cloud External Key Manager with a key per team.",
+      "CSEK keys distributed by the security team.",
+      "Manually pre-create a key per team and grant them cloudkms.admin."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: Autokey creates key rings, keys (HSM protection level) and service accounts on demand during resource creation, requires only a minimal permission from developers and keeps keys centrally governed. B: EKM adds an external dependency and manual coordination and is not about automating provisioning. C: CSEK is a different model, deprecated for Compute Engine disks. D: gives admin rights to developers and recreates the bottleneck.",
+    "sources": [
+      "https://docs.cloud.google.com/kms/docs/kms-autokey"
+    ]
+  },
+  {
+    "id": "sec-022",
+    "section": "3.1",
+    "topic": "kms",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A financial institution's regulator requires that encryption key material be stored in the institution's own on-premises HSMs and never held by Google, and the institution accepts that cloud data becomes unreadable if the key is unreachable. Which key option should you choose?",
+    "options": [
+      "Cloud HSM keys with the HSM protection level, created in the Google Cloud location nearest to the data.",
+      "Cloud KMS software keys with automatic rotation and a short rotation period.",
+      "Cloud External Key Manager (Cloud EKM) with a supported external key manager partner.",
+      "Google default encryption together with Access Transparency and Access Approval."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: Cloud EKM keeps key material in a supported external manager (e.g. Fortanix, Futurex, Thales); Google does not cache the key, so every operation depends on the external key's availability (FAILED_PRECONDITION if unavailable). A: Cloud HSM is Google-managed hardware, so key material is in Google's infrastructure. B: software keys are held by Google. D: default encryption uses Google-owned keys; Access Transparency logs Google staff access but does not put keys under customer custody.",
+    "sources": [
+      "https://docs.cloud.google.com/kms/docs/ekm",
+      "https://docs.cloud.google.com/kms/docs/key-management-service"
+    ]
+  },
+  {
+    "id": "sec-023",
+    "section": "3.1",
+    "topic": "kms",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "On day 5, an administrator realises that a CMEK key version protecting a production Cloud SQL instance was scheduled for destruction by mistake. The key uses the default destruction schedule. What should they do?",
+    "options": [
+      "Set the key version to the disabled state, which cancels the scheduled destruction, and enable it again after the review.",
+      "Restore the key version during the scheduled-for-destruction period, then enable it.",
+      "Create a new key with the same name; the data will decrypt automatically with it.",
+      "Contact Google Support to recover the key material after the scheduled destruction has completed."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: a version scheduled for destruction (default 30 days, configurable) can be restored; a restored version is disabled and must be enabled before use. A: a version in the scheduled-for-destruction state cannot simply be disabled; it must be restored, which leaves it disabled until enabled. C: a new key has different key material, and key names cannot be reused after deletion. D: after the period ends the key material is destroyed and data is crypto-shredded; it cannot be recovered except by re-importing the same imported key material.",
+    "sources": [
+      "https://docs.cloud.google.com/kms/docs/destroy-restore",
+      "https://docs.cloud.google.com/kms/docs/resource-hierarchy",
+      "https://docs.cloud.google.com/kms/docs/key-states"
+    ]
+  },
+  {
+    "id": "sec-024",
+    "section": "3.1",
+    "topic": "kms",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A fintech signs documents with an asymmetric Cloud KMS signing key. Compliance requires that the key be rotated every 90 days. Which statement describes the correct approach?",
+    "options": [
+      "Set a 90-day automatic rotation period on the asymmetric key and let Cloud KMS create new versions by itself.",
+      "Apply the symmetric-key rotation schedule at the key ring level, which also covers the asymmetric key.",
+      "Rotate manually on a 90-day schedule: create a new key version, distribute its public key, and update applications to use it.",
+      "Replace the asymmetric key with a symmetric encryption key and rotate it automatically each 90 days."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Cloud KMS does not support automatic rotation of asymmetric keys, because extra steps are needed before the new version can be used: for signing keys you must distribute the public key of the new version and update applications to specify the new version in sign calls. So rotation must be run as a manual (or externally scheduled) process (C). A: the rotation-period setting is not available for asymmetric keys. B: there is no key-ring-level schedule that overrides this limitation. D: symmetric encryption keys cannot produce asymmetric digital signatures that others can verify with a public key, so this would not meet the signing requirement.",
+    "sources": [
+      "https://docs.cloud.google.com/kms/docs/key-rotation",
+      "https://docs.cloud.google.com/kms/docs/asymmetric-key-rotation"
+    ]
+  },
+  {
+    "id": "sec-025",
+    "section": "3.1",
+    "topic": "secrets",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A Cloud Run service currently reads its database password from an environment variable committed in a Terraform file. You must remove the secret from source control and allow audit of who accessed it, while supporting rotation. What should you do?",
+    "options": [
+      "Store the password as an object in a private Cloud Storage bucket and have the service read it at startup using its service account.",
+      "Encrypt the password with Cloud KMS and commit the ciphertext to the repository.",
+      "Store the password as a project-level metadata key and read it from the metadata server.",
+      "Store it in Secret Manager, grant the runtime service account access, and reference the secret version."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: Secret Manager provides versioned secrets, IAM-based access with audit logging, CMEK support and rotation recommendations, purpose-built for credentials. A: a bucket is not designed for secret lifecycle, versioning and access auditing at secret granularity. B: ciphertext in source control still ties the secret to the repo and KMS does not store or version arbitrary secrets for you. C: metadata is readable by anything on the VM and not an audited secret store.",
+    "sources": [
+      "https://docs.cloud.google.com/secret-manager/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-026",
+    "section": "3.1",
+    "topic": "data_protection",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer's analysts must join customer records across several BigQuery tables on national ID, but must never see the real IDs. A small compliance team must be able to restore the original IDs when legally required. Which Sensitive Data Protection approach fits?",
+    "options": [
+      "Replace national IDs with deterministic-encryption (or format-preserving) tokens using a KMS-wrapped key.",
+      "Mask the leading digits of each national ID with asterisks using a character-masking transformation applied to the tables.",
+      "Bucket the national IDs into numeric ranges and expose just the range to analysts.",
+      "Redact the national IDs with a redaction transformation before analysts query the tables."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: cryptographic tokenization (deterministic encryption AES-SIV, or FPE-FFX) is reversible with the key and preserves referential integrity so joins still work. D: redaction removes the value, so neither joins nor re-identification are possible. B: masking is irreversible and collapses distinct IDs. C: bucketing generalises into ranges, irreversible and useless for joining individual records.",
+    "sources": [
+      "https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference"
+    ]
+  },
+  {
+    "id": "sec-027",
+    "section": "3.2",
+    "topic": "pci",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A retailer's online store captures payment card numbers (PANs), and the data warehouse team wants to analyse purchase patterns. Management wants to minimise the scope of the PCI DSS assessment. Choose two measures.",
+    "options": [
+      "Isolate the systems that store, process or transmit card data in dedicated projects with tightly controlled access.",
+      "Enable CMEK on the analytics BigQuery datasets to take the encrypted card data out of PCI DSS scope.",
+      "Tokenize PANs at ingestion with Sensitive Data Protection so the analytics environment holds just tokens.",
+      "Move the analytics workload into an Assured Workloads FedRAMP High folder to reduce the PCI scope.",
+      "Sign a Business Associate Agreement with Google to cover the cardholder data."
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "C and A: tokenization removes real card data from downstream systems, and isolating the CDE keeps the scope small. B: encrypting cardholder data does not remove a system from scope if it stores/processes it, and tokens (not encrypted PANs in analytics) are what reduce scope. E: a BAA relates to HIPAA, not PCI. D: FedRAMP High is a US government programme and not a PCI scope-reduction measure. Remember Google is a PCI DSS service provider, but configuration and scope remain customer responsibilities.",
+    "sources": [
+      "https://cloud.google.com/security/compliance/pci-dss",
+      "https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference"
+    ]
+  },
+  {
+    "id": "sec-028",
+    "section": "3.1",
+    "topic": "data_protection",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A bank must find where personal data lives across thousands of BigQuery tables and Cloud Storage buckets in 15 folders, and wants continuously updated, high-level visibility rather than a deep scan of each table. What should it use?",
+    "options": [
+      "Web Security Scanner custom scans against the application endpoints in the 15 folders, run weekly.",
+      "Security Health Analytics compliance monitoring with the CIS benchmark enabled across the organization.",
+      "Sensitive Data Protection discovery, generating data profiles at folder or organization scope.",
+      "Create a Sensitive Data Protection inspection job for each bucket and table."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: data profiling is the discovery service that surveys large estates at a high level and shows where sensitive data resides. D: inspection jobs give precise match locations but must be configured per source; it suits deep scans, not estate-wide visibility. A: Web Security Scanner crawls web applications for vulnerabilities, not data stores. B: Security Health Analytics checks configuration against benchmarks, not data content.",
+    "sources": [
+      "https://docs.cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    ]
+  },
+  {
+    "id": "sec-029",
+    "section": "3.1",
+    "topic": "confidential",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A genomics company runs a lift-and-shift analysis application on Compute Engine. Policy requires that data in memory be protected from the host and hypervisor operators, with minimal application changes and negligible performance impact. Which option should you choose?",
+    "options": [
+      "Cloud KMS CMEK on the persistent disks and on the Cloud Storage buckets.",
+      "Confidential VMs, for example based on AMD SEV-SNP or Intel TDX, for the analysis nodes.",
+      "Sole-tenant nodes to keep the workload on physical servers dedicated to the company.",
+      "A VPC Service Controls perimeter around the project that hosts the workload and its data."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: Confidential VMs encrypt memory with keys in hardware inaccessible to the hypervisor, protecting data in use, with negligible to minimal performance overhead and no app changes. A: CMEK protects data at rest, not memory. C: sole tenancy gives physical isolation from other customers, but does not encrypt memory against host operators. D: perimeters control API data movement, not runtime memory confidentiality. (For multiple parties jointly analysing data, Confidential Space is the related option.)",
+    "sources": [
+      "https://docs.cloud.google.com/confidential-computing/confidential-vm/docs/confidential-vm-overview"
+    ]
+  },
+  {
+    "id": "sec-030",
+    "section": "3.1",
+    "topic": "vpc_sc",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A threat model includes compromised credentials of a data engineer who might copy sensitive BigQuery tables to a BigQuery dataset in an external Google Cloud project outside the company. IAM roles are already least-privilege. Which control best reduces this exfiltration risk?",
+    "options": [
+      "VPC firewall egress deny rules on the VMs, blocking traffic to external projects' API addresses.",
+      "Cloud Armor security policies in front of the BigQuery API, with rate limiting per user.",
+      "Private Google Access on the subnets, using private routes to Google APIs.",
+      "A VPC Service Controls perimeter around the projects containing BigQuery and Cloud Storage."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: VPC Service Controls blocks reading from or copying data to resources outside the perimeter even with valid credentials, covering API calls to Google-managed services. A: firewall rules govern VM network traffic, not API-level copy operations between projects (and the engineer may not even use a VM). B: Cloud Armor protects load-balanced web services and is not applied to Google APIs. C: Private Google Access lets private-IP VMs reach Google APIs; it does not stop data copying to other projects.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc-service-controls/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-031",
+    "section": "3.1",
+    "topic": "vpc_sc",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "You must introduce a VPC Service Controls perimeter around a production project hosting many Cloud Storage and BigQuery integrations that are poorly documented. You want to know what would be blocked before any outage can occur. What should you do?",
+    "options": [
+      "Create the perimeter in dry run mode and review the logged violations before enforcing it.",
+      "Enforce the perimeter immediately in production and revert quickly if any of the integrations breaks.",
+      "Create perimeter bridges to the other projects first and enforce afterwards.",
+      "Skip the perimeter and rely on least-privilege IAM roles and audit logs instead."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: dry run mode monitors requests to protected services without enforcing, showing what would be denied so access levels, ingress and egress rules can be tuned first. B: risks production outages. C: bridges allow bidirectional access among projects, widening access rather than discovering needs; rules are the recommended granular tool. D: IAM does not provide the context-based exfiltration protection that was the goal.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc-service-controls/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-032",
+    "section": "3.1",
+    "topic": "vpc_sc",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "Two VPC Service Controls perimeters exist: 'data-lake' and 'ml-platform'. A single service account in ml-platform must read one specific bucket in data-lake; nothing else should cross the boundary. Which is the Google-recommended approach?",
+    "options": [
+      "Remove Cloud Storage from the restricted services of the data-lake perimeter to allow the call.",
+      "Create a perimeter bridge between the two perimeters and add both projects to the bridge.",
+      "Add an ingress rule on data-lake and a matching egress rule on ml-platform for that service account and Cloud Storage.",
+      "Merge the two perimeters into a single perimeter containing the projects of both and keep the IAM roles."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: when a request crosses perimeters, the policies of all involved perimeters must allow it, so you add an ingress rule on the destination perimeter and a matching egress rule on the source perimeter, scoped by identity, service, method and resource; Google presents ingress/egress rules as the granular replacement for bridges. B: bridges grant equal, bidirectional access between whole projects, far broader than required. D: merging exposes everything in each perimeter to the other. A: removing the service from the restricted list drops the protection for every client of that service.",
+    "sources": [
+      "https://docs.cloud.google.com/vpc-service-controls/docs/overview",
+      "https://docs.cloud.google.com/vpc-service-controls/docs/ingress-egress-rules"
+    ]
+  },
+  {
+    "id": "sec-033",
+    "section": "3.1",
+    "topic": "supply_chain",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Only container images built by your Cloud Build pipeline from the main branch may run on production GKE clusters, and the cluster must reject anything else at deployment time. What should you implement?",
+    "options": [
+      "Web Security Scanner scans of the cluster's endpoints before each release.",
+      "Binary Authorization requiring an attestation that the image was built by Cloud Build from main.",
+      "Artifact Analysis vulnerability scanning on each image push, with alerts for critical findings.",
+      "An IAM deny policy on the Kubernetes Engine API for everyone except the Cloud Build service account."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: Binary Authorization enforces deploy-time policy; attestations are signed records for an image digest and can confirm that a Cloud Build pipeline built it; non-compliant images are blocked and logged. C: scanning finds vulnerabilities but does not enforce who built an image. D: IAM deny policies cannot evaluate image provenance. A: Web Security Scanner tests web applications for XSS and similar flaws, unrelated to image provenance.",
+    "sources": [
+      "https://docs.cloud.google.com/binary-authorization/docs/overview",
+      "https://docs.cloud.google.com/build/docs/securing-builds/view-build-provenance"
+    ]
+  },
+  {
+    "id": "sec-034",
+    "section": "3.1",
+    "topic": "supply_chain",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A software company wants its Java and Python builds to consume open-source dependencies that Google has built from source, with verifiable SLSA provenance, SBOMs and vulnerability (VEX) data, delivered through Artifact Registry. Which service fits?",
+    "options": [
+      "Binary Authorization.",
+      "Cloud Source Repositories mirroring of upstream projects.",
+      "An Artifact Registry remote repository that proxies the public package registry.",
+      "Assured Open Source Software."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: Assured OSS provides Google-built, secured packages (Java, Go, Python and JavaScript/NPM; a Free tier and a Premium tier that comes with Security Command Center Premium) built to SLSA level 3 with signed provenance, SBOMs (e.g. SPDX) and VEX data in Artifact Registry. C: a remote repository proxies upstream as-is and adds no vetting or provenance. A: Binary Authorization enforces deployment policy for container images, not dependency sourcing. B: mirroring source code does not provide built, vetted packages.",
+    "sources": [
+      "https://docs.cloud.google.com/assured-open-source-software/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-035",
+    "section": "3.1",
+    "topic": "ai_security",
+    "case_study": "cymbal_retail",
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cymbal is deploying a customer-facing generative AI virtual agent. Security requires screening user prompts for prompt injection and jailbreak attempts and screening model responses for leaked PII, with an organization-wide minimum baseline that project teams cannot weaken. What should you use?",
+    "options": [
+      "Model Armor templates in each project, with organization-level floor settings.",
+      "Cloud Armor preconfigured WAF rules on the application's external load balancer.",
+      "A VPC Service Controls perimeter around the project that hosts the model endpoint.",
+      "Binary Authorization policies on the application's container images in GKE."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: Model Armor screens prompts and responses (prompt injection, jailbreak, sensitive data via basic or Sensitive Data Protection templates, harmful content) and floor settings set minimum protections for all project-level templates. B: Cloud Armor filters HTTP-layer attacks, not LLM-specific prompt semantics or response PII. C: VPC-SC limits API exfiltration paths but does not inspect prompts or responses. D: Binary Authorization controls which container images deploy, not runtime content safety.",
+    "sources": [
+      "https://docs.cloud.google.com/model-armor/overview"
+    ]
+  },
+  {
+    "id": "sec-036",
+    "section": "3.1",
+    "topic": "ai_security",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Before fine-tuning a model, a company must make sure that customer support transcripts stored in Cloud Storage do not contain raw names, card numbers or phone numbers. Which approach best meets this with the least custom code?",
+    "options": [
+      "Place the training job in a VPC Service Controls perimeter to keep the PII inside the organization's boundary.",
+      "Rely on Model Armor to sanitize the training data automatically as the tuning job reads it.",
+      "Run Sensitive Data Protection inspection and de-identification on the transcripts and train on the output.",
+      "Encrypt the bucket with a customer-managed key and limit read access to the tuning job's service account."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: Sensitive Data Protection finds infoTypes and transforms them (redaction, replacement, masking, tokenization) before training. D: CMEK protects data at rest; the authorized training job decrypts it transparently, so PII remains in the data. A: perimeters restrict data movement, they do not remove or alter content. B: Model Armor screens prompts and responses at inference time; it is not a training-data sanitisation tool (though it can use SDP templates for prompts/responses).",
+    "sources": [
+      "https://docs.cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview",
+      "https://docs.cloud.google.com/model-armor/overview"
+    ]
+  },
+  {
+    "id": "sec-037",
+    "section": "3.1",
+    "topic": "audit",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security investigation needs to know which users read objects in a sensitive Cloud Storage bucket last month, but Cloud Logging shows only configuration changes for the bucket. What is the most likely cause and fix?",
+    "options": [
+      "Policy Denied audit logs are switched off by default for the bucket; enable them in the console.",
+      "Data Access audit logs are disabled by default for Cloud Storage; enable them (expect extra log volume).",
+      "Admin Activity audit logs were disabled on the project at some point; re-enable them in the console.",
+      "System Event audit logs expire after one day by default; extend the retention period for the bucket."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: except for BigQuery, Data Access audit logs are disabled by default, so object reads are not recorded until enabled. C: Admin Activity logs are always written and cannot be disabled (they are the config changes seen). D: System Event logs are always written, they are not what records user reads. A: Policy Denied logs are generated by default and cannot be disabled; they record denials, not successful reads.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/audit"
+    ]
+  },
+  {
+    "id": "sec-038",
+    "section": "3.2",
+    "topic": "audit",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A regulator requires that organization-wide administrative audit logs be kept for seven years and that even project owners and organization admins cannot shorten retention or delete them before then. Which design meets the requirement?",
+    "options": [
+      "Keep the default _Default bucket with its default retention and export the logs manually each quarter.",
+      "Route the audit logs to a Pub/Sub topic that has a seven-year message retention setting for later replay.",
+      "Increase the retention of the _Required log bucket in each project to 2,555 days using gcloud.",
+      "Create an organization aggregated sink to a locked log bucket in a security project with 2,555-day retention."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: log buckets support retention from 1 to 3,650 days and locking is irreversible, so retention cannot be shortened and the bucket cannot be deleted until entries have met retention; an aggregated sink at the organization captures logs for all child projects. Putting the bucket in a dedicated security project (ideally with a project lien) limits who can delete the project. C: the retention of the _Required bucket cannot be changed. A: _Default retention is 30 days and manual export is error-prone. B: Pub/Sub is a message bus, not an archive with seven-year retention.",
+    "sources": [
+      "https://docs.cloud.google.com/logging/docs/buckets",
+      "https://docs.cloud.google.com/logging/quotas",
+      "https://docs.cloud.google.com/logging/docs/export/configure_export_v2"
+    ]
+  },
+  {
+    "id": "sec-039",
+    "section": "3.2",
+    "topic": "access_transparency",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A government-regulated customer wants Google support or engineering staff to obtain explicit approval from the customer's security team before they can access customer content for troubleshooting. Which feature provides this?",
+    "options": [
+      "Access Approval, which requires Access Transparency to be enabled for the organization first.",
+      "Access Transparency, which logs and gates access by Google staff to customer content.",
+      "Cloud Audit Logs Data Access logs, which record access to customer resources.",
+      "VPC Service Controls in dry run mode, which reports access attempts without blocking."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: Access Approval requires an authorised customer administrator to approve Google administrator access to customer data; Access Transparency must be enabled first. B: Access Transparency only logs actions of Google personnel, it does not gate them. C: Data Access logs record customer-side activity on resources, not an approval workflow for Google staff. D: dry run is a VPC-SC monitoring mode. (Key Access Justifications addresses approval of key access requests with EKM, a different control.)",
+    "sources": [
+      "https://docs.cloud.google.com/assured-workloads/access-approval/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-040",
+    "section": "3.2",
+    "topic": "assured_workloads",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A US defense contractor must run workloads that satisfy FedRAMP High with support staff located in the US and resources restricted to US regions. The security team wants a packaged set of guardrails applied to a folder rather than hand-building organization policies. What should they use?",
+    "options": [
+      "Compliance Reports Manager, to download FedRAMP High attestations for the workloads.",
+      "A VPC Service Controls perimeter around the projects that hold the workloads, with an access level for US IP ranges.",
+      "Assured Workloads with the FedRAMP High control package on a folder, with Assured Support.",
+      "The gcp.resourceLocations organization policy restricted to US locations, set on the organization node."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C: Assured Workloads applies control packages (FedRAMP Moderate/High, CJIS, IL2/IL4/IL5, ITAR, HIPAA etc.) to a folder, enforcing residency through org policy and providing personnel/location controls via Assured Support (US-located staff for FedRAMP High). D: handles resource location, nothing about personnel or the compliance package. A: provides Google's compliance reports; it does not enforce controls. B: addresses exfiltration and network context, not personnel access or the control package.",
+    "sources": [
+      "https://docs.cloud.google.com/assured-workloads/docs/overview"
+    ]
+  },
+  {
+    "id": "sec-041",
+    "section": "3.2",
+    "topic": "sovereignty",
+    "case_study": "knightmotives_automotive",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "KnightMotives must meet EU data protection regulations for connected-vehicle telemetry and wants EU data residency, control over encryption keys by the company, and visibility into any Google staff access to its data. Choose three controls.",
+    "options": [
+      "Cloud EKM (or CMEK) so the company controls the keys, optionally with Key Access Justifications.",
+      "Access Transparency together with Access Approval for Google staff access to the data.",
+      "Keep telemetry in EU regions but replicate it to a US region for simpler governance and a single audit scope.",
+      "Keep Data Access audit logs off and rely on the application logs for visibility to reduce the personal data stored about users.",
+      "Assured Workloads EU data boundary on the folder, with the gcp.resourceLocations restriction."
+    ],
+    "answer": [
+      0,
+      1,
+      4
+    ],
+    "explanation": "E, A and B: Assured Workloads boundaries restrict where data is stored and processed, EKM/CMEK give key control, and Access Transparency plus Access Approval give logs and approval for Google staff access. D: Admin Activity logs cannot be disabled, and leaving Data Access logs off removes the visibility the audit needs; audit logs are a compliance control, not a liability. C: replicating telemetry to the US contradicts EU residency requirements.",
+    "sources": [
+      "https://docs.cloud.google.com/assured-workloads/docs/overview",
+      "https://docs.cloud.google.com/assured-workloads/access-approval/docs/overview",
+      "https://docs.cloud.google.com/kms/docs/ekm"
+    ]
+  },
+  {
+    "id": "sec-042",
+    "section": "3.1",
+    "topic": "scc",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A security team wants near-real-time detection of threats in Google Cloud logs, such as a leaked service account key being used or brute-force SSH, plus detection of misconfigurations mapped to CIS and PCI DSS benchmarks. They do not need AWS or Azure coverage. Which Security Command Center tier is required?",
+    "options": [
+      "Standard tier.",
+      "Premium tier.",
+      "Cloud Audit Logs with log-based alerting policies in Cloud Monitoring, without SCC.",
+      "Web Security Scanner managed scans on the web applications."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B: Premium includes Event Threat Detection (log-based threat detection), Security Health Analytics, compliance monitoring and Container/VM Threat Detection. A: Standard does not include Event Threat Detection or Security Health Analytics for new activations. C: log-based alerts would need self-built detection rules and give no managed threat detection or CIS/PCI benchmark mapping. D: WSS scans web apps for vulnerabilities and does not do log-based threat detection. Note: multicloud and SOAR are Enterprise-only features, and the Enterprise tier is scheduled to shut down on 21 May 2027.",
+    "sources": [
+      "https://docs.cloud.google.com/security-command-center/docs/service-tiers",
+      "https://docs.cloud.google.com/security-command-center/docs/concepts-event-threat-detection-overview"
+    ]
+  },
+  {
+    "id": "sec-043",
+    "section": "3.2",
+    "topic": "compliance",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "An enterprise customer's auditor asks for evidence of Google Cloud's SOC 2 and ISO/IEC 27001 attestations for your vendor risk file. Where do you obtain them?",
+    "options": [
+      "Security Command Center compliance monitoring.",
+      "Cloud Audit Logs Admin Activity logs.",
+      "Assured Workloads violation monitoring.",
+      "Compliance Reports Manager."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D: Compliance Reports Manager gives on-demand access, at no additional cost, to Google's ISO/IEC certificates, SOC reports and self-assessments. A: SCC compliance monitoring evaluates your resources against benchmarks (CIS, PCI-DSS, NIST), not Google's own audit reports. B: audit logs record activity in your environment. C: violation monitoring notifies about breaches of Assured Workloads controls in your folders.",
+    "sources": [
+      "https://cloud.google.com/security/compliance/compliance-reports-manager"
+    ]
+  },
+  {
+    "id": "sec-044",
+    "section": "3.2",
+    "topic": "compliance",
+    "case_study": "ehr_healthcare",
+    "type": "single",
+    "difficulty": 2,
+    "question": "EHR Healthcare will store protected health information in Google Cloud. Which statement reflects Google's HIPAA guidance?",
+    "options": [
+      "Accept Google's BAA, use the products it covers, and keep PHI out of metadata, labels and logs.",
+      "Any Google Cloud service, including pre-GA products, can be used with PHI once the BAA is signed.",
+      "HIPAA responsibilities rest with Google for the infrastructure, so the customer needs to do nothing beyond signing the BAA.",
+      "Google Cloud holds an HHS HIPAA certification, so no further action is needed by the customer."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A: the BAA is required, only covered services may handle PHI (disable or avoid others), and PHI should not appear in metadata, labels or logs. D: HHS has no HIPAA certification programme, and compliance is a shared responsibility. B: not all services are covered and pre-GA offerings should not be used with PHI unless stated. C: customers must configure and secure their own environments and applications.",
+    "sources": [
+      "https://docs.cloud.google.com/security/compliance/hipaa"
+    ]
+  },
+  {
+    "id": "sec-045",
+    "section": "3.2",
+    "topic": "compliance",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A children's learning app is moving to Google Cloud. Which two statements about responsibilities under the shared responsibility model are correct? Choose two.",
+    "options": [
+      "Moving to a PaaS service transfers legal responsibility for the app's compliance with children's privacy law to Google.",
+      "Using a Google SOC 2 report makes the customer's own application SOC 2 compliant.",
+      "Google's compliance reports cover its infrastructure and services; customers must still configure and operate their own workloads compliantly.",
+      "The customer remains responsible for classifying collected data, configuring IAM and encryption, and deciding what personal data to collect.",
+      "Google is responsible for obtaining parental consent from the app's users and for notices to parents."
+    ],
+    "answer": [
+      2,
+      3
+    ],
+    "explanation": "D and C: customers always own their data, access management and configuration, and Google's attestations apply to the platform; compliance with children's privacy requirements is determined by what the customer collects and how it processes it. E: consent and notice obligations belong to the app operator. A: even in PaaS and SaaS models customers retain responsibility for data and access, and for legal compliance of their own service. B: platform attestations do not cover the customer's own applications and processes.",
+    "sources": [
+      "https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate",
+      "https://cloud.google.com/security/compliance/coppa"
+    ]
+  },
+  {
+    "id": "sec-046",
+    "section": "3.1",
+    "topic": "iam service accounts",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Three applications run on separate Compute Engine VMs in one project. One reads from a Cloud Storage bucket, one writes to a Pub/Sub topic, and one queries a BigQuery dataset. Today all three run as the Compute Engine default service account, and each VM has narrow access scopes. The security team wants least privilege that also applies to gRPC calls. What should the architect recommend?",
+    "options": [
+      "Create one user-managed service account per application, grant each only the roles it needs on its own bucket, topic or dataset, and give each VM the cloud-platform scope.",
+      "Keep the default service account, grant it the union of the roles all three applications need, and rely on the narrow access scopes on each VM to separate them.",
+      "Create one shared user-managed service account with the three roles granted at the project level, and attach it to all three VMs with the cloud-platform scope.",
+      "Keep the default service account with the Editor role, and use VPC firewall rules with network tags to restrict which Google APIs each VM can reach."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Google recommends the cloud-platform scope with access controlled by IAM roles on the service account; a dedicated user-managed service account per workload, with roles on the specific resource, gives least privilege. Access scopes are a legacy mechanism and don't apply to gRPC calls, so they can't be the separation boundary. One shared account gives every application all three permissions. Editor is a broad basic role, and firewall rules control network traffic, not which API methods an identity may call.",
+    "sources": [
+      "https://cloud.google.com/compute/docs/access/service-accounts"
+    ]
+  }
+]

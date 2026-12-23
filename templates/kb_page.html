@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import rating, drill_button with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<article class="prose">
+  <p class="small"><a href="{{ url_for('kb_index') }}">All study guides</a></p>
+  {{ intro|safe }}
+  {% if sections|length > 1 %}<p><button type="button" id="open-all">Open all sections</button></p>{% endif %}
+  {% for s in sections %}
+  <details class="fold" {{ 'open' if loop.first }}><summary><h2 {% if s.id %}id="{{ s.id }}"{% endif %}>{{ s.title|safe }}</h2></summary>
+  <div class="fold-body">{{ s.body|safe }}</div></details>
+  {% endfor %}
+</article>
+<section class="card" aria-label="Your progress on this page">
+  <h2 id="know">How well do you know this?</h2>
+  {{ rating(url_for('kb_page', rel=rel), st.confidence if st else None, 'know') }}
+  <p class="muted small" id="rating-note">{% if st %}Last reviewed {{ st.reviewed_at[:16]|replace('T',' ') }}{% else %}Not reviewed yet{% endif %}</p>
+  <form method="post">
+    <label for="notes">My notes</label>
+    <p class="muted small" id="notes-help">Your own summary, mnemonics, things you got wrong</p>
+    <textarea name="notes" id="notes" aria-describedby="notes-help">{{ note }}</textarea>
+    <button>Save notes</button>
+  </form>
+  {% if drills %}<div class="row">{% for d in drills %}
+    {{ drill_button(d.mode, d.value, 'Drill ' ~ d.n ~ ' questions' ~ (' on this' if drills|length == 1 else ': ' ~ d.name), cls='primary') }}{% endfor %}</div>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const folds = [...document.querySelectorAll("details.fold")], all = document.getElementById("open-all");
+  if (!all) return;
+  const label = () => { const on = folds.every(d => d.open); all.textContent = on ? "Close all sections" : "Open all sections"; };
+  all.onclick = () => { const on = !folds.every(d => d.open); folds.forEach(d => { d.open = on; }); };
+  folds.forEach(d => d.addEventListener("toggle", label));
+})();
+</script>
+<script type="module">
+  if (document.querySelector("code.language-mermaid")) {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
+    const css = getComputedStyle(document.documentElement), v = name => css.getPropertyValue(name).trim();
+    // drawn at full size and scrolled sideways: shrunk to the column, the labels are too small to read
+    mermaid.initialize({ startOnLoad: false, flowchart: { useMaxWidth: false, nodeSpacing: 30, rankSpacing: 36 }, theme: "base", themeVariables: { fontSize: "14px", darkMode: true, background: v("--bg"),
+      primaryColor: v("--panel"), primaryTextColor: v("--ink"), primaryBorderColor: v("--edge"), secondaryColor: v("--line"),
+      tertiaryColor: v("--panel"), lineColor: v("--muted"), textColor: v("--ink"), titleColor: v("--ink"), edgeLabelBackground: v("--bg") } });
+    // a diagram can't be measured inside a closed section, so each one is drawn when its section opens
+    const draw = async root => {
+      const nodes = [...root.querySelectorAll("code.language-mermaid")].filter(c => !c.closest("details:not([open])")).map(c => {
+        const d = document.createElement("div"); d.className = "mermaid"; d.textContent = c.textContent; c.parentElement.replaceWith(d); return d; });
+      if (nodes.length) { await mermaid.run({ nodes }); nodes.forEach(n => { if (n.scrollWidth > n.clientWidth) { n.tabIndex = 0; n.setAttribute("role", "region"); n.setAttribute("aria-label", "Diagram, scrolls sideways"); } }); }
+    };
+    let queue = draw(document);
+    document.querySelectorAll("details.fold").forEach(d => d.addEventListener("toggle", () => { if (d.open) queue = queue.then(() => draw(d)); }));
+  }
+</script>
+{% endblock %}

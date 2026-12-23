@@ -1,0 +1,194 @@
+[
+  {
+    "title": "Google Cloud Fundamentals: Core Infrastructure",
+    "kind": "Course",
+    "minutes": 300,
+    "status": "todo",
+    "rank": 1,
+    "why": "Foundation. Start here if you are new to Google Cloud."
+  },
+  {
+    "title": "Essential Google Cloud Infrastructure: Core Services",
+    "kind": "Course",
+    "minutes": 495,
+    "status": "todo",
+    "rank": 2,
+    "why": "Foundation. Core compute, storage and IAM services."
+  },
+  {
+    "title": "Elastic Google Cloud Infrastructure: Scaling and Automation",
+    "kind": "Course",
+    "minutes": 420,
+    "status": "todo",
+    "rank": 3,
+    "why": "Foundation. Load balancing, autoscaling and automation."
+  },
+  {
+    "title": "Networking in Google Cloud: Hybrid and Multicloud",
+    "kind": "Course",
+    "minutes": 165,
+    "status": "todo",
+    "rank": 4,
+    "why": "Core plan. Interconnect, HA VPN and Cloud Router matter whenever a case study keeps systems on-premises."
+  },
+  {
+    "title": "Networking in Google Cloud: Network Architecture",
+    "kind": "Course",
+    "minutes": 150,
+    "status": "todo",
+    "rank": 5,
+    "why": "Core plan. Network design choices come up across sections 1 and 2."
+  },
+  {
+    "title": "AI Infrastructure: Introduction to AI Hypercomputer",
+    "kind": "Course",
+    "minutes": 60,
+    "status": "todo",
+    "rank": 6,
+    "why": "Core plan. 1 h, named explicitly in the v6.1 guide (1.3, 2.4)."
+  },
+  {
+    "title": "Google Cloud Architecture: Design Principles",
+    "kind": "Course",
+    "minutes": 300,
+    "status": "todo",
+    "rank": 7,
+    "why": "Core plan, selected modules only. The Well-Architected Framework is central to case-study reasoning. Skip modules on topics you already know well."
+  },
+  {
+    "title": "Manage Security in Google Cloud",
+    "kind": "Course",
+    "minutes": 285,
+    "status": "todo",
+    "rank": 8,
+    "why": "Core plan, selected modules only. Section 3 is 17.5%."
+  },
+  {
+    "title": "Build a Certification Study Guide: PCA Exam Prep",
+    "kind": "Course",
+    "minutes": 60,
+    "status": "todo",
+    "rank": 9,
+    "why": "Optional. An overview of the exam and how to plan for it."
+  },
+  {
+    "title": "A Tour of Google Cloud Hands-on Labs",
+    "kind": "Lab",
+    "minutes": 45,
+    "status": "todo",
+    "rank": 10,
+    "why": "Optional. Shows how the hands-on labs work."
+  },
+  {
+    "title": "Networking in Google Cloud: Fundamentals",
+    "kind": "Course",
+    "minutes": null,
+    "status": "todo",
+    "rank": 11,
+    "why": "Optional. Largely overlaps Core Infrastructure and Core Services. Skim only if networking stays weak."
+  },
+  {
+    "title": "Logging and Monitoring in Google Cloud",
+    "kind": "Course",
+    "minutes": 510,
+    "status": "todo",
+    "rank": 12,
+    "why": "Optional, targeted modules. Section 6 is 12.5%."
+  },
+  {
+    "title": "Introduction to AI and Machine Learning on Google Cloud",
+    "kind": "Course",
+    "minutes": 480,
+    "status": "todo",
+    "rank": 13,
+    "why": "Optional, targeted modules. Use if AI/GenAI questions stay weak; the notes in ai_ml.md cover decision-level content."
+  },
+  {
+    "title": "Introduction to Data Engineering on Google Cloud",
+    "kind": "Course",
+    "minutes": 570,
+    "status": "todo",
+    "rank": 14,
+    "why": "Optional, targeted modules (Pub/Sub, Dataflow, BigQuery). Use if storage/database questions stay weak."
+  },
+  {
+    "title": "Developing Applications with Cloud Run on Google Cloud: Fundamentals",
+    "kind": "Course",
+    "minutes": 480,
+    "status": "todo",
+    "rank": 15,
+    "why": "Optional. The exam tests Cloud Run at decision level; compute.md covers it."
+  },
+  {
+    "title": "Observability in Google Cloud",
+    "kind": "Course",
+    "minutes": 390,
+    "status": "todo",
+    "rank": 16,
+    "why": "Optional. Trace, Profiler, Error Reporting (6.2)."
+  },
+  {
+    "title": "Getting Started with Terraform for Google Cloud",
+    "kind": "Course",
+    "minutes": 390,
+    "status": "todo",
+    "rank": 17,
+    "why": "Optional. The exam needs IaC concepts, not HCL syntax."
+  },
+  {
+    "title": "Implementing Cloud Load Balancing for Compute Engine",
+    "kind": "Skill badge",
+    "minutes": 30,
+    "status": "todo",
+    "rank": 18,
+    "why": "Hands-on reinforcement. Skill badges are optional for the exam; do them if you have time left."
+  },
+  {
+    "title": "Build a Secure Google Cloud Network",
+    "kind": "Skill badge",
+    "minutes": 75,
+    "status": "todo",
+    "rank": 19,
+    "why": "Optional hands-on."
+  },
+  {
+    "title": "Implement Cloud Security Fundamentals on Google Cloud",
+    "kind": "Skill badge",
+    "minutes": 105,
+    "status": "todo",
+    "rank": 20,
+    "why": "Optional hands-on."
+  },
+  {
+    "title": "Develop Serverless Applications on Cloud Run",
+    "kind": "Skill badge",
+    "minutes": 75,
+    "status": "todo",
+    "rank": 21,
+    "why": "Optional hands-on."
+  },
+  {
+    "title": "Manage Kubernetes in Google Cloud",
+    "kind": "Skill badge",
+    "minutes": 30,
+    "status": "todo",
+    "rank": 22,
+    "why": "Optional hands-on."
+  },
+  {
+    "title": "Build Infrastructure with Terraform on Google Cloud",
+    "kind": "Skill badge",
+    "minutes": 105,
+    "status": "todo",
+    "rank": 23,
+    "why": "Optional hands-on."
+  },
+  {
+    "title": "Manage Scalable Workloads in GKE",
+    "kind": "Course",
+    "minutes": 4320,
+    "status": "todo",
+    "rank": 24,
+    "why": "72 h is more than most study plans allow. The exam asks GKE at decision level (Autopilot vs Standard, fleets, Config Sync, Cloud Service Mesh), and that is covered in kb/topics/compute.md. Leave it for last or skip it."
+  }
+]

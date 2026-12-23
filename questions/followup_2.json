@@ -1,0 +1,269 @@
+[
+  {
+    "id": "fu2-001",
+    "section": "6.2",
+    "topic": "troubleshooting",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team runs a Deployment on a GKE Standard cluster that uses the default logging settings. Since the last release the Pods restart every few seconds and show CrashLoopBackOff. The application writes all of its messages to stdout and stderr and keeps no log files. An engineer wants to find the cause of the crashes without changing the Deployment. What should the engineer do?",
+    "options": [
+      "Open a shell in the failing container with kubectl exec and read the application's own log files from the directories under /var/log inside that container",
+      "Run kubectl logs POD_NAME --previous, or filter the Pod's stdout entries in Cloud Logging, and check kubectl describe pod for the exit code",
+      "Connect to the node that hosts the Pod over SSH and read the container runtime's log files from the boot disk of that node",
+      "Create a Cloud Monitoring alerting policy on the container restart count and wait for the notification to include the error text"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B is correct: GKE collects the standard output and standard error of containers and stores them in Cloud Logging (stdout at INFO, stderr at ERROR), where the entries use the k8s_container resource type, so the messages written before each crash are still searchable after the container has been replaced. Google's CrashLoopBackOff guide gives kubectl logs POD_NAME --previous for the terminated container, because the current one is often too new to have written anything, and kubectl describe pod for the exit code under Last State (for example OOMKilled or a non-zero application exit). A is wrong because the container exits within seconds, so there is rarely a shell to attach to, and this application writes no log files in the first place. C needs node access, is more privileged than a read of Cloud Logging, and duplicates data that is already collected. D tells the team that restarts are happening, which they already know, and an alert does not carry the application's error message.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/troubleshooting/crashloopbackoff-events",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-logs",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/view-logs"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-002",
+    "section": "4.1",
+    "topic": "disaster recovery",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A game studio is moving a Cloud SQL for MySQL instance from a pilot to production. At the moment the instance has no automated backups and binary logging is off. The business accepts a short outage, but it wants to lose as little data as possible if a faulty release deletes or corrupts rows: it must be able to return the data to the minute before the faulty change. What should the architect configure?",
+    "options": [
+      "Add a read replica in the same region and promote it to primary when the faulty change is discovered, then repoint the application",
+      "Turn on automated daily backups with 30 days of retention and restore the most recent backup after an incident is found",
+      "Schedule an hourly export of the databases to Cloud Storage and import the most recent export file after an incident is found, then repoint the application",
+      "Enable automated backups and binary logging for point-in-time recovery, and restore to a new instance at the chosen time"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D is correct: point-in-time recovery needs automated backups and continuous binary logs since the last backup before the event. Recovery restores the data up to a timestamp you choose, so only changes at and after that moment are lost. Google notes that a point-in-time recovery always creates a new instance. A is wrong because a replica applies the changes made on the primary, so a faulty delete is applied to the replica as well; replicas are for scaling reads and for regional failover, and promotion does not return the data to an earlier state. B is a valid backup but a daily backup, restored without binary logs, loses up to a day of writes. C improves on B but still loses up to an hour of data, adds a scheduled job to maintain, and import time grows with database size. Note that high availability does not address this need either: it keeps the instance available during a zone failure, not the data free of bad writes.",
+    "sources": [
+      "https://docs.cloud.google.com/sql/docs/mysql/backup-recovery/pitr",
+      "https://docs.cloud.google.com/sql/docs/mysql/replication",
+      "https://docs.cloud.google.com/sql/docs/mysql/high-availability"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-003",
+    "section": "6.2",
+    "topic": "bigquery job analysis",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A data platform team runs BigQuery in one project for several departments. Finance asks how many queries each user submitted last month, including queries that failed. No log export was ever configured, and the team wants the answer without building a new pipeline. What should the team do?",
+    "options": [
+      "Query INFORMATION_SCHEMA.JOBS_BY_PROJECT for last month's query jobs in the project's region and group the rows by user_email",
+      "Create a log sink that exports the BigQuery audit logs to a new dataset and count the job completion entries for each principal",
+      "Build a Looker Studio (formerly Data Studio) report on the project's datasets and group the report by user",
+      "Chart the BigQuery query execution count metric in Cloud Monitoring and group the time series by user"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A is correct: the INFORMATION_SCHEMA.JOBS views list every job in the project, regardless of its final state, with the user_email of whoever ran it, and they keep 180 days of history, so last month is available immediately. The query must use a region qualifier that matches the data location, and the caller needs bigquery.jobs.listAll (BigQuery Resource Viewer) and bigquery.jobs.create (BigQuery Job User), not a broad role. B is wrong on two counts: a new log sink routes only entries received after it exists, so last month is missing, and Google documents that job completed events capture only successful completions, so failed queries would not be counted; the documentation points to INFORMATION_SCHEMA.JOBS to count all submitted jobs. C is wrong because Looker Studio only visualizes data from a source, and the tables hold business data, not who queried them. D is wrong because the query execution count metric is broken down by labels such as priority and caching mode, not by user.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/information-schema-jobs",
+      "https://docs.cloud.google.com/bigquery/docs/reference/auditlogs",
+      "https://docs.cloud.google.com/logging/docs/export/configure_export_v2",
+      "https://docs.cloud.google.com/monitoring/api/metrics_gcp_a_b"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-004",
+    "section": "3.1",
+    "topic": "iam",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company keeps each business unit's data in its own BigQuery dataset (bu_retail, bu_logistics and bu_finance), all in the project analytics-prod. Each unit has an analyst Google group, and a group named bi-analysts contains every analyst. Queries must run, and be billed, in analytics-prod. Analysts may query only their own unit's dataset, and they must not be able to create datasets or change data. Which grants meet the requirement with the least privilege?",
+    "options": [
+      "Grant BigQuery Data Viewer and BigQuery Job User on analytics-prod to each unit's analyst group",
+      "Grant BigQuery User on analytics-prod to bi-analysts, and BigQuery Data Viewer on each unit's dataset to that unit's group",
+      "Grant BigQuery Job User on analytics-prod to bi-analysts, and BigQuery Data Viewer on each unit's dataset to that unit's group",
+      "Grant BigQuery Data Viewer on each unit's dataset to that unit's group, and BigQuery Job User on each of the three datasets to bi-analysts"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C is correct: running a query needs bigquery.jobs.create in the project where the job runs, which BigQuery Job User provides and which has to be granted on the project (the role can only be granted on projects, folders and organizations). Reading tables needs BigQuery Data Viewer, and that role can be granted on a single dataset, so each group reads only its own unit's data. A is wrong because Data Viewer on the project is inherited by every dataset in it, so each group could read all three units' data. B is wrong because BigQuery User on the project also includes bigquery.datasets.create, which the stem forbids; Job User is the narrower role. D is wrong because Job User cannot be granted on a dataset, so the analysts would have no permission to create the query jobs.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/access-control",
+      "https://docs.cloud.google.com/iam/docs/roles-permissions/bigquery"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-005",
+    "section": "6.2",
+    "topic": "service mesh observability",
+    "type": "single",
+    "difficulty": 2,
+    "question": "An online shop runs about 40 microservices on GKE clusters in a fleet that uses Cloud Service Mesh (formerly Anthos Service Mesh). Checkout requests have become slow, and each request passes through eight services. The SRE team wants to find which service adds the latency, without redeploying any service. What should the team do?",
+    "options": [
+      "Use Config Sync with namespace selectors to apply identical resource limits to the services on the checkout path, then compare the latency again",
+      "Open the Cloud Service Mesh topology graph and service dashboards and compare the latency of each service on the checkout path",
+      "Redeploy the checkout services one at a time with extra replicas and check whether the total request time improves each time",
+      "Enable Cloud Profiler in each of the eight services and read the flame graphs to see which of them is the slow one in the request path"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B is correct: Cloud Service Mesh shows a topology graph of the services and their relationships, with the performance of each communication edge, and provides preconfigured service dashboards with latency, traffic and error metrics (the golden signals) that can be charted per service. Comparing the services on the checkout path shows where the time is added, using telemetry that already exists. A is wrong because Config Sync (with its selectors) is configuration management: it applies the same configuration to clusters or namespaces and measures nothing. C changes the system on a guess and takes the longest, and it conflicts with the no-redeploy requirement. D is wrong because Profiler analyses CPU and memory use inside one process, it has to be added to each service, and it does not show where a request spends time across services.",
+    "sources": [
+      "https://docs.cloud.google.com/service-mesh/docs/observability/explore-dashboard"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-006",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company acquires a startup whose Google Cloud VPC uses 10.10.0.0/16 for its application subnet. The parent company's on-premises network already uses 10.10.0.0/16 for office users, so the two ranges overlap. The startup's VMs must open connections to an inventory API hosted on-premises at 10.80.4.0/24, a range that is unique in both networks. The VPC and the data center are connected with HA VPN, and renumbering the startup's subnet will take at least six months. Which approach lets the VMs reach the API in the meantime?",
+    "options": [
+      "Create a public Cloud NAT gateway on the VPC's Cloud Router so the VMs reach the on-premises API from the NAT external IP addresses",
+      "Peer the startup's VPC with the VPC that holds the VPN connection and let the VMs reach on-premises through that peering",
+      "Move the VMs one at a time to a new subnet with a different range, and bring up the VPN routes when the move is done",
+      "Configure Hybrid NAT with a PRIVATE_NAT subnet advertised to on-premises, which advertises only non-overlapping routes"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D is correct: Hybrid NAT (Private NAT) translates addresses between a VPC and an on-premises network connected by Cloud VPN or Cloud Interconnect, even if their subnet ranges overlap. The VMs' source addresses are translated to addresses from a dedicated subnet of purpose PRIVATE_NAT, which must not overlap any connected network and must be advertised by the Cloud Router; on-premises advertises only the non-overlapping routes (here 10.80.4.0/24) and never the overlapping ones. The Cloud NAT release notes list Hybrid NAT as generally available since September 30, 2024. A is wrong because a public Cloud NAT gateway translates to external IP addresses for internet destinations, not private on-premises ones. B is wrong because VPC Network Peering fails when subnet ranges overlap, does not translate addresses, and does not provide transitive routing to the on-premises network behind the VPN. C is the renumbering the stem says will take six months, and it leaves the VMs without access in the meantime.",
+    "sources": [
+      "https://docs.cloud.google.com/nat/docs/about-hybrid-nat",
+      "https://docs.cloud.google.com/nat/docs/private-nat",
+      "https://docs.cloud.google.com/nat/docs/release-notes",
+      "https://docs.cloud.google.com/vpc/docs/vpc-peering"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-007",
+    "section": "2.1",
+    "topic": "hybrid_connectivity",
+    "type": "single",
+    "difficulty": 3,
+    "question": "A company's custom-mode VPC has subnets in us-central1 and europe-west1. An HA VPN gateway with two BGP tunnels and a Cloud Router, all in us-central1, connect the VPC to the data center, and the VPC uses regional dynamic routing. VMs in us-central1 reach on-premises hosts, but VMs in europe-west1 cannot, and on-premises hosts cannot reach them. The company does not want another VPN gateway or Cloud Router. What should the architect change?",
+    "options": [
+      "Switch the VPC network's dynamic routing mode from regional to global, so each region's subnets and learned routes are shared",
+      "Add custom route advertisements for the europe-west1 subnet ranges on the Cloud Router and keep the VPC in regional dynamic routing mode",
+      "Create a second Cloud Router in europe-west1 and associate it with the existing HA VPN gateway",
+      "Replace the BGP sessions with static routes that use the us-central1 tunnels as next hop"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A is correct: each Cloud VPN gateway is a regional resource, but the VPC is global, and its dynamic routing mode controls how far the Cloud Router's work reaches. In regional mode the BGP session advertises only the subnets in the Cloud Router's own region, and the routes it learns apply only in that region, which matches the symptom. In global mode the Cloud Router also advertises subnets from other regions, and the learned routes can be used by VMs in every region, so one gateway serves both regions. If a separate path per region were needed, the answer would be one HA VPN gateway, with its own Cloud Router, in each region, which the stem rules out. B is wrong because custom advertisements would at most let on-premises send traffic to europe-west1; the VMs there would still have no learned routes. C is wrong because the Cloud Router must be in the same region as the VPN gateway. D is wrong because tunnels of an HA VPN gateway must use dynamic BGP routing.",
+    "sources": [
+      "https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes",
+      "https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes",
+      "https://docs.cloud.google.com/vpn/docs/concepts/overview",
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies",
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/creating-ha-vpn"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-008",
+    "section": "2.1",
+    "topic": "load balancing",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company deploys a new customer-facing web store on a GKE cluster. Two Services must be published on one public hostname over HTTPS: requests to /api go to one Service and all other paths go to the other. The team wants TLS terminated at the edge with a Google-managed certificate, and one global IP address. It wants to follow Google's recommended approach for new deployments. What should the architect use?",
+    "options": [
+      "One Service of type LoadBalancer per workload, with the TLS certificate stored in a Kubernetes Secret that is mounted into the Pods",
+      "A Gateway of class gke-l7-rilb, an HTTPRoute for the paths, and a public DNS record that points to the Gateway's address",
+      "A Gateway of class gke-l7-global-external-managed, an HTTPRoute for the paths and a Google-managed Certificate Manager certificate",
+      "Two Services of type NodePort, with DNS records that point to the external IP addresses of the cluster's nodes"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "C is correct: the gke-l7-global-external-managed GatewayClass deploys a global external Application Load Balancer, which is Layer 7: it terminates TLS at the load balancer (listener protocol HTTPS with Terminate mode), routes by hostname and path through HTTPRoute resources, and offers a global anycast IP address; Certificate Manager supplies the certificate through a certificate map. Google describes Gateway as the evolution of Ingress, recommends GKE Gateway API for new work, and states that GKE Ingress is in maintenance mode, with no new functionality except bug fixes. A is wrong because a Service of type LoadBalancer creates a regional external passthrough Network Load Balancer (Layer 4), which cannot route by path and leaves TLS to the Pods. B is wrong because gke-l7-rilb deploys an internal Application Load Balancer, which is not reachable from the internet. D publishes node addresses with no load balancing, health-checked failover or managed TLS.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/deploying-gateways",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/secure-gateway",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/ingress",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-009",
+    "section": "2.3",
+    "topic": "patch management",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company runs 60 Debian VMs on Compute Engine, created from a Google public image and configured by hand. Auditors require security updates of the operating system to be installed every month, with a record of which VMs are patched. The team has almost no time to spend on this and does not want to rebuild or replace the VMs. What should the architect set up?",
+    "options": [
+      "Add a startup script to each VM that runs apt-get upgrade at boot, and reboot each VM during a monthly window",
+      "Use VM Manager OS patch management with a recurring patch deployment for the VMs, and review compliance in the patch dashboard",
+      "Create a new custom image each month with the latest packages and recreate each VM from that new image",
+      "Run a scheduled Cloud Run job that connects to each VM over SSH and runs the package upgrade"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "B is correct: VM Manager's OS patch management applies updates (on Debian through apt) to groups of VMs, and a patch deployment can run on a recurring schedule, with maintenance windows, instance filters such as labels, and optional pre- and post-patch scripts. It also reports patch compliance in the patch dashboard, which gives the auditors their record. The requirements are the OS Config API, the OS Config agent (installed by default on Debian images built after January 2020) and access to the package sources. A has no schedule beyond boots, no compliance record, and leaves the reboots to someone to run. C replaces the VMs, which the stem excludes, and is the most work. D builds a custom patching tool that needs SSH access to every VM, with credentials to manage, and still produces no patch compliance report.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/os-patch-management",
+      "https://docs.cloud.google.com/compute/docs/manage-os"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-010",
+    "section": "2.3",
+    "topic": "compute",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A stateless web application runs on one large Compute Engine VM in a single zone. At peak hours the response times grow, and the VM is also a single point of failure. The team wants the application to scale out automatically and to survive a zone outage, reusing the software already configured on the VM's disk. Which sequence of steps should the architect follow?",
+    "options": [
+      "Take a snapshot of the VM's disk, create three VMs from the snapshot in different zones and put them behind a load balancer",
+      "Create an instance template and a regional managed instance group from a public image, then create an image from the VM's disk and apply it to the template of the running group",
+      "Stop the VM, change it to a machine type with more vCPUs and memory, and add a health check that restarts it if it hangs",
+      "Create a custom image from the VM's disk, an instance template that uses it, and an autoscaled regional managed instance group behind a load balancer"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "D is correct: a managed instance group builds every VM from an instance template, and the template can reference a custom image, so the order is image, then template, then group. A regional group spreads VMs across zones, so it survives a zone outage; autoscaling (CPU utilization by default) adds and removes VMs as the load changes; the load balancer spreads the requests. A is wrong because the VMs are standalone: nothing adds VMs at peak, so capacity is fixed and the team manages each VM. B has the order wrong: an instance template cannot be changed after creation, so an image created later cannot be applied to it; a new template is needed, and the first group would run the wrong software. C scales up, not out: the application still runs on one VM in one zone, with a limit on size, and it goes down in a zone outage.",
+    "sources": [
+      "https://docs.cloud.google.com/compute/docs/images/create-custom",
+      "https://docs.cloud.google.com/compute/docs/instance-templates/create-instance-templates",
+      "https://docs.cloud.google.com/compute/docs/instance-groups/creating-groups-of-managed-instances",
+      "https://docs.cloud.google.com/compute/docs/autoscaler"
+    ],
+    "case_study": null
+  },
+  {
+    "id": "fu2-011",
+    "section": "6.2",
+    "topic": "observability",
+    "type": "single",
+    "difficulty": 2,
+    "question": "A GKE Standard cluster serving a customer portal was created with Cloud Logging and Cloud Monitoring turned off to save cost. Users now report intermittent errors, and the team has no logs or metrics with which to investigate. The portal must not suffer avoidable disruption. What should the architect do?",
+    "options": [
+      "Update the existing cluster to send system and workload logs and metrics to Cloud Logging and Cloud Monitoring",
+      "Create a new cluster with logging and monitoring enabled, migrate the portal to it, and investigate in the new cluster",
+      "Run a self-managed Fluentd DaemonSet and a Prometheus server in the cluster, and send their data to a separate tool",
+      "Turn on Data Access audit logs for the Kubernetes Engine API to capture the application's error messages and stack traces"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "A is correct: logging and monitoring are cluster settings that can be turned on for an existing cluster. Google's troubleshooting guide fixes disabled logging by updating the cluster with the --logging flag (SYSTEM is required to collect any logs, and WORKLOAD logs cannot be collected on their own), and the --monitoring flag does the same for metrics. The node service account needs a role that has logging.logEntries.create, typically roles/logging.logWriter, and not a basic role. The portal keeps running on its cluster. B moves a production workload to a new cluster, which is the largest disruption and delays the investigation. C adds components to run, patch and pay for when the integrated Cloud Logging and Cloud Monitoring support already exists. D is wrong because audit logs record API calls such as cluster changes, not the output of the application.",
+    "sources": [
+      "https://docs.cloud.google.com/kubernetes-engine/docs/troubleshooting/logging",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-logs",
+      "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/config-logging-monitoring"
+    ],
+    "case_study": null
+  }
+]

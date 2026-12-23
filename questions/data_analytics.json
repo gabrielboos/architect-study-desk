@@ -1,0 +1,574 @@
+[
+  {
+    "id": "data-001",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A retailer wants website click events processed in near real time: events must be deduplicated, aggregated in five-minute windows and loaded into BigQuery for dashboards. The team wants a fully managed, autoscaling solution with no cluster management. Which architecture should the architect choose?",
+    "options": [
+      "Pub/Sub for ingestion and Cloud Run functions that aggregate five-minute windows in memory and insert into BigQuery.",
+      "Pub/Sub for ingestion and a long-running Managed Service for Apache Spark (Dataproc) cluster running a Spark job each five minutes.",
+      "Cloud Storage uploads followed by a nightly BigQuery load job.",
+      "Pub/Sub for ingestion and a streaming Dataflow pipeline writing to BigQuery."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Pub/Sub decouples and ingests events at scale, and Dataflow (Apache Beam) provides serverless streaming with autoscaling, windowing and exactly-once processing by default, writing to BigQuery. A long-running Dataproc cluster must be provisioned and managed, which breaks the no-cluster requirement. Stateless Cloud Run functions have no built-in windowing or deduplication state, so the team would have to build and maintain that logic itself. A nightly load is batch, not near real time.",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/overview",
+      "https://docs.cloud.google.com/dataflow/docs/overview",
+      "https://docs.cloud.google.com/managed-spark/docs/overview"
+    ]
+  },
+  {
+    "id": "data-002",
+    "section": "1.4",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company has 300 existing Spark and Hive jobs running on an on-premises Hadoop cluster. It wants to move to Google Cloud quickly with minimal code change and lower cost by not paying for idle clusters. Which approach is best?",
+    "options": [
+      "Move the data to Cloud Storage and run the jobs on ephemeral Managed Service for Apache Spark (Dataproc) clusters per job",
+      "Rewrite the jobs as Apache Beam pipelines on Dataflow before moving data to Google Cloud",
+      "Migrate the data to BigQuery and rewrite the Spark and Hive jobs as BigQuery SQL",
+      "Run a permanent 24x7 cluster on Compute Engine with HDFS on persistent disks, mirroring on-premises"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Dataproc (now Managed Service for Apache Spark) runs existing Spark/Hadoop/Hive code without redevelopment; Google's migration guidance is to store persistent data in Cloud Storage (changing hdfs:// paths to gs://) and use ephemeral clusters so you only pay while jobs run. Rewriting 300 jobs for Beam contradicts 'minimal code change'. Moving to BigQuery is a sound end state but rewriting the jobs as SQL is also a large code change and slows the quick move. A permanent HDFS cluster is the idle-cost lift-and-shift pattern the question wants to avoid.",
+    "sources": [
+      "https://docs.cloud.google.com/managed-spark/docs/overview",
+      "https://docs.cloud.google.com/dataproc/docs/concepts/overview",
+      "https://cloud.google.com/blog/products/data-analytics/best-practices-for-migrating-hadoop-to-gcp-dataproc"
+    ]
+  },
+  {
+    "id": "data-003",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A new data team with no Hadoop experience must build pipelines that process both historical files and live event streams using the same business logic, with automatic scaling and minimal operations. Which service should they choose?",
+    "options": [
+      "Cloud Data Fusion with a permanent cluster.",
+      "Managed Service for Apache Spark (Dataproc) with Hadoop MapReduce.",
+      "Dataflow with Apache Beam.",
+      "Compute Engine managed instance groups running custom scripts."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Dataflow runs Apache Beam pipelines, which use one programming model for batch and streaming, with managed worker provisioning and autoscaling. Dataproc fits existing Hadoop/Spark estates and needs cluster concepts the team lacks. Data Fusion is a visual integration tool that itself executes on Dataproc clusters. Custom scripts on MIGs mean building and operating the processing framework.",
+    "sources": [
+      "https://docs.cloud.google.com/dataflow/docs/overview",
+      "https://docs.cloud.google.com/managed-spark/docs/overview"
+    ]
+  },
+  {
+    "id": "data-004",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A nightly workflow must load files from on-premises and AWS, run a Dataflow job, then a BigQuery transformation, then notify a downstream system. Steps have dependencies, retries and schedules, and the team already writes Python. Which service orchestrates this best?",
+    "options": [
+      "Pub/Sub with a push subscription that triggers each step in order",
+      "Datastream streams that replicate each source into BigQuery before the transformation",
+      "BigQuery Data Transfer Service schedules that run each of the nightly steps",
+      "Managed Airflow (formerly Cloud Composer) with a Python DAG"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Managed Airflow (short for Managed Service for Apache Airflow, the new name of Cloud Composer) is a fully managed Apache Airflow service to author, schedule and monitor workflows as Python DAGs, including across clouds and on-premises, with dependencies and retries. Pub/Sub is messaging, not orchestration. BigQuery Data Transfer Service schedules loads into BigQuery from specific sources, and Datastream replicates database changes. Neither orchestrates multi-service dependencies.",
+    "sources": [
+      "https://docs.cloud.google.com/composer/docs/composer-3/composer-overview"
+    ]
+  },
+  {
+    "id": "data-005",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "Business analysts at an enterprise need to build and maintain ETL pipelines from relational sources into BigQuery using a drag-and-drop interface, without writing code. Which service is the best fit?",
+    "options": [
+      "Dataflow with the Java SDK.",
+      "Cloud Data Fusion.",
+      "Managed Service for Apache Spark (Dataproc) with Spark SQL.",
+      "BigQuery Data Transfer Service transfer configurations."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Cloud Data Fusion is a managed data integration service where users visually design data and control flows (based on open source CDAP) and runs them on ephemeral Dataproc clusters. Dataflow with the Java SDK and Spark SQL require programming skills. BigQuery Data Transfer Service runs configured loads from supported sources on a schedule but is not a drag-and-drop ETL designer for relational sources.",
+    "sources": [
+      "https://docs.cloud.google.com/data-fusion/docs/concepts/overview",
+      "https://docs.cloud.google.com/managed-spark/docs/overview"
+    ]
+  },
+  {
+    "id": "data-006",
+    "section": "1.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company wants near real-time analytics in BigQuery over an operational Oracle database with minimal impact on the source and no custom replication code. Changes (inserts, updates, deletes) must flow continuously, including an initial backfill. Which service should it use?",
+    "options": [
+      "Database Migration Service one-time migration.",
+      "Storage Transfer Service.",
+      "BigQuery Data Transfer Service scheduled daily.",
+      "Datastream with BigQuery as the destination."
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Datastream is a serverless change data capture and replication service: Oracle is a supported source, BigQuery a destination, and it transfers both CDC and backfill data with low impact on the source. A one-time DMS migration is for moving a database, not continuous analytics feeds. BigQuery Data Transfer Service runs scheduled loads and is not CDC. Storage Transfer Service moves objects.",
+    "sources": [
+      "https://docs.cloud.google.com/datastream/docs/overview"
+    ]
+  },
+  {
+    "id": "data-007",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 1,
+    "question": "A marketing team wants Google Ads and Amazon S3 report files loaded into BigQuery every day on a schedule, with backfills after outages and no code to maintain. Which service fits?",
+    "options": [
+      "A Dataflow streaming pipeline that reads the report files and writes to BigQuery",
+      "Datastream streams from each source into BigQuery",
+      "BigQuery Data Transfer Service transfers scheduled daily, with backfill after outages",
+      "Managed Service for Apache Spark serverless batch jobs that load the files each day"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "BigQuery Data Transfer Service automatically loads data into BigQuery on a schedule from sources including Google Ads and Amazon S3, and supports backfills. Dataflow, Datastream and Dataproc would all need design and maintenance work, and Datastream targets database CDC.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/dts-introduction",
+      "https://docs.cloud.google.com/managed-spark/docs/overview"
+    ]
+  },
+  {
+    "id": "data-008",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A payments application consumes Pub/Sub messages and must avoid processing the same message twice during redelivery. The team enables exactly-once delivery. Which statement about this feature is correct?",
+    "options": [
+      "It is supported on pull subscriptions (including StreamingPull), and the guarantee applies within a single region",
+      "It works on push subscriptions as well as pull subscriptions, across any set of regions",
+      "It makes idempotent consumer logic unnecessary, even for side effects outside Pub/Sub",
+      "It is enabled automatically on BigQuery subscriptions and on Cloud Storage subscriptions"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Pub/Sub exactly-once delivery is available only for pull subscriptions (including StreamingPull), and the guarantee holds within a single region; subscribers spread across regions can still see duplicates, so locational endpoints are recommended. Push and export subscriptions do not support it. Idempotent consumers remain good practice for side effects outside Pub/Sub. BigQuery subscriptions are export subscriptions and are not covered.",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery"
+    ]
+  },
+  {
+    "id": "data-009",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company streams a very high volume of sensor messages through Pub/Sub. The data only needs to land unchanged in BigQuery for later analysis, and the team wants to avoid the cost and latency of running a pipeline. What should it use?",
+    "options": [
+      "A Dataflow streaming job.",
+      "A Pub/Sub BigQuery subscription.",
+      "A push subscription to a Cloud Run service that inserts rows.",
+      "A Managed Service for Apache Spark (Dataproc) cluster running Spark Streaming."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "BigQuery (and Cloud Storage) export subscriptions write messages straight to the destination at very high volumes without extra processing, avoiding the cost and latency of a Dataflow pipeline; use Dataflow only when transformations beyond single message transforms are needed. The other options add compute to build and operate for no benefit here.",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/subscriber",
+      "https://docs.cloud.google.com/managed-spark/docs/overview"
+    ]
+  },
+  {
+    "id": "data-010",
+    "section": "1.2",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A bug in a consumer corrupted six hours of processed output. Messages in the Pub/Sub subscription were acknowledged already. Message retention for acknowledged messages was enabled on the subscription before the incident. How can the team reprocess the last six hours?",
+    "options": [
+      "Seek the subscription to a timestamp six hours ago.",
+      "Create a new subscription on the topic and have the consumer read the last six hours of messages from it.",
+      "Increase the acknowledgement deadline.",
+      "Create a snapshot now, which contains the acknowledged messages."
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "With retention of acknowledged messages enabled, a seek to a past timestamp replays messages received after that time as unacknowledged. A new subscription only receives messages published after it is created, so it does not contain the last six hours. The acknowledgement deadline only affects redelivery timing for unacknowledged messages. A snapshot taken now only captures the state of unacknowledged messages going forward, not already-acknowledged ones.",
+    "sources": [
+      "https://docs.cloud.google.com/pubsub/docs/replay-overview",
+      "https://docs.cloud.google.com/pubsub/docs/subscription-overview"
+    ]
+  },
+  {
+    "id": "data-011",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A 50 TB BigQuery events table is queried mostly with filters on event_date and customer_id. Costs are high because queries scan the full table. Which design best reduces scanned bytes?",
+    "options": [
+      "Create a separate table for each customer and query them through a union view",
+      "Cluster the table by event_date and partition it by customer_id",
+      "Partition the table by event_date and cluster it by customer_id",
+      "Convert the table to an external table over CSV files in Cloud Storage"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Time-unit column partitioning on event_date prunes whole partitions (and enables cost estimates via dry run), and clustering by customer_id sorts blocks so filters read fewer blocks; BigQuery recommends combining the two. Partitioning by a high-cardinality customer_id would exceed partition limits and create tiny partitions. A table per customer is unmanageable. External tables over CSV lose columnar and pruning benefits.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/partitioned-tables",
+      "https://docs.cloud.google.com/bigquery/docs/clustered-tables"
+    ]
+  },
+  {
+    "id": "data-012",
+    "section": "1.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A data science group runs heavy, steady BigQuery workloads 24x7 and the finance team wants predictable monthly spend with discounts for committing. Which pricing approach should the architect recommend?",
+    "options": [
+      "On-demand pricing, billed per TiB of data processed by each query",
+      "BigQuery Standard edition with autoscaling slots and no commitment",
+      "Enterprise edition with autoscaling slots and no baseline or commitment",
+      "Capacity-based editions (for example Enterprise) with a one- or three-year commitment"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "BigQuery editions bill compute in slot-hours with autoscaling and baselines, and Enterprise/Enterprise Plus offer 20 percent (1 year) or 40 percent (3 year) commitment discounts, which suits steady, heavy usage and predictability. On-demand per-TiB billing varies with query behaviour. Autoscaling slots with no commitment, in Standard or Enterprise, are still pay-as-you-go: they work for heavy workloads but give neither the commitment discount nor a predictable monthly amount.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/editions-intro"
+    ]
+  },
+  {
+    "id": "data-013",
+    "section": "3.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A BigQuery table holds sales data for all regions. Regional sales managers must query the same table but see only rows for their own region. Which feature should be used?",
+    "options": [
+      "Column-level policy tags.",
+      "Row-level access policies.",
+      "Separate datasets per manager with data copies.",
+      "Project-level IAM roles."
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Row-level access policies restrict which rows a user can see on a table, so each manager queries the same table with filtered results. Policy tags restrict columns, not rows. Copying data into separate datasets works but is the least flexible and duplicates data. Project-level IAM grants broader access and cannot filter rows.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/authorized-views",
+      "https://docs.cloud.google.com/bigquery/docs/column-level-security-intro"
+    ]
+  },
+  {
+    "id": "data-014",
+    "section": "3.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A BigQuery dataset contains a national_id column. Analysts should query the other columns but must not read national_id unless specifically approved. Which control is designed for this?",
+    "options": [
+      "Export the table without the sensitive column nightly and share the export",
+      "A row-level access policy applied to the whole table",
+      "Granting the analysts the BigQuery Job User role at the project level",
+      "Column-level security using policy tags from a taxonomy"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Column-level security uses policy tags from a taxonomy; users need the Fine-Grained Reader role on the tag (datacatalog.categoryFineGrainedReader) to read the column, and dynamic data masking can optionally return nulls or hashes instead. Row policies restrict rows, not columns. Job User allows running queries but does not control column visibility. Nightly exports create stale duplicates.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/column-level-security-intro"
+    ]
+  },
+  {
+    "id": "data-015",
+    "section": "3.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A finance team in project A owns a BigQuery source dataset. A partner analytics team in project B should query only an aggregated subset of columns and must not have access to the source tables. What is the recommended way to share?",
+    "options": [
+      "Create an authorized view in a separate dataset and grant the partner access to that dataset",
+      "Grant the partner BigQuery Data Viewer on the source dataset and ask them to query the aggregated columns",
+      "Email CSV exports of the aggregated columns to the partner team weekly",
+      "Give the partner team the Owner role on project A to let them create their own views"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "An authorized view lets principals query the view's results without having access to the source dataset: the view must live in a different dataset and be authorized on the source dataset. Data Viewer on the source exposes everything. CSV emails are manual, stale and insecure. Owner on the project is the opposite of least privilege.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/authorized-views"
+    ]
+  },
+  {
+    "id": "data-016",
+    "section": "3.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A team on the BigQuery Standard edition must now enforce row-level security, column-level access with data masking and customer-managed encryption keys. What should the architect advise?",
+    "options": [
+      "Nothing changes; the Standard edition already includes these governance features",
+      "Move to Enterprise edition (or on-demand), which supports these features",
+      "Use BI Engine reservations to enforce the row and column restrictions and key management",
+      "Export the data to Cloud Storage and protect it with bucket ACLs and Cloud KMS keys"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "According to the editions comparison, Standard does not support CMEK or row/column-level security and data masking, while Enterprise, Enterprise Plus and on-demand do (the docs also caution that edition features can change). BI Engine accelerates queries and does not enforce governance. Exporting to ACL-based buckets loses fine-grained table governance.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/editions-intro"
+    ]
+  },
+  {
+    "id": "data-017",
+    "section": "3.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "Raw Parquet files in Cloud Storage must be queried from BigQuery, with column-level security and row filters enforced, and analysts must not be able to bypass the controls by reading the files directly. What should the architect do?",
+    "options": [
+      "Create BigQuery external tables over the files and grant analysts Storage Object Viewer on the bucket so queries can read them",
+      "Load the files into native BigQuery tables with row and column policies, and keep the bucket readable by the analysts for ad-hoc inspection",
+      "Load the files into Cloud SQL and apply database roles to the imported tables",
+      "Create BigLake tables with a connection service account and row and column policies; analysts access only the tables"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "BigLake tables access Cloud Storage through a service-account connection, so users need access only to the table, and fine-grained security (row, column, masking) is enforced at the table level, including for Storage API connectors. Giving analysts direct object access, whether through external tables or by leaving the bucket readable, would let them bypass those controls. Cloud SQL is not an analytical lake store.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/biglake-intro"
+    ]
+  },
+  {
+    "id": "data-018",
+    "section": "1.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A subsidiary stores petabytes of data in Amazon S3 and policy forbids moving it out of AWS. The central analytics team uses BigQuery and wants to query that data with SQL. What should be used?",
+    "options": [
+      "Storage Transfer Service to copy everything to Cloud Storage.",
+      "Transfer Appliance.",
+      "BigQuery Omni with a connection to S3 and BigLake tables.",
+      "Managed Service for Apache Spark (Dataproc) with the S3 connector over Cloud VPN."
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "BigQuery Omni runs BigQuery analytics where the data sits (S3 or Azure Blob), exposed through BigLake tables, so the data stays in the AWS account and results come back securely. Copying with Storage Transfer Service or Transfer Appliance moves the data, which policy forbids (and Transfer Appliance is for on-premises data). Dataproc over VPN pulls the data across clouds and adds cluster operations.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/omni-introduction",
+      "https://docs.cloud.google.com/bigquery/docs/biglake-intro",
+      "https://docs.cloud.google.com/managed-spark/docs/overview"
+    ]
+  },
+  {
+    "id": "data-019",
+    "section": "1.3",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "Looker Studio dashboards on a BigQuery table are slow when many users refresh them, and the same small set of tables is queried repeatedly. The team wants sub-second interactive performance with no change to dashboards. What should it add?",
+    "options": [
+      "A scheduled query that materializes the dashboard queries into a summary table each hour",
+      "A BI Engine capacity reservation in the project and region of the dataset",
+      "Additional clustering columns beyond the four that the table already has",
+      "A BigQuery Enterprise reservation with a higher baseline of slots for the dashboard project"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "BI Engine is BigQuery's in-memory analysis service that accelerates queries from BI tools such as Looker Studio, Looker and any tool using the BigQuery API, with a memory reservation per project and region (preferred tables can limit what is accelerated). A summary table would need the dashboards repointed, which the requirement rules out. More slots add compute capacity but do not give in-memory sub-second responses for repeated queries. Clustering supports at most four columns, so more clustering columns are not possible.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/bi-engine-intro"
+    ]
+  },
+  {
+    "id": "data-020",
+    "section": "4.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 3,
+    "question": "A regulated company needs its BigQuery analytics workloads to keep running if an entire region fails, with datasets replicated to a secondary region and compute failing over within minutes. Which option provides this?",
+    "options": [
+      "BigQuery Standard edition with weekly table exports to a Cloud Storage bucket in another region",
+      "Time travel set to the seven-day maximum on each dataset",
+      "BigQuery Enterprise Plus edition with managed disaster recovery and a replicated dataset",
+      "A second project in another region with the same queries run twice by a scheduler"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Managed disaster recovery is supported only on the Enterprise Plus edition: cross-region dataset replication (goal RPO of 15 minutes) plus failover reservations whose secondary compute is available within about five minutes. Time travel recovers deleted or changed data within the same location, not a regional outage. Weekly exports leave a large recovery gap. Running everything twice is costly and manual.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/managed-disaster-recovery",
+      "https://docs.cloud.google.com/bigquery/docs/time-travel"
+    ]
+  },
+  {
+    "id": "data-021",
+    "section": "2.2",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "An engineer accidentally dropped a BigQuery table three days ago, and the table-level time travel window is at the 7-day default. The company also wants to be able to restore monthly states of this table for a year. What should the architect advise?",
+    "options": [
+      "Increase the time travel window to 30 days to cover the yearly requirement",
+      "Recover the dropped table with time travel now, and copy the table into a new dataset each month with a scheduled query",
+      "Contact Customer Care for fail-safe recovery now and rely on fail-safe for the monthly states",
+      "Recover the dropped table with time travel now, and create table snapshots for monthly states"
+    ],
+    "answer": [
+      3
+    ],
+    "explanation": "Time travel defaults to seven days (configurable 2-7), so a table dropped three days ago is recoverable; BigQuery recommends table snapshots to keep data longer than the time travel window. Monthly full copies made with a scheduled query can restore the data, but each copy is billed as a full table while a snapshot stores only changes relative to the base table. Fail-safe is only an extra 7 days after time travel, is not configurable, and involves Customer Care for emergencies, so it cannot provide monthly states for a year. The time travel window cannot be raised above seven days.",
+    "sources": [
+      "https://docs.cloud.google.com/bigquery/docs/time-travel"
+    ]
+  },
+  {
+    "id": "data-022",
+    "section": "1.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A company wants one governed definition of business metrics (revenue, active customers) reused by dashboards, embedded customer-facing analytics and ad-hoc exploration over BigQuery. Which product best supports centrally defined, version-controlled metric definitions?",
+    "options": [
+      "Datastream, which replicates the metric tables from the source databases",
+      "Managed Airflow (formerly Cloud Composer), which schedules the metric calculations as DAGs",
+      "Looker, with the metrics defined in LookML models",
+      "Pub/Sub, which publishes the metric values to each dashboard subscriber"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "Looker uses LookML to describe your data and options for users, so metrics are defined once and reused; Looker (Google Cloud core) also supports embedding (private embedding in all editions, signed embedding in Embed edition). Managed Airflow (Cloud Composer) orchestrates workflows, Datastream replicates database changes and Pub/Sub is messaging; none provides a BI modelling layer.",
+    "sources": [
+      "https://docs.cloud.google.com/looker/docs/looker-core-overview",
+      "https://docs.cloud.google.com/composer/docs/composer-3/composer-overview"
+    ]
+  },
+  {
+    "id": "data-023",
+    "section": "6.1",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "single",
+    "difficulty": 2,
+    "question": "A large enterprise has data scattered across BigQuery, Cloud Storage and Spanner. Governance asks for a searchable catalog, column-level lineage, data quality scans and data profiling across all of them. Which service should the architect recommend?",
+    "options": [
+      "Cloud Data Fusion pipelines that copy metadata and quality results into a BigQuery dataset",
+      "Knowledge Catalog (formerly Dataplex Universal Catalog) with lineage and data quality scans",
+      "BigQuery INFORMATION_SCHEMA views queried by a scheduled query that builds a metadata table",
+      "A self-managed open-source catalog such as DataHub on GKE with custom crawlers for each store"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Knowledge Catalog (the successor to Dataplex Universal Catalog) provides discovery, a catalog that crawls metadata across BigQuery, AlloyDB, Spanner and Cloud Storage, column-level lineage, data quality rules and data profiling, plus governance workflows. Data Fusion builds pipelines rather than a governed catalog. INFORMATION_SCHEMA covers BigQuery only, not Cloud Storage or Spanner, and gives no lineage or quality scans. A self-managed catalog could be made to work but means building and operating crawlers and quality tooling that the managed service provides.",
+    "sources": [
+      "https://docs.cloud.google.com/dataplex/docs/introduction"
+    ]
+  },
+  {
+    "id": "data-024",
+    "section": "1.4",
+    "topic": "data_analytics",
+    "case_study": null,
+    "type": "multi",
+    "difficulty": 2,
+    "question": "A company moves its on-premises Hadoop data lake to Google Cloud. Which two practices follow Google's migration guidance? Choose two.",
+    "options": [
+      "Store persistent data in Cloud Storage and point jobs to gs:// paths, instead of keeping data in HDFS.",
+      "Use ephemeral clusters created per job or workflow so you pay for compute only while it runs.",
+      "Keep a permanent 24x7 cluster for jobs that run a few times a week.",
+      "Store persistent data on HDFS backed by persistent disks to preserve rename semantics.",
+      "Use Cloud Storage as the place for workloads that frequently rename directories."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "Google's guidance separates storage from compute: persistent data lives in Cloud Storage (via the connector, with path changes from hdfs:// to gs://), and ephemeral clusters avoid idle cost. A permanent cluster for occasional jobs wastes money. HDFS on persistent disks couples storage to compute. Cloud Storage is a poor fit when you frequently modify data or rename directories, so those workloads need HDFS for intermediate data only.",
+    "sources": [
+      "https://cloud.google.com/blog/products/data-analytics/best-practices-for-migrating-hadoop-to-gcp-dataproc",
+      "https://docs.cloud.google.com/dataproc/docs/concepts/overview"
+    ]
+  },
+  {
+    "id": "data-025",
+    "section": "1.4",
+    "topic": "data_analytics",
+    "case_study": "altostrat_media",
+    "type": "multi",
+    "difficulty": 3,
+    "question": "Altostrat Media must bring a 300 TB archive from its on-premises studio into Cloud Storage and then continue to upload about 2 TB of new content per week over a 1 Gbps connection. Which two choices are most appropriate? Choose two.",
+    "options": [
+      "Use Transfer Appliance for the initial 300 TB backlog.",
+      "Use Storage Transfer Service with on-premises agents for the recurring weekly uploads.",
+      "Use gcloud storage cp for the 300 TB backlog as the simplest option.",
+      "Use BigQuery Data Transfer Service for the video files.",
+      "Use Datastream to replicate the archive's file system."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "At 1 Gbps, 300 TB takes roughly 28 days at ideal line rate and would saturate the link; Google recommends Transfer Appliance when upload would take more than about a week, so the backlog should ship offline. Two terabytes per week (about 4.5 hours at 1 Gbps) is comfortably moved online, and Storage Transfer Service with agents suits over-1 TB on-premises transfers with bandwidth control and repeatable jobs. gcloud storage is recommended for under about 1 TB. BigQuery Data Transfer Service loads supported sources into BigQuery, not video archives, and Datastream replicates database changes, not file systems.",
+    "sources": [
+      "https://docs.cloud.google.com/storage-transfer/docs/transfer-options",
+      "https://docs.cloud.google.com/transfer-appliance/docs/4.0/overview",
+      "https://docs.cloud.google.com/storage-transfer/docs/overview"
+    ]
+  }
+]
