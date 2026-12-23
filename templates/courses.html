@@ -3,14 +3,14 @@
 {% block width %}wide{% endblock %}
 {% block body %}
 <h1>Courses</h1>
-<p class="muted">Your learning path. The rank is the recommended order (1 = next). Change any of it; the time budget follows your ranks. About {{ remaining_h }} hours are left, including the 72-hour GKE course.</p>
+<p class="muted">Your learning path. The rank is the recommended order (1 = next). Change any of it; the time budget follows your ranks. About {{ remaining_h }} hours are left{% if longest %}, including {{ longest_h }} for {{ longest.title }}{% endif %}. Done and skipped courses don't count.</p>
 <section>
   <h2>Time budget</h2>
   {% if plan %}
   <p>Until the exam you have <b>{{ plan.budget }} h</b>. The last <b>{{ plan.reserve }} h</b> are kept for mock exams,
     case-study drills and reviewing missed questions. That leaves <b>{{ plan.learn }} h</b> for courses and notes.</p>
   <details class="plain"><summary>Which courses fit</summary>
-    <p class="muted">Courses are added in your order. One that doesn't fit is skipped, so a shorter one after it can still fit.</p>
+    <p class="muted">Courses are added in your order. One that doesn't fit is left out, so a shorter one after it can still fit.</p>
     <table><tr><th>Course</th><th>Hours</th><th>Budget</th></tr>
     {% for c in plan.todo %}<tr><td>{{ c.title }}</td><td>{{ '?' if c.unknown else c.need }}</td><td>{% if c.fits %}<b class="ok">Fits</b>{% else %}<b class="bad">Over budget</b>{% endif %}</td></tr>
     {% endfor %}</table></details>

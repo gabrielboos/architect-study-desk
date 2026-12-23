@@ -56,6 +56,16 @@ class Pages(unittest.TestCase):
             {"q": {}}, [{"topic": "a", "seen": 2, "acc": 0}, {"topic": "b", "seen": 9, "acc": 60}], 3, [])],
             ["topic", "missed", "mock"])
 
+    def test_skipped_courses_take_no_time(self):
+        course = {"title": "A", "minutes": 120, "progress": 0, "rank": 1, "status": "todo"}
+        plan = study.study_plan(70, "10", [course, course | {"title": "B", "status": "skipped"}, course | {"title": "C", "status": "done"}])
+        self.assertEqual([c["title"] for c in plan["todo"]], ["A"])
+        gke = self.sql("SELECT id, status, progress, rank FROM courses WHERE minutes = 4320")[0]
+        self.assertIn("including 72 for", self.c.get("/courses").text)
+        self.c.post("/courses", data={"id": gke["id"], "status": "skipped", "progress": 0, "rank": gke["rank"]})
+        self.assertNotIn("including 72 for", self.c.get("/courses").text)
+        self.c.post("/courses", data=dict(gke))
+
     def test_lists_render_as_lists(self):
         for p in content.list_pages():
             html = re.sub(r"<pre>.*?</pre>", "", content.render_page(p.path)[1], flags=re.S)

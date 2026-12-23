@@ -5,6 +5,27 @@ A local study dashboard for the Google Cloud **Professional Cloud Architect** ex
 This is an independent project. It is not affiliated with, sponsored by or endorsed by Google. Google Cloud and
 Professional Cloud Architect are trademarks of Google LLC, used here only to say what the material is about.
 
+![The Today page: one suggested next step, then a short list of what to do after it](docs/today.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**Taking an exam**
+
+![An exam question with its options, the clock, and buttons to flag, pause and open the case study](docs/exam.png)
+
+**Progress**
+
+![The Progress page: first-try accuracy for each exam section](docs/progress.png)
+
+**Path builder**
+
+![A path builder round: choose the block for each step of a network path](docs/path-builder.png)
+
+</details>
+
+The results in these screenshots are made up.
+
 ## Run
 
 ```bash

@@ -344,6 +344,13 @@ def progress():
         exams=db().execute("SELECT * FROM exams ORDER BY id DESC LIMIT 30").fetchall())
 
 
+CLOSED = ("done", "skipped")   # course statuses with no study time left to plan
+
+
+def hours_left(c) -> float:
+    return (c["minutes"] or 0) * (100 - (c["progress"] or 0)) / 100 / 60
+
+
 def study_plan(days_left, hours, courses) -> dict | None:
     """Budget split computed only from the user's own settings; no assumed hours."""
     if days_left is None or days_left < 0 or not hours:
@@ -359,9 +366,9 @@ def study_plan(days_left, hours, courses) -> dict | None:
     learn = max(budget - reserve, 0)
     todo, used = [], 0.0
     for c in courses:
-        if c["status"] == "done" or c["rank"] is None:
+        if c["status"] in CLOSED or c["rank"] is None:
             continue
-        need = (c["minutes"] or 0) * (100 - (c["progress"] or 0)) / 100 / 60
+        need = hours_left(c)
         fits = used + need <= learn
         todo.append({"title": c["title"], "need": round(need, 1), "fits": fits, "unknown": c["minutes"] is None})
         if fits:
@@ -442,9 +449,11 @@ def courses():
         db().commit()
         return redirect(url_for("courses", _anchor=anchor))
     rows = all_courses()
-    remaining = sum((c["minutes"] or 0) * (100 - (c["progress"] or 0)) / 100 for c in rows if c["status"] != "done")
+    todo = [c for c in rows if c["status"] not in CLOSED]
+    longest = max(todo, key=hours_left, default=None)   # one very long course explains a surprising total
     days_left = exam_countdown()
-    return render_template("courses.html", courses=rows, statuses=COURSE_STATUS, remaining_h=round(remaining / 60, 1),
+    return render_template("courses.html", courses=rows, statuses=COURSE_STATUS, remaining_h=round(sum(map(hours_left, todo)), 1),
+                           longest=longest if longest and hours_left(longest) >= 40 else None, longest_h=round(hours_left(longest)) if longest else 0,
                            days_left=days_left, plan=study_plan(days_left, setting("hours_per_week"), rows))
 
 
